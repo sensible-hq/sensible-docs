@@ -1,0 +1,17 @@
+# Split rule-observability (#832) into reviewable PRs
+
+Claude Code session name: style-conflict
+Claude Code session ID: 8f0fc0e4-06fe-45c6-845f-18e5f94036cc
+
+Plan (Frances chose this over merging #832 whole): three PRs off v0, then close #832.
+Drop rule_hygiene.py relations and crossfire; v0's check_overlap.py already does both.
+
+- [ ] PR 1, rule-scope: scope and applies_to on every rule, 22 prose rules registered, rule_map.py and HIERARCHY.md
+  - [x] Cherry-picked 9d946d7f9; kept v0's applies field and gave the 22 new rules applies lists
+  - [x] check_registry.py: 64 rules, 0 problems; pytest scripts/style/test: 41 passed
+  - [ ] Settle the 11 pairs check_overlap.py --jev finds among the new rules
+  - [ ] Open PR
+- [ ] PR 2: skill checks (skill_rules.py, skill_overlap.py, skill_checks.py, skill-exceptions.yaml, skill-requests.yaml)
+- [ ] PR 3: new-rule gate, rebuilt on check_overlap.py instead of relations
+- [ ] Close #832, linking the three PRs
+- Later, only if Frances wants it: usage scores (rule_usage.py)
