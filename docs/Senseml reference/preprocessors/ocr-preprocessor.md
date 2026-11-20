@@ -136,7 +136,7 @@ The following example shows how to OCR an insurance quote only when its premium 
 
 **Example document**
 
-The following image shows page 2 of the example document. The premium table under the Premium Summary heading is a screenshot from the carrier's portal, so "Total Premium" isn't in the document's embedded text until Sensible OCRs the document.
+The following image shows page 2 of the example document.&#x20;
 
 ![Click to enlarge](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/images/final/ocr_if_missing_quote.png)
 
