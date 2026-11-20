@@ -1,11 +1,15 @@
 ---
 title: OCR preprocessor
-excerpt: Force OCR on specific pages, such as scanned or handwritten pages in a PDF with embedded text. Select pages by text match or line count.
+excerpt: >-
+  Force OCR on specific pages, such as scanned or handwritten pages in a PDF
+  with embedded text. Select pages by text match or line count.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Force OCR on specific pages, such as scanned or handwritten pages in a PDF with embedded text. Select pages by text match or line count.
+  description: >-
+    Force OCR on specific pages, such as scanned or handwritten pages in a PDF
+    with embedded text. Select pages by text match or line count.
   robots: index
 next:
   description: ''
@@ -93,6 +97,7 @@ The following example shows how to OCR an insurance quote only when its premium 
 **Config**
 
 {/* inline config */}
+
 ```json
 {
   "preprocessors": [
@@ -113,7 +118,7 @@ The following example shows how to OCR an insurance quote only when its premium 
       "anchor": "Total Premium", /* an anchor is text that always occurs in the same position relative to your target data. Without an anchor, Sensible wouldn't know which page to search in for your target data. */
       "method": {
         "id": "row", /* target data to extract is distributed on same horizontal line as anchor */
-        "position": "right" /* default: right. target data is to left or right of anchor. enums: left | right. */
+        "position": "right" /* default: right. target data is to right of anchor. */
       }
     },
     {
