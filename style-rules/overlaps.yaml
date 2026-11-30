@@ -124,3 +124,57 @@
   verdict: distinct
   hash: 9194e98d94fb
   note: Changelog-sections covers changelog drafts only; integrate-before-heading covers headings added to docs pages. They never check the same page.
+- pair:
+  - sensible-boolean-description
+  - sensible-copy-sibling-wording
+  verdict: conflict-accepted
+  hash: 29f9fbdc63dc
+  note: Copied sibling wording can break this rule; copy-sibling-wording says to fix it on both pages, so this rule wins.
+- pair:
+  - sensible-copy-sibling-wording
+  - sensible-id-description
+  verdict: conflict-accepted
+  hash: e5679611388c
+  note: Copied sibling wording can break this rule; copy-sibling-wording says to fix it on both pages, so this rule wins.
+- pair:
+  - sensible-copy-sibling-wording
+  - sensible-interaction-placement
+  verdict: conflict-accepted
+  hash: abe69cf40c21
+  note: Copied sibling wording can break this rule; copy-sibling-wording says to fix it on both pages, so this rule wins.
+- pair:
+  - sensible-copy-sibling-wording
+  - sensible-zero-based-index
+  verdict: conflict-accepted
+  hash: 8e4beb3b5a3b
+  note: Copied sibling wording can break this rule; copy-sibling-wording says to fix it on both pages, so this rule wins.
+- pair:
+  - sensible-example-download-table
+  - sensible-no-table-for-unconfigurable
+  verdict: distinct
+  hash: 8737f5320da9
+  note: The download table is a row of links, not values the user could configure.
+- pair:
+  - sensible-example-heading-verb
+  - sensible-integrate-before-heading
+  verdict: distinct
+  hash: 728b87250e17
+  note: Example headings sit in an Examples section; integrate-before-heading is about new concept headings.
+- pair:
+  - sensible-example-heading-verb
+  - sensible-section-heading-levels
+  verdict: distinct
+  hash: af91b6dfa8f5
+  note: Example H2s sit under the H1 Examples section, so both hold.
+- pair:
+  - sensible-integrate-before-heading
+  - sensible-section-heading-levels
+  verdict: distinct
+  hash: 2d5379ccb4c9
+  note: Section headings are the template's fixed headings, not new concepts.
+- pair:
+  - sensible-jump-links
+  - sensible-reference-section-order
+  verdict: distinct
+  hash: e03f9fe69126
+  note: One says when to add jump links; the other says where they go.

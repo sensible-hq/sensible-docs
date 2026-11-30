@@ -751,6 +751,7 @@
 - id: sensible-feature-name-caps
   statement: 'Capitalize method names and major feature names: "the Box method", "Sections".'
   applies: [prose, heading]
+  overrides: [sensible-word-list]
   kind: prose
   scope: construct
   applies_to: 'method and feature names'
