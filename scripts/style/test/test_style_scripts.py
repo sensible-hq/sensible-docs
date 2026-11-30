@@ -54,8 +54,7 @@ def _tree(tmp_path, guide_text):
     (tmp_path / ".claude/style-guide/rules.md").write_text(guide_text)
     (tmp_path / ".github/styles/Sensible/EmDash.yml").write_text("extends: existence\n")
     (tmp_path / "style-rules/tests/em.md").write_text("<!-- rules: Sensible.EmDash -->\n")
-    return [{"id": "em", "statement": "No em dashes.", "applies": ["prose"], "areas": ["docs"],
-             "kind": "deterministic", "gate": "block",
+    return [{"id": "em", "statement": "No em dashes.", "applies": ["prose"], "kind": "deterministic", "gate": "block",
              "enforced_by": {"vale": ["Sensible.EmDash"]}, "fixture": "style-rules/tests/em.md",
              "stated_in": [{"file": ".claude/style-guide/rules.md", "quote": "Don't use em dashes."}]}]
 
@@ -91,10 +90,6 @@ def test_registry_checks_applies_and_overrides(tmp_path, monkeypatch):
     registry[0]["overrides"] = ["gone"]
     problems = cr.check(registry)
     assert "em: unknown applies kind sidebar" in problems and "em: overrides unknown rule gone" in problems
-    registry[0]["areas"] = []
-    assert "em: no areas list" in cr.check(registry)
-    registry[0]["areas"] = ["docs", "wiki"]
-    assert "em: unknown area wiki" in cr.check(registry)
 
 
 def test_this_repos_registry_is_clean():

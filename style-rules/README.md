@@ -10,7 +10,7 @@ These checks keep you from adding a style rule that repeats or conflicts with on
 
 When a pair is flagged, settle it once: merge the two rules, mark one as overriding the other, or record the pair as fine in `overlaps.yaml`. The pair stays quiet until someone rewords one of the rules.
 
-Two rules are compared only if they check the same kind of text, such as prose, headings, tables, or code, in the same part of the docs: docs pages, the changelog, or the blog. Each rule's `applies` list in the registry names its kinds, and its `areas` list names its parts. Of the 861 possible pairs among 42 rules, 391 share both. The weekly run compares those by wording and asks Jev about each one twice, once in each order. Jev's answers are cached, so after the first run Jev is only asked about pairs where a rule was added or reworded. The Vale fixture layer runs each of the 19 fixtures once against all rules. The hook compares only the rules an edit touched.
+Two rules are compared only if they check the same kind of text, such as prose, headings, tables, or code. Each rule's `applies` list in the registry names its kinds. Of the 861 possible pairs among 42 rules, 403 share a kind. The weekly run compares those by wording and asks Jev about each one twice, once in each order. Jev's answers are cached, so after the first run Jev is only asked about pairs where a rule was added or reworded. The Vale fixture layer runs each of the 19 fixtures once against all rules. The hook compares only the rules an edit touched.
 
 What the checks cost at 42 rules:
 
@@ -91,7 +91,7 @@ So changing a rule means changing the guide, the check, and the registry in the 
 2. Deterministic: write the Vale rule (or script) and a fixture with fail and pass lines. Run `test_rules.py`.
 3. Run Vale on the whole corpus and read every hit. Narrow the rule until the hits are real, or drop it and record why.
 4. Judgment: write `judgment/<id>.yaml` in the same shape as the others.
-5. Add the registry entry, with `applies` and `areas` lists, `stated_in` for every guide, template, or skill that states the rule, and the markers.
+5. Add the registry entry, with `stated_in` for every guide, template, or skill that states the rule, and add the markers.
 6. Run `check_registry.py`.
 
 ## Vale behaviors that catch rule authors
@@ -126,7 +126,7 @@ The judge doesn't run in the write-time hook: a network call per edit is too slo
 `scripts/style/check_overlap.py` compares rules in pairs, in three layers:
 
 - **Fixtures:** every Vale fixture runs against every registered rule. A line marked `pass` for one rule that another rule flags is a contradiction: the example of correct text breaks a house rule. When the other rule is a judgment rule, its pattern only finds candidates, so the finding is marked as a detector finding.
-Only rules that share a kind of text in their `applies` lists and an area in their `areas` lists are paired for the next two layers. A changelog-only rule and a docs-only rule never meet on the same page, so they can't conflict.
+Only rules that share a kind of text in their `applies` lists are paired for the next two layers.
 
 - **Wording:** pairs whose statements and quotes share most of their content words, which catches a rule restated in a second file.
 - **Jev** (`--jev`): two yes-or-no questions per pair (same requirement, can conflict), asked in both orders. Jev leans toward whichever rule comes first, so the two answers are averaged, and a pair whose orders disagree is reported as unstable. Answers are cached in `.cache/rule-overlap.json` by the exact request, so a pair is asked again only when a rule's wording changes.

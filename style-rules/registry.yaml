@@ -13,9 +13,6 @@
 #        whole-page (a rule about the page or the process, compared with every other rule).
 #        scripts/style/check_overlap.py only compares rules that share a kind, because rules that
 #        never see the same text can't conflict.
-# areas: the parts of the docs the rule covers: docs (pages under docs/ and reference/), changelog, or
-#        blog. check_overlap.py only compares rules that share an area, because a changelog-only rule
-#        and a docs-only rule never meet on the same page.
 
 # ---------------------------------------------------------------- deterministic: Vale
 
@@ -23,7 +20,6 @@
   map_id: D2
   statement: Don't use em dashes. Split the sentence, or use a colon or parentheses.
   applies: [prose, heading, table]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: block
   enforced_by:
@@ -40,7 +36,6 @@
   map_id: D18
   statement: Don't use Latin abbreviations. Write "for example" and "that is".
   applies: [prose, table]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: block
   enforced_by:
@@ -54,7 +49,6 @@
   map_id: D7
   statement: Name Claude models in Anthropic's order, "Claude Sonnet 5.5", and use each vendor's official model names.
   applies: [prose, table]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: block
   enforced_by:
@@ -69,7 +63,6 @@
   map_id: D8
   statement: Use the app's own names for its parts, such as the "Extraction history" tab.
   applies: [prose]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: block
   enforced_by:
@@ -85,7 +78,6 @@
   map_id: D17
   statement: Link to docs pages with ReadMe slugs in a Markdown link, and never to draft slugs.
   applies: [link]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: block
   enforced_by:
@@ -100,7 +92,6 @@
   map_id: D1
   statement: Use the glossary's terms. Avoid "the UI", "the dashboard", "template", "result object", "repeating groups", and the other avoid-terms a pattern can settle.
   applies: [prose, heading, table, frontmatter]
-  areas: [docs, changelog, blog]
   overrides: [sensible-word-list]
   kind: judgment
   gate: judge
@@ -120,7 +111,6 @@
   map_id: D26
   statement: Don't use internal implementation terms such as Cognito, reprocessing, or auth token. Use the name readers see.
   applies: [prose, table]
-  areas: [docs, changelog, blog]
   overrides: [sensible-word-list]
   kind: judgment
   gate: judge
@@ -138,7 +128,6 @@
   map_id: D3
   statement: Don't say "extract against" or "classify against". Use "using".
   applies: [prose, table]
-  areas: [docs, changelog, blog]
   kind: judgment
   gate: judge
   enforced_by:
@@ -154,7 +143,6 @@
   map_id: D4
   statement: No filler phrases or marketing words. State facts directly.
   applies: [prose, frontmatter]
-  areas: [docs, changelog, blog]
   kind: judgment
   gate: judge
   enforced_by:
@@ -170,7 +158,6 @@
   map_id: D5
   statement: In prose, write method, preprocessor, and parameter names in spaced Title Case without backticks.
   applies: [prose, table]
-  areas: [docs, changelog, blog]
   overrides: [sensible-word-list]
   kind: deterministic
   gate: warn
@@ -187,7 +174,6 @@
   map_id: D6
   statement: A parameter description starts with what the parameter does, not "This parameter…" or "Use this to…".
   applies: [table]
-  areas: [docs]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -201,7 +187,6 @@
   map_id: D9
   statement: Docs pages use Markdown images; changelogs use JSX <Image>.
   applies: [image]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -219,7 +204,6 @@
   map_id: D10
   statement: Images use alt text "Click to enlarge" and point at assets/images/final/ on the v0 branch, never screenshots/.
   applies: [image]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -234,7 +218,6 @@
   map_id: D12
   statement: Write notes as **Note:** inline, not as a blockquote.
   applies: [prose]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -248,7 +231,6 @@
   map_id: D13
   statement: Write "90%", not "90 percent", and decimals, not fractions in words.
   applies: [prose, table]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -262,7 +244,6 @@
   map_id: D15
   statement: Changelog sections start with "New feature:", "Improvement:", "UX improvement:", "UX improvements:", or "Deprecation:".
   applies: [heading]
-  areas: [changelog]
   kind: deterministic
   gate: report
   enforced_by:
@@ -279,7 +260,6 @@
   map_id: D19
   statement: An excerpt starts with the reader's action, with no filler opener such as "Learn how to".
   applies: [frontmatter]
-  areas: [docs]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -294,7 +274,6 @@
   map_id: D36
   statement: An article before a link agrees with the link text ("a [postprocessor]", not "a [postprocessors]").
   applies: [prose, link]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -307,7 +286,6 @@
   map_id: V2
   statement: Follow the case-sensitive half of Google's word list (Google.WordListCase covers the rest).
   applies: [prose, heading, table]
-  areas: [docs, changelog, blog]
   kind: judgment
   gate: judge
   enforced_by:
@@ -323,7 +301,6 @@
   map_id: D11
   statement: Fence SenseML code as ```json, never ```json5, and comment with /* */, never //.
   applies: [code]
-  areas: [docs, changelog, blog]
   kind: deterministic
   gate: block
   enforced_by:
@@ -342,7 +319,6 @@
   map_id: D21
   statement: An excerpt doesn't name the page's own method, object, or setting; the title already does.
   applies: [frontmatter]
-  areas: [docs]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -356,7 +332,6 @@
   map_id: D20
   statement: An excerpt is 150 characters or fewer, with a hard cap of 160, and metadata.description holds the same text.
   applies: [frontmatter]
-  areas: [docs]
   kind: deterministic
   gate: warn
   enforced_by:
@@ -370,7 +345,6 @@
   map_id: D22
   statement: Every page in docs/ appears in its directory's _order.yaml.
   applies: [whole-page]
-  areas: [docs]
   kind: deterministic
   gate: report
   enforced_by:
@@ -385,7 +359,6 @@
   map_id: J1
   statement: A reference page opens with a sentence fragment whose implied subject is the feature, in third-person present ("Extracts…"). Any other opening is an exception, and Frances decides each one.
   applies: [prose]
-  areas: [docs]
   overrides: [sensible-explicit-actor, sensible-scenario-first]
   kind: judgment
   enforced_by:
@@ -403,7 +376,6 @@
   map_id: J2
   statement: Name who acts, except in a reference page's opening fragment. The user makes the choices ("you"); Sensible carries them out. Never flip an existing "you" sentence.
   applies: [prose]
-  areas: [docs, changelog, blog]
   kind: judgment
   gate: judge
   enforced_by:
@@ -421,7 +393,6 @@
   map_id: J3
   statement: Prefer gerunds over nominalizations ("automates extracting", not "automates the extraction of").
   applies: [prose]
-  areas: [docs, changelog, blog]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-gerunds.yaml]
@@ -435,7 +406,6 @@
   map_id: J4
   statement: Lead with what the user experiences or achieves, then explain how to configure it.
   applies: [prose]
-  areas: [docs, changelog, blog]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-scenario-first.yaml]
@@ -449,7 +419,6 @@
   map_id: J5
   statement: Glossary terms with a legitimate meaning elsewhere ("response", "segment", "section", "key", "empty", "free form") are right or wrong by context.
   applies: [prose]
-  areas: [docs, changelog, blog]
   overrides: [sensible-terminology, sensible-word-list, sensible-internal-terms]
   kind: judgment
   enforced_by:
@@ -464,7 +433,6 @@
   map_id: J6
   statement: Don't put values the user can't configure in a table; a table implies configurability.
   applies: [table]
-  areas: [docs]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-no-table-for-unconfigurable.yaml]
@@ -476,7 +444,6 @@
   map_id: J8
   statement: Don't mention the Label method in new text, such as lists of methods that share a parameter.
   applies: [prose, table]
-  areas: [docs, changelog, blog]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-label-method.yaml]
@@ -489,7 +456,6 @@
   map_id: J10
   statement: Work a new 1–3 sentence concept into an existing section rather than adding a heading.
   applies: [heading]
-  areas: [docs]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-integrate-before-heading.yaml]
@@ -501,7 +467,6 @@
   map_id: J11
   statement: When a page is renamed or split, an inline link usually points at the durable parent index page, with its article and noun updated to match.
   applies: [link]
-  areas: [docs, changelog, blog]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-parent-link.yaml]
@@ -512,7 +477,6 @@
   map_id: J12
   statement: 'Examples pull field values with {"var": …} rather than hardcoding constants, so they teach the real pattern.'
   applies: [code]
-  areas: [docs, changelog, blog]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-example-var.yaml]
@@ -523,7 +487,6 @@
   map_id: D16
   statement: When a parameter with the same implementation is documented on another page, copy its description word for word. If that wording breaks a house rule, fix it on both pages.
   applies: [table]
-  areas: [docs]
   kind: judgment
   enforced_by:
     script: [scripts/style/compare_param_descriptions.py]
@@ -538,7 +501,6 @@
   map_id: C5
   statement: One example per distinct scenario; never split one scenario into "basic" and "advanced" examples.
   applies: [heading, code]
-  areas: [docs]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-example-per-scenario.yaml]
@@ -555,7 +517,6 @@
 - id: sensible-realistic-example-data
   statement: Pick example data that shows why the feature is useful, not placeholder rows.
   applies: [code]
-  areas: [docs, changelog, blog]
   kind: prose
   stated_in:
     - file: .claude/preferences/editorial-preferences.md
@@ -564,7 +525,6 @@
 - id: sensible-compare-only-with-choice
   statement: Compare Sensible features only when the reader chooses between them, and say when to pick each.
   applies: [prose]
-  areas: [docs, changelog, blog]
   kind: prose
   stated_in:
     - file: .claude/preferences/editorial-preferences.md
@@ -573,7 +533,6 @@
 - id: sensible-changelog-ui-first
   statement: When a change affects both the app and the API, the changelog entry leads with the app.
   applies: [prose]
-  areas: [changelog]
   kind: prose
   stated_in:
     - file: .claude/preferences/editorial-preferences.md
@@ -582,7 +541,6 @@
 - id: sensible-capability-not-friction
   statement: A changelog entry describes what the user can now do, not the limitation that went away.
   applies: [prose]
-  areas: [changelog]
   kind: prose
   stated_in:
     - file: .claude/preferences/editorial-preferences.md
@@ -591,7 +549,6 @@
 - id: sensible-blog-voice
   statement: Blog posts may use "we" and "let's"; docs pages don't.
   applies: [prose]
-  areas: [docs, blog]
   kind: prose
   stated_in:
     - file: .claude/style-guide/blog-post-template.md
@@ -601,7 +558,6 @@
 - id: sensible-no-metadata-keywords
   statement: Don't fill metadata.keywords in page frontmatter; ReadMe drops it from every output.
   applies: [frontmatter]
-  areas: [docs]
   kind: prose
   stated_in:
     - file: .claude/style-guide/style-guide-overview.md
@@ -611,7 +567,6 @@
 - id: sensible-full-style-pass
   statement: Before committing a docs change, read every style guide and apply revise-doc-style to the changed pages.
   applies: [whole-page]
-  areas: [docs]
   kind: prose
   stated_in:
     - file: CLAUDE.md

@@ -19,8 +19,7 @@ Three layers, cheapest first:
             pair whose two orders disagree is reported as unstable rather than trusted.
 
 The wording and Jev layers compare only rules that share a kind of text in their registry `applies`
-list (whole-page matches every kind) and share an area in their `areas` list, because rules that never
-see the same text can't conflict.
+list (whole-page matches every kind), because rules that never see the same text can't conflict.
 Jev answers are cached by request in --cache, so a weekly run only asks about pairs where a rule's
 wording changed since the last run.
 
@@ -53,7 +52,6 @@ REGISTRY = ROOT / "style-rules/registry.yaml"
 SETTLED = ROOT / "style-rules/overlaps.yaml"
 TESTS = ROOT / "style-rules/tests"
 
-AREAS = {"docs", "changelog", "blog"}  # a rule without an areas list covers all of them
 WORDING_MIN = 0.3  # Jaccard similarity of content words
 NOUL_YES = 0.7
 UNSTABLE = 0.35  # gap between the two orders' answers
@@ -88,10 +86,7 @@ def text_of(rule):
 
 
 def shares_text(ra, rb):
-    """Two rules can meet only on the same kind of text in the same part of the docs."""
     a, b = set(ra.get("applies") or []), set(rb.get("applies") or [])
-    if not set(ra.get("areas") or AREAS) & set(rb.get("areas") or AREAS):
-        return False
     return bool(a & b) or "whole-page" in a | b
 
 
