@@ -33,6 +33,7 @@ Create the `auto_insurance_quotes` and `loss_run_reports` document types and the
 - **config content:**
 
 ```json
+/* Sensible uses JSON5 to support in-line comments*/
 {
   /* no fingerprint: in a portfolio, this config runs only on pages
      that the fallback_type parameter routes to it, for example, the invoice on page 1 */
@@ -42,9 +43,9 @@ Create the `auto_insurance_quotes` and `loss_run_reports` document types and the
         "id": "queryGroup", /* LLM-based method, so the config works on documents with layouts you haven't seen, such as an invoice or a bank statement */
         "queries": [
           {
-            "id": "document_type",
+            "id": "document_type", /* user-friendly ID for extracted target data */
             "description": "what kind of document is this, for example invoice, lease, or bank statement?",
-            "type": "string"
+            "type": "string" /* Sensible formats extracted data as this data type, or returns null if it doesn't recognize extracted data as the specified type */
           },
           {
             "id": "issuer",
