@@ -112,7 +112,7 @@ A fingerprint for portfolios contains a Tests parameter that takes an array of t
 
 For an example of using fingerprints to extract multiple documents from a portfolio file, see [Multi-document extraction](doc:portfolio#fingerprint-example). 
 
-In a portfolio, a config without a fingerprint can't match any page. To extract pages that no fingerprint matches, see [Fallback document type example](doc:portfolio-fallback-example).
+In a portfolio, a config without a fingerprint can't match any page. To extract pages that no fingerprint matches, see [Fallback example](doc:portfolio#fallback-example).
 
 # Concepts
 
