@@ -52,6 +52,8 @@ The following parameters are available to you for the `POST extract/batch` endpo
 | segmentDocumentsWith         | enum (`"llm"` or `"fingerprints"`)  | Method for segmenting portfolio documents, if all the documents in the batch are [portfolio](doc:portfolio) documents. Requires the Portfolio Doc Types parameter.                                                                                                |
 | configuration                | string                              | The configuration to use when extracting the documents in the batch. N/A for the Portfolio Doc Types parameter.                                                                                                       |
 
+{/* tested claims {"ids": ["batch_doc_type_either_or", "batch_segment_requires_portfolio"]} */}
+
 2. Create  upload URLs for an indexed range of the documents in the batch. Use zero-based indices to upload the documents in the same order that you listed them in the previous step. For example, to upload the two documents in the previous step :
 
 ```curl
@@ -132,6 +134,8 @@ Each extraction returns the `batchID`. For example:
 # Examples
 
 The following example extracts loan application portfolios in a batch. Each portfolio file contains a tax return, a bank statement, and a pay stub, and Sensible uses LLMs to segment each file into its documents. To try the example, follow the steps in [Out-of-the-box extractions](doc:library-quickstart) to add the **bank statements**, **pay stubs**, and **1040s** document types to your account.
+
+{/* tested claims {"ids": ["batch_portfolio_example_output"]} */}
 
 **Request**
 

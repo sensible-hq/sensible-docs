@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "claim_id": "batch_doc_type_either_or",
+  "docs_pr": 858,
+  "page": "docs/api/batch-api.md",
+  "section": "Steps",
+  "claim": "A create-batch request must specify the Doc Type parameter or the Portfolio Doc Types parameter, and only one of them.",
+  "claim_kind": "required",
+  "verdict": "holds_with_bug",
+  "runs": [
+    {
+      "run_id": "neither",
+      "role": "test",
+      "purpose": "Neither parameter: the request fails.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production on 2026-11-30, after sensible-hq/sensible#3521 merged on 2026-11-13"
+      },
+      "doc_type": "1040s",
+      "config": {
+        "path": "files/request_neither.json",
+        "sha256": "7e57c80c4edf17776011a1a1a145bc1752e4f6b9ec955f504328b6a53affaaf9"
+      },
+      "document": {
+        "path": "files/request_neither.json",
+        "sha256": "7e57c80c4edf17776011a1a1a145bc1752e4f6b9ec955f504328b6a53affaaf9"
+      },
+      "response": {
+        "path": "files/response_neither.txt",
+        "sha256": "c7821fb48db93933c65477ad0d7dbf87580dbed16aefc811ce72537fb4cc4530"
+      },
+      "fields": [
+        {
+          "field": "http_status",
+          "expected": 400,
+          "actual": 400
+        },
+        {
+          "field": "response",
+          "expected": "Missing document type",
+          "actual": "Missing document type"
+        }
+      ]
+    },
+    {
+      "run_id": "both",
+      "role": "test",
+      "purpose": "Both parameters: the request fails.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production on 2026-11-30, after sensible-hq/sensible#3521 merged on 2026-11-13"
+      },
+      "doc_type": "1040s",
+      "config": {
+        "path": "files/request_both.json",
+        "sha256": "a15095c9bb3b986a28e1e757a0dcdd28d3d7bd3df507b2654d26a7e050e84421"
+      },
+      "document": {
+        "path": "files/request_both.json",
+        "sha256": "a15095c9bb3b986a28e1e757a0dcdd28d3d7bd3df507b2654d26a7e050e84421"
+      },
+      "response": {
+        "path": "files/response_both.txt",
+        "sha256": "12dc9c0ac61270014382d422d62bbf00273712ebab9b6dd69e48c3b2930aeba6"
+      },
+      "fields": [
+        {
+          "field": "http_status",
+          "expected": 400,
+          "actual": 400
+        },
+        {
+          "field": "response",
+          "expected": "Specified document type does not exist",
+          "actual": "Specified document type does not exist"
+        }
+      ]
+    },
+    {
+      "run_id": "doctype_only",
+      "role": "control",
+      "purpose": "Doc Type alone succeeds, so the failures come from the missing or extra parameter.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production on 2026-11-30, after sensible-hq/sensible#3521 merged on 2026-11-13"
+      },
+      "doc_type": "1040s",
+      "config": {
+        "path": "files/request_doctype_only.json",
+        "sha256": "d21e6d44f1750e69b73ad3467fcd7fd08c9a306692bfda676c06d4f8f343c164"
+      },
+      "document": {
+        "path": "files/request_doctype_only.json",
+        "sha256": "d21e6d44f1750e69b73ad3467fcd7fd08c9a306692bfda676c06d4f8f343c164"
+      },
+      "response": {
+        "path": "files/response_doctype_only.json",
+        "sha256": "0964eeff62f743a90d871be41f144fa1a23c436abffa5c2f2caf1bc0b5c72f98"
+      },
+      "fields": [
+        {
+          "field": "http_status",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "field": "response",
+          "expected": "a batch ID",
+          "actual": "a batch ID"
+        }
+      ]
+    },
+    {
+      "run_id": "portfolio_only",
+      "role": "control",
+      "purpose": "Portfolio Doc Types alone succeeds.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production on 2026-11-30, after sensible-hq/sensible#3521 merged on 2026-11-13"
+      },
+      "doc_type": "1040s",
+      "config": {
+        "path": "files/request_portfolio_only.json",
+        "sha256": "568086bff58b672d17bbccdacb4554d1a325fbe2552cdeca82590cb2c0f9b571"
+      },
+      "document": {
+        "path": "files/request_portfolio_only.json",
+        "sha256": "568086bff58b672d17bbccdacb4554d1a325fbe2552cdeca82590cb2c0f9b571"
+      },
+      "response": {
+        "path": "files/response_portfolio_only.json",
+        "sha256": "beece0f9a7cc753134b93561951e7db1cbc70359cb7714a598cab6a3f67bc20a"
+      },
+      "fields": [
+        {
+          "field": "http_status",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "field": "response",
+          "expected": "a batch ID",
+          "actual": "a batch ID"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  },
+  "bug": {
+    "summary": "Sending both docType and portfolioDocTypes returns \"Specified document type does not exist\", though the document type exists; the message should say to send only one.",
+    "status": "not_reported"
+  }
+}
