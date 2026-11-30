@@ -40,7 +40,7 @@ To extract from a portfolio, take the following steps:
 1. Enable segmentation with one of the following alternatives:
 
 - **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions).
-- **Fingerprint mode**: Specify [fingerprints](doc:fingerprint#portfolios) in each config relevant to the portfolio file. Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). A config without a fingerprint can't match any page in fingerprint mode, so Sensible lists each document type without fingerprints in the extraction response's `errors` array. If none of the document types in the request have fingerprints, Sensible returns a 400 error.
+- **Fingerprint mode**: Specify [fingerprints](doc:fingerprint#portfolios) in each config relevant to the portfolio file. Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). A config without a fingerprint can't match any page in fingerprint mode, so Sensible lists each document type without fingerprints in the extraction response's `errors` array.
 
 2. Create an extraction request with one of the following alternatives:
 
