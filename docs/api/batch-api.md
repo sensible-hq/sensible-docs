@@ -129,3 +129,74 @@ Each extraction returns the `batchID`. For example:
    ```
 
    For more information about converting extractions to Excel, see [SenseML to spreadsheet reference](doc:excel-reference).
+
+# Examples
+
+The following example extracts loan application portfolios in a batch. Each portfolio file contains a tax return, a bank statement, and a pay stub, and Sensible uses LLMs to segment each file into its documents. To try the example, follow the steps in [Out-of-the-box extractions](doc:library-quickstart) to add the **bank statements**, **pay stubs**, and **1040s** document types to your account.
+
+**Request**
+
+```curl
+curl 'https://api.sensible.so/v0/extract/batch' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer YOUR_API_KEY' \
+--data '{
+    "documentNames": ["portfolio_bank_paystub_tax.pdf"],
+    "contentTypes": ["application/pdf"],
+    "description": "loan application portfolios",
+    "portfolioDocTypes": ["bank_statements", "pay_stubs", "1040s"],
+    "segmentDocumentsWith": "llm"
+}'
+```
+
+**Example document**
+
+| Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_bank_paystub_tax.pdf) |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+
+**Output**
+
+After you upload the document and the extraction completes, the extraction lists each document Sensible found in the portfolio, with its zero-based page range:
+
+```json
+{
+    "id": "cce2533d-dcde-42d6-b71d-18a411aed35a",
+    "status": "COMPLETE",
+    "types": ["bank_statements", "pay_stubs", "1040s"],
+    "document_name": "portfolio_bank_paystub_tax.pdf",
+    "segment_documents_with": "llm",
+    "page_count": 8,
+    "batchId": "fbdab6c5-7e17-480a-b2c2-52c207f27df2",
+    "documents": [
+        {
+            "documentType": "1040s",
+            "configuration": "1040_2019",
+            "startPage": 0,
+            "endPage": 1,
+            "output": {
+                "parsedDocument": {
+                    "year": {
+                        "type": "string",
+                        "value": "2020"
+                    }
+                    /* JSON data abbreviated */
+                }
+            }
+        },
+        {
+            "documentType": "bank_statements",
+            "configuration": "wells_fargo_checking",
+            "startPage": 2,
+            "endPage": 6
+            /* JSON data abbreviated */
+        },
+        {
+            "documentType": "pay_stubs",
+            "configuration": "gusto",
+            "startPage": 7,
+            "endPage": 7
+            /* JSON data abbreviated */
+        }
+    ]
+}
+```
