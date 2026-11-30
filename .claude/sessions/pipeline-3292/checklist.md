@@ -4,7 +4,7 @@ Claude Code session name: 20error
 Claude Code session ID: cc6adc74-d60a-4eb9-9641-7136eae4f06a
 Engine PR: sensible-hq/sensible#3292
 Docs branch: error-cap-docs
-Docs PR: <sensible-docs#number, once step 4 opens it>
+Docs PR: sensible-docs#860
 
 Tick an item only when its skill has run and Frances has replied to the report. Under each step, record what it produced. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
 
@@ -22,7 +22,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Frances approved the comments: yes, the claims example
 - [ ] **4. Write the example page** (`create-docs-example`)
   - Page: `docs/document extraction/best-practices/troubleshoot.md`, new section "Troubleshoot extraction errors" with the claims example (reuses `assets/pdfs/sections.pdf` and `copy_to_section.png`, already published, so no PII review needed)
-  - Docs PR opened:
+  - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/860
 - [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed:
   - Vale and Jev judge results:
