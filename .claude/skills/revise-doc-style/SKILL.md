@@ -21,8 +21,8 @@ After revising, run `python3 scripts/style/judge.py $ARGUMENTS` and include its 
   - ✅ `Removes lines that match the specified text from all pages in the document. For example, use this preprocessor to remove watermarks.`
   - ❌ `Removes lines that match a configurable pattern. Unlike the Remove Header and Remove Footer preprocessors, which remove lines relative to a match position, this preprocessor removes the matched lines themselves.`
 - Don't open with a comparison to other features. Only mention related features if the distinction is the *primary* thing to understand about this feature (and even then, put it in a **Note** or after the first sentence).
-- Use present tense, active voice, third-person ("Removes…", not "Use this to remove…" as the *first* sentence). Exception: a feature whose input the user supplies, such as Extra Data, may open with "Use this method to…". <!-- rule: sensible-opening-sentence -->
-- Third person applies to the first sentence only. In the rest of the page, when the user chooses or acts, the subject is "you". Don't change an existing "you" sentence to make the feature or "Sensible" the subject. <!-- rule: sensible-explicit-actor -->
+- Open with a sentence fragment whose implied subject is the feature, in present tense, active voice, third person ("Removes…", not "Use this to remove…" as the *first* sentence). Any other opening is an exception, and Frances decides each one. Flag it for her rather than rewriting it. <!-- rule: sensible-opening-sentence -->
+- Third person applies to the opening fragment only. In the rest of the page, when the user chooses or acts, the subject is "you". Don't change an existing "you" sentence to make the feature or "Sensible" the subject. <!-- rule: sensible-explicit-actor -->
 
 ### metadata.description
 

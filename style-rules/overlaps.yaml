@@ -20,7 +20,7 @@
   - sensible-explicit-actor
   - sensible-terminology
   verdict: distinct
-  hash: 93c0863c9552
+  hash: 36c9634c025d
   note: Who acts and which term names a thing are independent.
 - pair:
   - sensible-link-article
@@ -112,3 +112,9 @@
   verdict: conflict-accepted
   hash: aa8081ec559e
   note: Copied sibling wording can break this rule; copy-sibling-wording says to fix it on both pages, so this rule wins.
+- pair:
+  - sensible-internal-terms
+  - sensible-terminology
+  verdict: distinct
+  hash: 5682e246c42a
+  note: Terminology swaps a glossary avoid-term for its preferred term; internal-terms removes implementation names. Their Vale term lists share no word.

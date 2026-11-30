@@ -22,7 +22,7 @@ cases:
   source: claude
   labeled_by: claude
 - text: Use this method to inject data you supply at request time into the extraction config.
-  expected: use-this
+  expected: full-sentence
   source: extra-data.md
   labeled_by: claude
 - text: The Box method returns an object containing the text in the box.
