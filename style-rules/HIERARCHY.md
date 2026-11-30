@@ -179,7 +179,7 @@ Enforcement: **Vale** matches a pattern; **Jev** judges each candidate a detecto
 
 | rule | statement | enforced by | gate | stated in |
 | ---- | --------- | ----------- | ---- | --------- |
-| `sensible-feature-name-caps` | Capitalize method names and major feature names: "the Box method", "Sections". | prose |  | style-guide-overview.md |
+| `sensible-feature-name-caps` | Capitalize method and preprocessor names: "the Box method". Generic concepts such as sections stay lowercase. | prose |  | style-guide-overview.md |
 
 ### Method descriptions
 

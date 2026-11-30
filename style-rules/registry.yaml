@@ -749,7 +749,7 @@
       quote: 'JSON keys: always backtick in prose'
 
 - id: sensible-feature-name-caps
-  statement: 'Capitalize method names and major feature names: "the Box method", "Sections".'
+  statement: 'Capitalize method and preprocessor names: "the Box method". Generic concepts such as sections stay lowercase.'
   applies: [prose, heading]
   overrides: [sensible-word-list]
   kind: prose
@@ -757,7 +757,7 @@
   applies_to: 'method and feature names'
   stated_in:
     - file: .claude/style-guide/style-guide-overview.md
-      quote: 'Capitalize method names and major feature names'
+      quote: 'Capitalize method names and preprocessor names'
 
 - id: sensible-link-first-mention
   statement: 'Link a method or preprocessor name on its first meaningful mention per page, and not again.'

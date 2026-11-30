@@ -168,7 +168,7 @@ Capitalize parameter names as Title Case when referring to them by name in runni
 This applies even though the JSON key is camelCase (`sortLines`, `textAlignment`).
 
 ### Method and feature names in prose
-Capitalize method names and major feature names: "the Box method", "the Region method", "the Query Group method", "Sections", "the Multicolumn preprocessor", "the Merge Lines preprocessor". <!-- rule: sensible-feature-name-caps -->
+Capitalize method names and preprocessor names: "the Box method", "the Region method", "the Query Group method", "the Multicolumn preprocessor", "the Merge Lines preprocessor". Generic concepts such as sections stay lowercase. <!-- rule: sensible-feature-name-caps -->
 
 The Label method is nearly deprecated. Don't mention it in new text, for example in a list of methods that share a parameter, and leave its existing mentions alone unless asked. <!-- rule: sensible-label-method -->
 

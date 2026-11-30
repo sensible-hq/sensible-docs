@@ -10,7 +10,7 @@ Drop rule_hygiene.py relations and crossfire; v0's check_overlap.py already does
   - [x] Cherry-picked 9d946d7f9; kept v0's applies field and gave the 22 new rules applies lists
   - [x] check_registry.py: 64 rules, 0 problems; pytest scripts/style/test: 41 passed
   - [x] Settled 10 of the 11 new pairs (overlaps.yaml; feature-name-caps overrides word-list)
-  - [ ] feature-name-caps vs terminology: "Sections" vs "sections"
+  - [x] feature-name-caps vs terminology: lowercase "sections" wins; rule and guide no longer capitalize it
   - [ ] Open PR
 - [ ] PR 2: skill checks (skill_rules.py, skill_overlap.py, skill_checks.py, skill-exceptions.yaml, skill-requests.yaml)
 - [ ] PR 3: new-rule gate, rebuilt on check_overlap.py instead of relations
