@@ -17,7 +17,7 @@ You can use batch extraction endpoints to associate a set of documents to a batc
 See the following steps for an overview of the endpoints to call for this use case:  
 
 1. Create a batch of N document file names to be extracted with `POST extract/batch`. The endpoint returns the batch ID.
-2. Create upload URLs for M of the documents with  `PUT extract/batch/upload_urls/{batch_id}/{start_index}/{end_index}`. The endpoint returns the URLs.
+2. Create upload URLs for M of the documents with `GET extract/batch/upload_urls/{batch_id}/{start_index}/{end_index}`. The endpoint returns the URLs.
 3. Upload the documents to their corresponding URLs to request extractions.
 4. Retrieve each extraction with `GET documents/{extraction_id}`. Each extraction includes the `batchID`.
 
@@ -31,7 +31,7 @@ See the following steps for an overview of the endpoints to call for this use ca
    --header 'Authorization: Bearer YOUR_API_KEY' \
    --data '{"documentNames":["doc1.pdf", "doc2.pdf"],
    "description":"test batch",
-   "docType":"contracts",
+   "docType":"contracts"
    }'
 ```
 
@@ -48,9 +48,9 @@ The following parameters are available to you for the `POST extract/batch` endpo
 | documentNames (**required**) | array of strings                    | Array of the file names of the documents in the batch, for example, `["1.pdf", "2.png"]`. The maximum batch size is 5,000.                                                                                            |
 | contentTypes                 | array of strings                    | Array of the content types of the documents in the Document Names array, for example, `["application/pdf",  "image/png"]`. For information about supported content types, see [Supported file types](doc:file-types). |
 | description                  | string                              | Description of the batch.                                                                                                                                                                                             |
-| docType (**required**)       | string                              | The document type in your Sensible account to extract from.  If you don't specify this parameter, you must specify the Portfolio Doc Types parameter.                                                                 |
+| docType                      | string                              | The document type in your Sensible account to extract from. If you don't specify this parameter, you must specify the Portfolio Doc Types parameter.                                                                 |
 | portfolioDocTypes            | array of strings                    | Array of document types to extract from, if all the documents in the batch are [portfolio](doc:portfolio) documents.                                                                                                  |
-| segmentDocumentsWith         | enum (`"llm"` or `"fingerprints"`). | Method for segmenting portfolio documents, if all the documents in the batch are [portfolio](doc:portfolio) documents.                                                                                                |
+| segmentDocumentsWith         | enum (`"llm"` or `"fingerprints"`)  | Method for segmenting portfolio documents, if all the documents in the batch are [portfolio](doc:portfolio) documents. Requires the Portfolio Doc Types parameter. If you specify this parameter with the Doc Type parameter instead, Sensible returns a 400 error.                                                                                                |
 | configuration                | string                              | The configuration to use when extracting the documents in the batch. N/A for the Portfolio Doc Types parameter.                                                                                                       |
 
 2. Create  upload URLs for an indexed range of the documents in the batch. Use zero-based indices to upload the documents in the same order that you listed them in the previous step. For example, to upload the two documents in the previous step :
