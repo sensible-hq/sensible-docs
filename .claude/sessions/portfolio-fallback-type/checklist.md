@@ -4,7 +4,7 @@ Claude Code session name: portfolio-fallback-type, fallback_fingerprints
 Claude Code session ID: 4c584569-7428-43c7-8dcd-fd9a44804fa9, 9726de4a-cd0c-4a7b-8c59-b42c95c0d673
 Engine PR: sensible-hq/sensible#3523
 Docs branch: portfolio-fallback-type
-Docs PR: <sensible-docs#number, once step 4 opens it>
+Docs PR: sensible-docs#857
 
 The run covers sensible-hq/sensible#3524 too, as a related PR. Both PRs fix the same problem (portfolio pages that no fingerprint matches), and one docs PR covers both.
 
@@ -25,7 +25,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Frances approved the comments: yes, Nov 30, 2026 (header, `id`, and `type` canonical comments added to her two existing ones)
 - [ ] **4. Write the example page** (`create-docs-example`)
   - Page: `docs/document extraction/draft-portfolio-fallback-example.md` (drafted and style-passed in the earlier session)
-  - Docs PR opened:
+  - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/857
 - [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed:
   - Vale and Jev judge results:
