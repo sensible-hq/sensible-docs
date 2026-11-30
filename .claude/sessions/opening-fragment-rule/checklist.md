@@ -17,3 +17,6 @@ Trigger: the weekly Style rule overlap run 46434880487 failed on two pairs Jev s
       sensible-explicit-actor / sensible-terminology
 - [x] sensible-opening-sentence also overrides sensible-scenario-first, which the rewording surfaced (Jev 0.70)
 - [x] Open PR: #856
+- [x] Reverted the areas field: #832's scope field was there first
+- [ ] Frances merges #847 (cache save, opening-sentence overrides explicit-actor); then merge v0 into this branch
+- [ ] #832: resolve conflicts with v0; make check_overlap.py skip page-type rules whose applies_to differ
