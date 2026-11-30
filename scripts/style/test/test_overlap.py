@@ -64,6 +64,13 @@ def test_only_rules_that_share_text_are_compared():
     assert pairs == [("rule-a", "rule-p"), ("rule-d", "rule-p")]
 
 
+def test_rules_in_different_areas_are_not_compared():
+    log = dict(A, id="rule-log", areas=["changelog"])
+    page = dict(P, areas=["docs"])
+    pairs = co.candidate_pairs({r["id"]: r for r in (A, log, page)})
+    assert pairs == [("rule-a", "rule-log"), ("rule-a", "rule-p")]
+
+
 def test_cached_answers_are_reused_until_a_rule_changes(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(co, "ask", lambda f, s: calls.append(1) or {"same": 0.1, "conflict": 0.1})

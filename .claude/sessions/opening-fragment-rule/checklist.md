@@ -17,3 +17,5 @@ Trigger: the weekly Style rule overlap run 46434880487 failed on two pairs Jev s
       sensible-explicit-actor / sensible-terminology
 - [x] sensible-opening-sentence also overrides sensible-scenario-first, which the rewording surfaced (Jev 0.70)
 - [x] Open PR: #856
+- [x] Add an `areas` field (docs, changelog, blog) to every registry rule; check_overlap.py pairs only rules
+      that share an area, so changelog-sections and integrate-before-heading no longer meet

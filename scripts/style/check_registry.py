@@ -12,7 +12,8 @@ fails when the two sides drift apart:
     or a file the rule doesn't list
   - a Sensible.* Vale rule has no registry entry, or an entry names a Vale rule, script, judgment
     spec, or fixture that doesn't exist
-  - a rule overrides a rule the registry doesn't have, or has no applies list or an unknown kind in it
+  - a rule overrides a rule the registry doesn't have, or has no applies or areas list or an unknown
+    value in either
   - a deterministic rule has no carrier or no fixture, or a judgment spec lacks a required field or
     quotes its source file wrongly
 
@@ -31,6 +32,7 @@ MARKER = re.compile(r"<!--\s*rule:\s*([a-z0-9-]+)\s*-->")
 KINDS = {"deterministic", "judgment", "prose"}
 GATES = {"block", "warn", "report", "judge"}
 APPLIES = {"prose", "heading", "table", "code", "link", "image", "frontmatter", "whole-page"}
+AREAS = {"docs", "changelog", "blog"}
 JUDGMENT_FIELDS = ("id", "source", "applies", "check", "examples")
 
 
@@ -149,6 +151,11 @@ def check(registry: list[dict]) -> list[str]:
             problems.append(f"{r.get('id')}: no applies list")
         for kind in set(applies) - APPLIES:
             problems.append(f"{r.get('id')}: unknown applies kind {kind}")
+        areas = r.get("areas") or []
+        if not areas:
+            problems.append(f"{r.get('id')}: no areas list")
+        for area in set(areas) - AREAS:
+            problems.append(f"{r.get('id')}: unknown area {area}")
         for o in r.get("overrides") or []:
             if o not in by_id:
                 problems.append(f"{r['id']}: overrides unknown rule {o}")
