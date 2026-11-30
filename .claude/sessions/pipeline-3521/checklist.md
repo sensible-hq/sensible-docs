@@ -26,7 +26,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Page: `docs/api/batch-api.md`, new `# Examples` section with a portfolio batch request, the example document, and the actual extraction output. Reuses the published `portfolio_bank_paystub_tax.pdf`, so no new PDF, screenshot, or PII check.
   - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/858
 - [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
-  - Pages changed: `docs/api/batch-api.md`: `docType` no longer marked required; `segmentDocumentsWith` value cell fixed and now says it requires Portfolio Doc Types and returns a 400 otherwise; step 1 curl trailing comma removed; overview step 2 says `GET` for upload URLs.
+  - Pages changed: `docs/api/batch-api.md`: `docType` no longer marked required; `segmentDocumentsWith` value cell fixed and now says it requires Portfolio Doc Types (Frances dropped the 400 sentence, because the error message explains itself); step 1 curl trailing comma removed; overview step 2 says `GET` for upload URLs.
   - Vale and Jev judge results: no new alerts. Vale's `Vale.Spelling` on the `docType` key cell matches the sibling key cells, which the table convention leaves unbackticked. Jev's line 19 `unsure` is on unchanged text; its line 154 advisory and Vale's `1040s` are the false positives from step 4.
 - [ ] **6. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked:
