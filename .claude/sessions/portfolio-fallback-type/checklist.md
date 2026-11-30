@@ -1,13 +1,39 @@
-# portfolio-fallback-type
+# Checklist: pipeline for sensible#3523
 
-Session: portfolio-fallback-type, ID 4c584569-7428-43c7-8dcd-fd9a44804fa9
+Claude Code session name: portfolio-fallback-type, fallback_fingerprints
+Claude Code session ID: 4c584569-7428-43c7-8dcd-fd9a44804fa9, 9726de4a-cd0c-4a7b-8c59-b42c95c0d673
+Engine PR: sensible-hq/sensible#3523
+Docs branch: portfolio-fallback-type
+Docs PR: <sensible-docs#number, once step 4 opens it>
 
-Docs for the portfolio `fallback_type` option (sensible-hq/sensible#3523).
+The run covers sensible-hq/sensible#3524 too, as a related PR. Both PRs fix the same problem (portfolio pages that no fingerprint matches), and one docs PR covers both.
 
-- [x] Upload the PR's example (`multi_fallback`) to the personal dev account and confirm the extraction matches the PR's golden
-- [x] Add the `research-feature` skill and run it on sensible-hq/sensible#3523
-- [x] Write research notes (`research.md`), with the customer anonymized
-- [x] Extend `create-docs-example` for portfolio extractors, standalone draft pages, and account choice
-- [x] Draft a standalone fallback example page from public assets (the PR golden has PII), verified on the personal dev account
-- [x] Style pass on the draft page
-- [ ] Write the reference docs for `fallback_type` (API spec, portfolio.md)
+Tick an item only when its skill has run and Frances has replied to the report. Under each step, record what it produced. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
+
+- [x] **1. Research the PR** (`update-docs-from-pr` steps 1–2)
+  - Merged into the engine's default branch, or still in an open PR: both merged into `main` on Nov 16, 2026 (#3523 at 17:30 UTC, #3524 at 20:21 UTC). The app UI for #3524, sensible-hq/sensible-app#1907, is still open.
+  - Affected pages: `docs/document extraction/portfolio.md`, `docs/api/batch-api.md`, `reference/openapi_extraction.json` (portfolio request schemas, `ExtractionPortfolioRetrievalResponse`), `docs/Senseml reference/config-settings/fingerprint.md` (portfolios section), and the draft example page on this branch.
+  - Existing docs PR, if any: none. Branch `portfolio-fallback-type` is pushed with research notes and a draft example page, and no PR.
+  - Extractor directories: `extractors/11multidoc/multi_fallback` and `extractors/llm_portfolio/multi_class_tax_forms_blank_page_fallback` (#3523); `extractors/11multidoc/big_page` changed in #3524.
+  - Earlier session: `research-feature` skill added and run, research notes in `research.md` with the customer anonymized.
+- [x] **2. Upload the extractor** (`upload-pr-extractor`, or adapted)
+  - Sensible app URLs: `multi_fallback` uploaded to the personal dev account in the earlier session, for example https://app.sensible.so/editor/?d=unmatched_pages&c=all&g=multi_fallback_goldens_fallback
+  - Config Frances settled on: the commented config on `docs/document extraction/draft-portfolio-fallback-example.md` (doc types `auto_insurance_quotes`, `loss_run_reports`, and `other_documents` with the `catch_all` LLM config)
+  - Earlier session: the PR golden has PII, so the example uses public docs assets instead (`assets/pdfs/portfolio_fallback.pdf`), verified on the personal dev account.
+- [x] **3. Comment the example config** (`json5-commenter`)
+  - Draft: `drafts/3523-example.md`
+  - Frances approved the comments: yes, Nov 30, 2026 (header, `id`, and `type` canonical comments added to her two existing ones)
+- [ ] **4. Write the example page** (`create-docs-example`)
+  - Page: `docs/document extraction/draft-portfolio-fallback-example.md` (drafted and style-passed in the earlier session)
+  - Docs PR opened:
+- [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
+  - Pages changed:
+  - Vale and Jev judge results:
+- [ ] **6. Extract testable claims** (`extract-testable-claims`)
+  - Claims Frances picked:
+  - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
+- [ ] **7. Add tests** (`add-doc-tests`)
+  - Tests added, or why not:
+- [ ] **8. Hand off for merge**
+  - Frances merged the docs PR:
+  - `close-docs-pr` ran:
