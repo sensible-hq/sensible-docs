@@ -20,7 +20,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [x] **3. Comment the example config** (`json5-commenter`)
   - Draft: `drafts/3292-example.md` (claims config on `sections.pdf`, `claims` in the `errors` document type; replaces the earlier `log` demo, which stays as test evidence)
   - Frances approved the comments: yes, the claims example
-- [ ] **4. Write the example page** (`create-docs-example`)
+- [x] **4. Write the example page** (`create-docs-example`)
   - Page: `docs/document extraction/best-practices/troubleshoot.md`, new section "Troubleshoot extraction errors" with the claims example (reuses `assets/pdfs/sections.pdf` and `copy_to_section.png`, already published, so no PII review needed)
   - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/860
 - [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
