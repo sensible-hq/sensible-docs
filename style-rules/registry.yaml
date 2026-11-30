@@ -359,7 +359,7 @@
   map_id: J1
   statement: A reference page opens with a sentence fragment whose implied subject is the feature, in third-person present ("Extracts…"). Any other opening is an exception, and Frances decides each one.
   applies: [prose]
-  overrides: [sensible-explicit-actor]
+  overrides: [sensible-explicit-actor, sensible-scenario-first]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-opening-sentence.yaml]

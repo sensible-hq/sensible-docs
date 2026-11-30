@@ -15,5 +15,5 @@ Trigger: the weekly Style rule overlap run 46434880487 failed on two pairs Jev s
 - [x] Guides: revise-doc-style SKILL.md and style-guide-overview.md say the same
 - [x] Settle sensible-internal-terms / sensible-terminology as distinct; rehash
       sensible-explicit-actor / sensible-terminology
-- [ ] Settle sensible-opening-sentence / sensible-scenario-first, which the rewording surfaced (Jev 0.70)
-- [ ] Open PR
+- [x] sensible-opening-sentence also overrides sensible-scenario-first, which the rewording surfaced (Jev 0.70)
+- [x] Open PR: #856
