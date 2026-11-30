@@ -4,7 +4,7 @@ Claude Code session name: portfolio_batch_ocr
 Claude Code session ID: 5b5e179a-367e-4a86-ac58-379d17b2bfd5
 Engine PR: sensible-hq/sensible#3521
 Docs branch: fe_portfolio_batch_docs
-Docs PR: <sensible-docs#number, once step 4 opens it>
+Docs PR: sensible-docs#858
 
 Tick an item only when its skill has run and Frances has replied to the report. Under each step, record what it produced. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
 
@@ -24,7 +24,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Frances approved the comments: yes, no comments (the parameter table explains each field)
 - [ ] **4. Write the example page** (`create-docs-example`)
   - Page: `docs/api/batch-api.md`, new `# Examples` section with a portfolio batch request, the example document, and the actual extraction output. Reuses the published `portfolio_bank_paystub_tax.pdf`, so no new PDF, screenshot, or PII check.
-  - Docs PR opened:
+  - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/858
 - [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed:
   - Vale and Jev judge results:
