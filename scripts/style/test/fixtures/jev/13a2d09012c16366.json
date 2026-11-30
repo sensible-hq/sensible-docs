@@ -3,18 +3,18 @@
   "answers": {
     "sensible_opening_sentence": {
       "type": "choice",
-      "choice": "third-person",
-      "confidence": 0.93,
+      "choice": "full-sentence",
+      "confidence": 1.0,
       "probabilities": {
-        "third-person": 0.95,
-        "use-this": 0.0,
+        "third-person": 0.0,
+        "full-sentence": 1.0,
         "mechanism": 0.0,
-        "other": 0.05
+        "other": 0.0
       }
     }
   },
   "usage": {
-    "input_tokens": 416,
-    "output_tokens": 55
+    "input_tokens": 423,
+    "output_tokens": 59
   }
 }
