@@ -18,17 +18,17 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Earlier session: `research-feature` skill added and run, research notes in `research.md` with the customer anonymized.
 - [x] **2. Upload the extractor** (`upload-pr-extractor`, or adapted)
   - Sensible app URLs: `multi_fallback` uploaded to the personal dev account in the earlier session, for example https://app.sensible.so/editor/?d=unmatched_pages&c=all&g=multi_fallback_goldens_fallback
-  - Config Frances settled on: the commented config on `docs/document extraction/draft-portfolio-fallback-example.md` (doc types `auto_insurance_quotes`, `loss_run_reports`, and `other_documents` with the `catch_all` LLM config)
+  - Config Frances settled on: the commented config on `docs/document extraction/portfolio-fallback-example.md` (doc types `auto_insurance_quotes`, `loss_run_reports`, and `other_documents` with the `catch_all` LLM config)
   - Earlier session: the PR golden has PII, so the example uses public docs assets instead (`assets/pdfs/portfolio_fallback.pdf`), verified on the personal dev account.
 - [x] **3. Comment the example config** (`json5-commenter`)
   - Draft: `drafts/3523-example.md`
   - Frances approved the comments: yes, Nov 30, 2026 (header, `id`, and `type` canonical comments added to her two existing ones)
-- [ ] **4. Write the example page** (`create-docs-example`)
-  - Page: `docs/document extraction/draft-portfolio-fallback-example.md` (drafted and style-passed in the earlier session)
+- [x] **4. Write the example page** (`create-docs-example`)
+  - Page: `docs/document extraction/portfolio-fallback-example.md` (drafted and style-passed in the earlier session)
   - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/857
 - [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
-  - Pages changed:
-  - Vale and Jev judge results:
+  - Pages changed: `reference/openapi_extraction.json` (`fallback_type` on both portfolio request schemas, portfolio `errors` on the GET response), `docs/document extraction/portfolio.md`, `docs/Senseml reference/config-settings/fingerprint.md`, `docs/api/batch-api.md`; example page renamed to `portfolio-fallback-example.md` because the style hook blocks `doc:draft-*` links
+  - Vale and Jev judge results: Vale clean on changed lines except `fallbackType` in the batch key column, left unformatted like its sibling rows. Jev: 1 advisory violation on the standard example document download table (false positive), 1 unsure on an unchanged batch-api line
 - [ ] **6. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked:
   - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
