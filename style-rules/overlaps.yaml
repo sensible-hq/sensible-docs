@@ -118,3 +118,9 @@
   verdict: distinct
   hash: 5682e246c42a
   note: Terminology swaps a glossary avoid-term for its preferred term; internal-terms removes implementation names. Their Vale term lists share no word.
+- pair:
+  - sensible-changelog-sections
+  - sensible-integrate-before-heading
+  verdict: distinct
+  hash: 9194e98d94fb
+  note: Changelog-sections covers changelog drafts only; integrate-before-heading covers headings added to docs pages. They never check the same page.

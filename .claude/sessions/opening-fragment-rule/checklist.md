@@ -1,6 +1,6 @@
 # Opening fragment rule
 
-Claude Code session name: opening-fragment-rule (no custom name set)
+Claude Code session name: style-conflict
 Claude Code session ID: 8f0fc0e4-06fe-45c6-845f-18e5f94036cc
 Branch: opening-fragment-rule (worktree: ~/GitHub/sensible-docs-opening-fragment-rule)
 
@@ -19,4 +19,6 @@ Trigger: the weekly Style rule overlap run 46434880487 failed on two pairs Jev s
 - [x] Open PR: #856
 - [x] Reverted the areas field: #832's scope field was there first
 - [ ] Frances merges #847 (cache save, opening-sentence overrides explicit-actor); then merge v0 into this branch
-- [ ] #832: resolve conflicts with v0; make check_overlap.py skip page-type rules whose applies_to differ
+- [x] Settle sensible-changelog-sections / sensible-integrate-before-heading as distinct (they cover different pages)
+- [ ] Parked: #832 (rule-observability) has its own rule-pair system (relations, rule_hygiene.py, style-weekly.yml)
+      parallel to check_overlap.py; v0 is merged into it locally (unpushed). Decide which system stays.
