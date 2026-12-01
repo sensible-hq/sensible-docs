@@ -8,6 +8,7 @@ on:
       - 'scripts/style_images/**'
       - 'scripts/style/**'
       - 'scripts/pipeline/**'
+      - 'scripts/doc_search/**'
       - '.claude/hooks/pipeline_evidence_gate.py'
       - 'style-rules/**'
       - '.github/styles/**'
@@ -26,6 +27,7 @@ on:
       - 'scripts/style_images/**'
       - 'scripts/style/**'
       - 'scripts/pipeline/**'
+      - 'scripts/doc_search/**'
       - '.claude/hooks/pipeline_evidence_gate.py'
       - 'style-rules/**'
       - '.github/styles/**'
@@ -48,6 +50,7 @@ jobs:
           - scripts/style_images/test/tests
           - scripts/style/test
           - scripts/pipeline/test
+          - scripts/doc_search/test
 
     steps:
       - name: Checkout repository
