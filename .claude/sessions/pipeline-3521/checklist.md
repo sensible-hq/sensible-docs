@@ -28,11 +28,12 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [x] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed: `docs/api/batch-api.md`: `docType` and `portfolioDocTypes` merged into one required either/or row; `segmentDocumentsWith` value cell fixed and now says it requires Portfolio Doc Types (Frances dropped the 400 sentence, because the error message explains itself); step 1 curl trailing comma removed; overview step 2 says `GET` for upload URLs.
   - Vale and Jev judge results: no new alerts. Vale's `Vale.Spelling` on the `docType` key cell matches the sibling key cells, which the table convention leaves unbackticked. Jev's line 19 `unsure` is on unchanged text; its line 154 advisory and Vale's `1040s` are the false positives from step 4.
-- [ ] **6. Extract testable claims** (`extract-testable-claims`)
+- [x] **6. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked: the either/or doc type rule, Segment Documents With requiring Portfolio Doc Types, and the example's output; all record only (Q4 a, Q5 a)
   - Records: `scripts/doc-detective/testable-claims/pr-858-portfolio-batch/`
 - [ ] **7. Add tests** (`add-doc-tests`)
-  - Tests added, or why not:
+  - Tests added, or why not: none; all three claims are record only (Q4 a), so there is no page markup. Frances ran TRANSCRIPT.md herself on 2026-11-30.
+  - Skipped: record-only claims need no test markup
 - [ ] **8. Hand off for merge**
   - Frances merged the docs PR:
   - `close-docs-pr` ran:
