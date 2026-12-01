@@ -178,3 +178,21 @@
   verdict: distinct
   hash: e03f9fe69126
   note: One says when to add jump links; the other says where they go.
+- pair:
+  - sensible-reference-section-order
+  - sensible-section-heading-levels
+  verdict: distinct
+  hash: d45108cbca84
+  note: One sets the order of a reference page's sections; the other sets their heading levels.
+- pair:
+  - sensible-backtick-values
+  - sensible-param-name-code
+  verdict: duplicate-kept
+  hash: f81997ee8f1c
+  note: Both say parameter names in prose take no backticks; backtick-values adds the values that do, param-name-code the Title Case.
+- pair:
+  - sensible-feature-name-caps
+  - sensible-internal-terms
+  verdict: distinct
+  hash: 4ffd0ed0b809
+  note: How to capitalize a method name, and which internal names not to use, never ask for different text.
