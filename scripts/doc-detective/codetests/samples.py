@@ -27,12 +27,16 @@ def doc_types(test):
     return kinds.of(test).sample_doc_types(test)
 
 
-def create(client, name, config, config_text, document_url, schema=None):
+def create(client, name, config, config_text, document_url, schema=None, environment=None):
     """Recreate a sample doc type, publish its first config, and add the example document as a reference
-    document linked to that config (Sensible needs the config to exist first). Returns (doc type ID,
+    document linked to that config (Sensible needs the config to exist first). The config publishes to
+    `environment`, or to settings.ENVIRONMENT when it's None. Returns (doc type ID,
     reference name or None, when the example document isn't in this repo)."""
     type_id = client.create_sample_doc_type(name, schema)
-    client.publish_config(type_id, config, config_text)
+    if environment:
+        client.publish_config(type_id, config, config_text, environment)
+    else:
+        client.publish_config(type_id, config, config_text)
     pdf = markup.local_pdf(document_url)
     reference = os.path.splitext(os.path.basename(pdf))[0] if pdf else None
     if pdf:

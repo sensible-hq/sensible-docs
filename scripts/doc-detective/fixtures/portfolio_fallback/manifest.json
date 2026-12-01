@@ -1,0 +1,41 @@
+{
+  "description": "Test-account fixtures for the Fallback example in docs/document extraction/portfolio.md (sensible-hq/sensible-docs#857). They're the two fingerprinted doc types the example reuses from the Fingerprint example, each with that example's first-and-last-page fingerprint; the page's own catch_all config runs beside them as an inline sample, named as the fallback type. Fixture doc types, configs, and reference documents are prefixed `fixture_`, so nobody deletes them in the app by accident. Paths are relative to this folder; a reference document is either `file` (in this folder) or `docs_pdf` (a file name in assets/pdfs/, used in place).",
+  "document_types": [
+    {
+      "doctype": "fixture_fallback_auto_insurance_quotes.doctype.json",
+      "source": "docs/document extraction/portfolio.md (Fallback example: the car insurance quote, with the Fingerprint example's first-and-last-page fingerprint)",
+      "configs": [
+        {
+          "name": "fixture_anyco",
+          "file": "fixture_fallback_auto_insurance_quotes.fixture_anyco.config.json",
+          "publish_as": "production"
+        }
+      ],
+      "references": [
+        {
+          "name": "fixture_portfolio_fallback",
+          "configuration": "fixture_anyco",
+          "docs_pdf": "portfolio_fallback.pdf"
+        }
+      ]
+    },
+    {
+      "doctype": "fixture_fallback_loss_run_reports.doctype.json",
+      "source": "docs/document extraction/portfolio.md (Fallback example: the loss run, with the Fingerprint example's first-and-last-page fingerprint)",
+      "configs": [
+        {
+          "name": "fixture_acme",
+          "file": "fixture_fallback_loss_run_reports.fixture_acme.config.json",
+          "publish_as": "production"
+        }
+      ],
+      "references": [
+        {
+          "name": "fixture_portfolio_fallback",
+          "configuration": "fixture_acme",
+          "docs_pdf": "portfolio_fallback.pdf"
+        }
+      ]
+    }
+  ]
+}

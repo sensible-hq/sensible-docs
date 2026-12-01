@@ -641,6 +641,8 @@ The following example shows extracting pages that no fingerprint matches by nami
 
 {/* tested claims {"ids": ["fallback_consecutive_run", "fallback_blank_run_skipped", "fallback_llm_unknown", "portfolio_error_no_page_range", "fallback_generate_upload_url"]} */}
 
+{/* code test {"testId": "extract_fallback_example_output", "segment_documents_with": "fingerprints", "fallback_type": "other_documents", "description": "The fallback document type extracts the pages no fingerprint matches, with the page's own catch_all config"} */}
+
 ### Config
 
 **_Document types 1 and 2_**
@@ -655,6 +657,7 @@ Create the `auto_insurance_quotes` and `loss_run_reports` document types and the
 
 - **config content:**
 
+{/* inline config {"doc_type": "other_documents", "config": "catch_all"} */}
 ```json
 {
   /* no fingerprint: in a portfolio, this config runs only on pages
@@ -690,6 +693,7 @@ Create the `auto_insurance_quotes` and `loss_run_reports` document types and the
 
 The example portfolio has four one-page documents, in this order: an invoice, a car insurance quote, a bank statement, and a loss run.
 
+{/* inline document */}
 | Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_fallback.pdf) |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
 
@@ -794,3 +798,8 @@ The response contains extractions from four documents. The fingerprints match pa
 ```
 
 If you leave out the Fallback Type parameter, the response contains only the two documents on pages 2 and 4. In the response's `errors` array, Sensible reports that `other_documents` has no fingerprints, so it can't match any page.
+
+{/* fixture {"name": "fixture_fallback_auto_insurance_quotes"} */}
+{/* fixture {"name": "fixture_fallback_loss_run_reports"} */}
+{/* expect {"compare": "documents", "documents": [["catch_all", 1, 1], ["fixture_anyco", 2, 2], ["catch_all", 3, 3], ["fixture_acme", 4, 4]]} */}
+{/* code test end */}

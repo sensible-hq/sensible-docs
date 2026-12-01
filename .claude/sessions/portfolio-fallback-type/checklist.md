@@ -33,7 +33,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Claims Frances picked: the 5 code-only claims (consecutive unmatched run, blank run skipped, LLM unknown to fallback, config errors without page range, generate_upload_url accepts fallback_type) plus the Fallback example output re-run. All ran on the docs test account; all hold.
   - Records: `scripts/doc-detective/testable-claims/pr-857-portfolio-fallback/` (5 record-only claims, approved 2026-11-30; the Fallback example output goes to step 7 at priority 2)
 - [ ] **7. Add tests** (`add-doc-tests`)
-  - Tests added, or why not:
+  - Tests added, or why not: `extract_fallback_example_output` in portfolio.md's Fallback example (priority 2, 1 extraction a month). It runs the page's own `catch_all` block beside two fixtures (`fixtures/portfolio_fallback/`) with `fallback_type`, which needed a runner extension (fixtures and samples in one test, plus the `fallback_type` option). Seen to fail: `SEGMENTS_DRIFT` with a wrong page range, and `EXTRACTION_ERROR` without `fallback_type`. Passed on a scratch copy pointing at the branch PDF; the saved report on the real page waits on the PDF reaching v0.
 - [ ] **8. Hand off for merge**
   - Frances merged the docs PR:
   - `close-docs-pr` ran:
