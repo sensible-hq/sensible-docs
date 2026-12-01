@@ -55,19 +55,23 @@ If a company's explanation of benefits lists the patient's name near the phrase 
 {
   "fields": [
     {
-      /* first look for patient name near phrase "received for" */
+      /* first look for patient name in a region to the right of the phrase "received for" */
       "id": "patient_name",
-      "anchor": "received for"
-              "method": {
-        "id": "label",
-        "position": "right"
+      "anchor": "received for",
+      "method": {
+        "id": "region",
+        "start": "right",
+        "offsetX": 0,
+        "offsetY": -0.1,
+        "width": 2.5,
+        "height": 0.3
       }
     },
     /* if that fails, look for it in a row near the phrase "claimant" */
     {
       "id": "patient_name",
-      "anchor": "claimant"
-              "method": {
+      "anchor": "claimant",
+      "method": {
         "id": "row",
         "position": "right"
       }
