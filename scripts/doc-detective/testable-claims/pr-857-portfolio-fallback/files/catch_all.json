@@ -1,0 +1,4 @@
+{"fields":[{"method":{"id":"queryGroup","queries":[
+{"id":"document_type","description":"what kind of document is this, for example invoice, lease, or bank statement?","type":"string"},
+{"id":"issuer","description":"the name of the company or organization that issued this document","type":"string"},
+{"id":"document_date","description":"the document's main date, such as its issue date or statement date","type":"date"}]}}]}

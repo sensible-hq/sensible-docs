@@ -169,11 +169,11 @@ class SensibleClient:
 
         self._upload_reference(type_id, {"name": name, "configuration": config, "path": os.path.join(settings.REPO_ROOT, pdf)})
 
-    def publish_config(self, type_id, name, config_text):
-        """Upload a config as the page shows it, published to settings.ENVIRONMENT. Sensible validates it,
-        so a sample with invalid syntax fails here."""
+    def publish_config(self, type_id, name, config_text, environment=settings.ENVIRONMENT):
+        """Upload a config as the page shows it, published to `environment` (settings.ENVIRONMENT unless a
+        portfolio test mixes samples with fixtures). Sensible validates it, so a sample with invalid syntax fails here."""
         response = self._api("POST", f"/document_types/{type_id}/configurations",
-                             json={"name": name, "configuration": config_text, "publish_as": settings.ENVIRONMENT})
+                             json={"name": name, "configuration": config_text, "publish_as": environment})
         if not response.ok:
             raise CodeTestError(CONFIG_INVALID, f"Sensible rejected config {name}: {response.status_code}: {response.text[:500]}")
 
@@ -334,8 +334,9 @@ class SensibleClient:
         except json.JSONDecodeError:
             return config  # a draft with comments or a syntax error still counts as different
 
-    def extract_portfolio(self, url, doc_types, document_name, timeout=240, environment=settings.FIXTURE_ENVIRONMENT):
-        """Run a fingerprint-segmented portfolio extraction and wait. Returns (extraction ID, documents).
+    def extract_portfolio(self, url, doc_types, document_name, timeout=240, environment=settings.FIXTURE_ENVIRONMENT, fallback_type=None):
+        """Run a fingerprint-segmented portfolio extraction and wait, naming `fallback_type` (one of
+        `doc_types`) as the fallback document type if given. Returns (extraction ID, documents).
 
         Keep timeout x the page's segment tests under the workflow's timeout-minutes."""
         import requests
@@ -343,7 +344,8 @@ class SensibleClient:
         self._charge()
         response = self._api(
             "POST", f"/extract_from_url?environment={environment}&document_name={document_name}",
-            json={"document_url": url, "types": doc_types, "segment_documents_with": "fingerprints"},
+            json={"document_url": url, "types": doc_types, "segment_documents_with": "fingerprints",
+                  **({"fallback_type": fallback_type} if fallback_type else {})},
         )
         if not response.ok:
             raise CodeTestError(EXTRACTION_ERROR, f"portfolio extraction request returned {response.status_code}: {response.text[:300]}")

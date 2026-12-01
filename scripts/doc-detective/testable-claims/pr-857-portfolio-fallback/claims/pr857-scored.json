@@ -1,0 +1,155 @@
+[
+  {
+    "claim": "The Fallback example config and request on the example document produce the four documents and parsedDocument excerpts in the Output section.",
+    "sentence": "The response contains extractions from four documents. The fingerprints match pages 2 and 4, and Sensible extracts pages 1 and 3 using the fallback document type.",
+    "page": "docs/document extraction/portfolio.md",
+    "line": 713,
+    "kind": "output",
+    "p": 1.0,
+    "verdict": "test"
+  },
+  {
+    "claim": "In a portfolio extraction, Sensible leaves pages that no document type recognizes out of the output by default.",
+    "sentence": "If a portfolio contains documents that none of your document types recognize, Sensible leaves their pages out of the output by default. To extract those pages instead, name a catch-all document type in the API request's `fallback_type` parameter.",
+    "page": "docs/document extraction/portfolio.md",
+    "line": 78,
+    "p": 0.95,
+    "verdict": "test"
+  },
+  {
+    "claim": "In a portfolio segmented with fingerprints, Sensible lists each document type without fingerprints in the extraction response's errors array.",
+    "sentence": "A config without a fingerprint can't match any page in fingerprint mode, so Sensible lists each document type without fingerprints in the extraction response's `errors` array.",
+    "page": "docs/document extraction/portfolio.md",
+    "line": 43,
+    "p": 0.94,
+    "verdict": "test"
+  },
+  {
+    "claim": "Naming a document type in the fallback_type parameter makes Sensible extract the pages no other document type recognizes with that document type.",
+    "sentence": "If a portfolio contains documents that none of your document types recognize, Sensible leaves their pages out of the output by default. To extract those pages instead, name a catch-all document type in the API request's `fallback_type` parameter.",
+    "page": "docs/document extraction/portfolio.md",
+    "line": 78,
+    "p": 0.93,
+    "verdict": "test"
+  },
+  {
+    "claim": "With fingerprint segmentation, Sensible skips runs of blank unmatched pages instead of extracting them with the fallback document type.",
+    "sentence": "When you segment documents with fingerprints, Sensible extracts each run of consecutive unmatched pages as one document, skips runs of blank pages, and extracts a file where no fingerprint matches as one document. When you segment documents with LLM, Sensible extracts each document the LLM doesn't classify as one of the other document types.",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.9,
+    "verdict": "test"
+  },
+  {
+    "claim": "The batch fallbackType parameter must be one of the document types in the Portfolio Doc Types parameter.",
+    "sentence": "Must be one of the document types in the Portfolio Doc Types parameter.",
+    "page": "docs/api/batch-api.md",
+    "line": 54,
+    "p": 0.89,
+    "verdict": "test"
+  },
+  {
+    "claim": "If you leave out the Fallback Type parameter in the Fallback example, the response contains only the documents on pages 2 and 4, and the errors array reports that other_documents has no fingerprints.",
+    "sentence": "If you leave out the Fallback Type parameter, the response contains only the two documents on pages 2 and 4. In the response's `errors` array, Sensible reports that `other_documents` has no fingerprints, so it can't match any page.",
+    "page": "docs/document extraction/portfolio.md",
+    "line": 789,
+    "p": 0.89,
+    "verdict": "test"
+  },
+  {
+    "claim": "With fingerprint segmentation, Sensible extracts each run of consecutive unmatched pages as one fallback document.",
+    "sentence": "When you segment documents with fingerprints, Sensible extracts each run of consecutive unmatched pages as one document, skips runs of blank pages, and extracts a file where no fingerprint matches as one document. When you segment documents with LLM, Sensible extracts each document the LLM doesn't classify as one of the other document types.",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.88,
+    "verdict": "test"
+  },
+  {
+    "claim": "With fingerprint segmentation, a file where no fingerprint matches is extracted as one document of the fallback type.",
+    "sentence": "When you segment documents with fingerprints, Sensible extracts each run of consecutive unmatched pages as one document, skips runs of blank pages, and extracts a file where no fingerprint matches as one document. When you segment documents with LLM, Sensible extracts each document the LLM doesn't classify as one of the other document types.",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.88,
+    "verdict": "test"
+  },
+  {
+    "claim": "The fallback_type parameter must be one of the document types in the Types parameter.",
+    "sentence": "Must be one of the document types in the Types parameter.",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.87,
+    "verdict": "test"
+  },
+  {
+    "claim": "In a portfolio segmented with fingerprints, a config without a fingerprint can't match any page.",
+    "sentence": "A config without a fingerprint can't match any page in fingerprint mode, so Sensible lists each document type without fingerprints in the extraction response's `errors` array.",
+    "page": "docs/document extraction/portfolio.md",
+    "line": 43,
+    "p": 0.85,
+    "verdict": "test"
+  },
+  {
+    "claim": "With LLM segmentation, Sensible extracts each document the LLM doesn't classify as one of the other document types with the fallback document type.",
+    "sentence": "When you segment documents with fingerprints, Sensible extracts each run of consecutive unmatched pages as one document, skips runs of blank pages, and extracts a file where no fingerprint matches as one document. When you segment documents with LLM, Sensible extracts each document the LLM doesn't classify as one of the other document types.",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.85,
+    "verdict": "test"
+  },
+  {
+    "claim": "A portfolio error leaves out startPage and endPage when the error is about a config rather than a page range.",
+    "sentence": "Absent when the error is about a config rather than a page range.",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.84,
+    "verdict": "test"
+  },
+  {
+    "claim": "The batch fallbackType parameter accepts a document type that extracts the pages no other document type claims, when all documents in the batch are portfolios.",
+    "sentence": "Document type that extracts the pages no other document type claims, if all the documents in the batch are portfolio documents.",
+    "page": "docs/api/batch-api.md",
+    "line": 54,
+    "p": 0.82,
+    "verdict": "test"
+  },
+  {
+    "claim": "The fallback_type parameter is accepted on the generate_upload_url and extract_from_url portfolio requests.",
+    "sentence": "fallback_type on GenerateUrlPortfolioRequest and ExtractFromUrlPortfolioRequest",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.74,
+    "verdict": "test"
+  },
+  {
+    "claim": "The fallback document type runs the configs that a single-document extraction of that type would run.",
+    "sentence": "The fallback document type runs the configs that a single-document extraction of that type would run.",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.69,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "The GET documents response for a portfolio extraction includes a portfolio-level errors array.",
+    "sentence": "errors: Errors that affect the portfolio as a whole rather than one extracted document.",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.63,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "The batch upload URLs endpoint, extract/batch/upload_urls/{batch_id}/{start_index}/{end_index}, uses the GET method.",
+    "sentence": "Create upload URLs for M of the documents with `GET extract/batch/upload_urls/{batch_id}/{start_index}/{end_index}`.",
+    "page": "docs/api/batch-api.md",
+    "line": 20,
+    "p": 0.32,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A portfolio error has a documentType and an error message.",
+    "sentence": "PortfolioError required: documentType, error",
+    "page": "reference/openapi_extraction.json",
+    "line": 2707,
+    "p": 0.28,
+    "verdict": "skip"
+  }
+]

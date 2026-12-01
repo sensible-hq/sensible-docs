@@ -54,6 +54,14 @@ class ExtractPortfolioTest(unittest.TestCase):
         self.assertEqual(client.extract_portfolio("u", ["fixture_d"], "n"), ("e1", docs))
         self.assertEqual(client.counts["extractions"], 1)
 
+    def test_fallback_type_is_sent_only_when_named(self):
+        client = self.client(Response(200, {"status": "COMPLETE", "documents": []}), Response(200, {"status": "COMPLETE", "documents": []}))
+        client.extract_portfolio("u", ["fixture_d", "other"], "n", fallback_type="other")
+        client.extract_portfolio("u", ["fixture_d"], "n")
+        bodies = [c[2] for c in client.calls if c[0] == "POST"]
+        self.assertEqual(bodies[0]["fallback_type"], "other")
+        self.assertNotIn("fallback_type", bodies[1])
+
     def test_no_documents_is_a_result(self):
         client = self.client(Response(200, {"status": "COMPLETE", "documents": []}))
         self.assertEqual(client.extract_portfolio("u", ["fixture_d"], "n"), ("e1", []))

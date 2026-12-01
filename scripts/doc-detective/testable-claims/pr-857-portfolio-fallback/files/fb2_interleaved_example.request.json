@@ -1,0 +1,29 @@
+{
+ "request": {
+  "types": [
+   "fb_auto_insurance_quotes",
+   "fb_loss_run_reports",
+   "other_documents"
+  ],
+  "segment_documents_with": "fingerprints",
+  "content_type": "application/pdf",
+  "fallback_type": "other_documents"
+ },
+ "doc_types": {
+  "fb_auto_insurance_quotes": {
+   "description": null,
+   "config_name": "docs_fingerprint",
+   "config": "{\"fields\": [{\"method\": {\"id\": \"queryGroup\", \"searchBySummarization\": \"page\", \"queries\": [{\"id\": \"bodily_injury_premium\", \"description\": \"bodily injury premium\", \"type\": \"currency\"}, {\"id\": \"customer_service_phone\", \"description\": \"insurer's customer service phone number\"}]}}, {\"id\": \"policy_period\", \"anchor\": \"policy period\", \"method\": {\"id\": \"label\", \"position\": \"right\"}}, {\"id\": \"comprehensive_premium\", \"anchor\": \"comprehensive\", \"type\": \"currency\", \"method\": {\"id\": \"row\", \"position\": \"right\", \"tiebreaker\": \"second\"}}, {\"id\": \"policy_number\", \"type\": \"string\", \"anchor\": {\"match\": {\"text\": \"policy number\", \"type\": \"startsWith\"}}, \"method\": {\"id\": \"box\"}}], \"fingerprint\": {\"tests\": [{\"page\": \"first\", \"match\": [[{\"text\": \"outline of quoted\", \"type\": \"startsWith\"}, {\"text\": \"deductible\", \"type\": \"includes\"}]]}, {\"page\": \"last\", \"match\": [{\"text\": \"for a full explanation of coverages\", \"type\": \"includes\"}, {\"text\": \"please be sure to review your contract \", \"type\": \"includes\"}]}]}}"
+  },
+  "fb_loss_run_reports": {
+   "description": null,
+   "config_name": "docs_fingerprint",
+   "config": "{\"fields\": [{\"id\": \"total_unprocessed_claims\", \"type\": \"number\", \"anchor\": \"total unprocessed claims\", \"method\": {\"id\": \"row\"}}, {\"id\": \"monthly_total_unprocessed_claims\", \"match\": \"all\", \"anchor\": {\"match\": {\"type\": \"includes\", \"text\": \"unprocessed claims:\", \"isCaseSensitive\": true}, \"end\": {\"text\": \"total claims\", \"type\": \"startsWith\"}}, \"method\": {\"id\": \"row\", \"position\": \"right\", \"includeAnchor\": true}}, {\"id\": \"unprocessed_sept_oct_claims_sections\", \"type\": \"sections\", \"range\": {\"anchor\": {\"start\": {\"text\": \"September\", \"type\": \"startsWith\", \"isCaseSensitive\": true}, \"match\": {\"type\": \"includes\", \"text\": \"claim number\"}, \"end\": {\"type\": \"startsWith\", \"text\": \"November\", \"isCaseSensitive\": true}}, \"stop\": {\"type\": \"includes\", \"text\": \"Date of claim\", \"isCaseSensitive\": true}}, \"fields\": [{\"id\": \"claim_number\", \"type\": \"number\", \"anchor\": {\"match\": {\"type\": \"startsWith\", \"text\": \"Claim number:\", \"isCaseSensitive\": true}}, \"method\": {\"id\": \"label\", \"position\": \"right\"}}, {\"id\": \"phone_number\", \"type\": \"phoneNumber\", \"anchor\": {\"match\": {\"type\": \"includes\", \"text\": \"Phone number\", \"isCaseSensitive\": true}}, \"method\": {\"id\": \"row\", \"position\": \"right\"}}, {\"id\": \"_everything_in_this_section\", \"method\": {\"id\": \"documentRange\", \"includeAnchor\": true}, \"anchor\": {\"match\": {\"type\": \"first\"}}}]}], \"fingerprint\": {\"tests\": [{\"page\": \"first\", \"match\": [{\"text\": \"claimant\", \"type\": \"includes\"}, {\"text\": \"within 90 days\", \"type\": \"includes\"}]}, {\"page\": \"last\", \"match\": [{\"text\": \"total claims\", \"type\": \"includes\"}]}]}}"
+  },
+  "other_documents": {
+   "description": null,
+   "config_name": "catch_all",
+   "config": "{\"fields\": [{\"method\": {\"id\": \"queryGroup\", \"queries\": [{\"id\": \"document_type\", \"description\": \"what kind of document is this, for example invoice, lease, or bank statement?\", \"type\": \"string\"}, {\"id\": \"issuer\", \"description\": \"the name of the company or organization that issued this document\", \"type\": \"string\"}, {\"id\": \"document_date\", \"description\": \"the document's main date, such as its issue date or statement date\", \"type\": \"date\"}]}}]}"
+  }
+ }
+}
