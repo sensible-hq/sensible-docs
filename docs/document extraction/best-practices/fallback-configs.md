@@ -32,7 +32,7 @@ Sensible supports fallbacks at the following levels:
         D1 --> D2["Sensible extracts those pages with the fallback document type"]
 ```
 
-The following sections cover fallback configs and fallback document types.
+For other ways to handle variations within a document type, such as conditional execution, see [Handling document variations](doc:document-variations). The following sections cover fallback configs and fallback document types.
 
 ## Defining fallback configs
 
