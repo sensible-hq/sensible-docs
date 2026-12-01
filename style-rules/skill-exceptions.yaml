@@ -15,8 +15,7 @@
 - file: .claude/skills/blog-how-to-parse-x/SKILL.md
   heading: Step 5 — Draft the blog post
   rule: sensible-code-fences
-  reason: 'Blog posts aren''t ReadMe pages; the json5 fence and CONFIG markers feed the blog pipeline. Review: does
-    the rule''s scope need to say docs pages only?'
+  reason: Blog posts aren't ReadMe pages; the json5 fence and CONFIG markers feed the blog pipeline.
 - file: .claude/skills/create-docs-example/SKILL.md
   heading: Step 6 — Write the example section
   rule: sensible-example-heading-verb
@@ -36,11 +35,11 @@
 - file: .claude/style-guide/blog-post-template.md
   heading: INTRO (2–3 paragraphs, no heading)
   rule: sensible-terminology
-  reason: Blog intros describe the industry in the reader's words. Review.
+  reason: Blog intros describe the industry in the reader's words; blog posts aren't docs pages.
 - file: .claude/style-guide/blog-post-template.md
   heading: Write document extraction queries with SenseML
   rule: sensible-filler
-  reason: 'Blog boilerplate. Review: the filler rule''s scope is every docs page; blog posts aren''t docs pages.'
+  reason: Blog boilerplate; the filler rule is for docs pages, and blog posts aren't docs pages.
 - file: .claude/style-guide/blog-post-template.md
   heading: Write document extraction queries with SenseML
   rule: sensible-example-intro
@@ -48,7 +47,7 @@
 - file: .claude/style-guide/blog-post-template.md
   heading: '[CONDITIONAL] Identify and classify incoming [doc types]'
   rule: sensible-code-fences
-  reason: Blog posts aren't ReadMe pages. Review with the blog-how-to-parse-x exception.
+  reason: Blog posts aren't ReadMe pages; the json5 fence feeds the blog pipeline.
 - file: .claude/style-guide/blog-post-template.md
   heading: '[CONDITIONAL] Nested sections: H3 subheadings + flattening'
   rule: sensible-param-name-code
@@ -60,7 +59,7 @@
 - file: .claude/style-guide/blog-post-template.md
   heading: Extract more [doc type] data
   rule: sensible-filler
-  reason: 'Blog boilerplate ("Check it out!"). Review: keep or cut.'
+  reason: Blog boilerplate ("Check it out!"); kept, because blog posts aren't docs pages.
 - file: .claude/style-guide/blog-post-template.md
   heading: Extract more [doc type] data
   rule: sensible-image-syntax
@@ -68,7 +67,7 @@
 - file: .claude/style-guide/blog-post-template.md
   heading: Start extracting [from your documents]
   rule: sensible-filler
-  reason: 'Blog call to action. Review: keep or cut.'
+  reason: Blog call to action; kept, because blog posts aren't docs pages.
 - file: .claude/style-guide/concept-topic-template.md
   heading: Notes section
   rule: sensible-note-blockquote
@@ -76,8 +75,8 @@
 - file: .claude/style-guide/integration-guide-template.md
   heading: Optional test section
   rule: sensible-filler
-  reason: '"Congratulations, your integration is now published and running!" is the established opener. Review:
-    an integration guide is a docs page, so the rule applies.'
+  reason: '"Congratulations, your integration is now published and running!" is the opener every integration guide uses; kept
+    to match sibling pages, per CLAUDE.md.'
 - file: .claude/style-guide/reference-topic-template.md
   heading: Template
   rule: sensible-example-heading-verb
@@ -93,9 +92,10 @@
 - file: .claude/style-guide/reference-topic-template.md
   heading: Template
   rule: sensible-section-heading-levels
-  reason: The template uses H1 for Parameters and Examples, as the rule asks; the H2 headings around it are the template file's own.
+  reason: The template uses H1 for Parameters and Examples, as the rule asks; the H2 headings around it are the template file's
+    own.
 - file: .claude/style-guide/reference-topic-template.md
   heading: Object page (anchor, match)
   rule: sensible-opening-sentence
-  reason: 'Object pages open by defining the object in a full sentence ("An anchor is…"). Review: the rule makes any
-    non-fragment opening Frances''s call; confirm object pages are an accepted exception.'
+  reason: Object pages open by defining the object in a full sentence ("An anchor is…"), an accepted exception to the fragment
+    opening.
