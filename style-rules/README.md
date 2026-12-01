@@ -132,7 +132,7 @@ The judge doesn't run in the write-time hook: a network call per edit is too slo
 Only rules that share a kind of text in their `applies` lists are paired for the next two layers.
 
 - **Wording:** pairs whose statements and quotes share most of their content words, which catches a rule restated in a second file.
-- **Jev** (`--jev`): two yes-or-no questions per pair (same requirement, can conflict), asked in both orders. Jev leans toward whichever rule comes first, so the two answers are averaged, and a pair whose orders disagree is reported as unstable. Answers are cached in `.cache/rule-overlap.json` by the exact request, so a pair is asked again only when a rule's wording changes.
+- **Jev** (`--jev`): two yes-or-no questions per pair (same requirement, can conflict), asked in both orders. Jev leans toward whichever rule comes first, so the two answers are averaged, and a pair whose orders disagree is reported as unstable. A pair is reported at 0.80 or higher, because Jev's answers move by up to 0.1 between runs. Answers are cached in `.cache/rule-overlap.json` by the exact request, so a pair is asked again only when a rule's wording changes.
 
 A pair you've ruled on goes in [`overlaps.yaml`](overlaps.yaml) with the hash the script prints; rewording either rule reopens it. A deliberate conflict goes in the registry as `overrides: [loser]` on the winning rule.
 
