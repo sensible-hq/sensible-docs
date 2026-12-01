@@ -14,6 +14,6 @@ Use fallback configs to capture long-tail document variations in a document type
 
 For an example implementation, see [How to capture the long tail when extracting data from paystubs](https://www.sensible.so/blog/paystubs-long-tail).
 
-## Fallback configs in portfolios
+## Defining fallback document types
 
-If you extract [portfolios](doc:portfolio) in fingerprint mode, a fallback config without a fingerprint can't match any page, so Sensible leaves out the pages that your other configs' fingerprints don't match. To run the fallback config on those pages, name its document type in the extraction request's `fallback_type` parameter. Sensible then extracts the unmatched pages using that document type's configs that have no fingerprints. For an example, see [Fallback example](doc:portfolio#fallback-example).
+If your [portfolios](doc:portfolio) contain unknown document types mixed with known document types, you can define a catch-all fallback document type to discover the unknown types using the `fallback_type` parameter. The fallback runs on pages that your other configs' fingerprints don't match. Generally, make the fallback config an [LLM-based](doc:llm-based-methods) config for maximum flexibility. For an example, see [Fallback example](doc:portfolio#fallback-example).

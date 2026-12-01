@@ -2704,7 +2704,7 @@
       "PortfolioFallbackType": {
         "type": "string",
         "example": "other_documents",
-        "description": "Specifies the document type that extracts the pages no other document type in the portfolio claims. Without it, Sensible leaves those pages out of the output. Must be one of the document types in the Types parameter.<br/>When you segment documents with fingerprints, Sensible extracts each run of consecutive unmatched pages as one document, skips runs of blank pages, and extracts a file where no fingerprint matches as one document. When you segment documents with LLM, Sensible uses the fallback document type to extract each document that the LLM can't assign to any of the portfolio's document types.<br/>For more information, see [Fallback example](doc:portfolio#fallback-example)."
+        "description": "If your portfolios contain unknown document types mixed with known document types, use this parameter to define a catch-all fallback document type that discovers the unknown types. The fallback runs on pages that the portfolio's other document types don't match. Must be one of the document types in the Types parameter. For more information, see [Multi-document extraction](doc:portfolio)."
       },
       "PortfolioError": {
         "type": "object",

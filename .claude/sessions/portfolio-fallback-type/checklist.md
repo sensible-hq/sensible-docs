@@ -29,7 +29,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [x] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed: `reference/openapi_extraction.json` (`fallback_type` on both portfolio request schemas, portfolio `errors` on the GET response), `docs/document extraction/portfolio.md`, `docs/Senseml reference/config-settings/fingerprint.md`, `docs/api/batch-api.md`; example page renamed to `portfolio-fallback-example.md` because the style hook blocks `doc:draft-*` links
   - Vale and Jev judge results: Vale clean on changed lines except `fallbackType` in the batch key column, left unformatted like its sibling rows. Jev: 1 advisory violation on the standard example document download table (false positive), 1 unsure on an unchanged batch-api line
-- [ ] **6. Extract testable claims** (`extract-testable-claims`)
+- [x] **6. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked: the 5 code-only claims (consecutive unmatched run, blank run skipped, LLM unknown to fallback, config errors without page range, generate_upload_url accepts fallback_type) plus the Fallback example output re-run. All ran on the docs test account; all hold.
   - Records: `scripts/doc-detective/testable-claims/pr-857-portfolio-fallback/` (5 record-only claims, approved 2026-11-30; the Fallback example output goes to step 7 at priority 2)
 - [ ] **7. Add tests** (`add-doc-tests`)
