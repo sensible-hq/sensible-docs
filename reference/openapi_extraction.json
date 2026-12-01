@@ -2704,7 +2704,7 @@
       "PortfolioFallbackType": {
         "type": "string",
         "example": "other_documents",
-        "description": "If your portfolios contain unknown document types mixed with known document types, use this parameter to define a catch-all fallback document type that discovers the unknown types. The fallback runs on pages that the portfolio's other document types don't match. Must be one of the document types in the Types parameter. For more information, see [Multi-document extraction](doc:portfolio)."
+        "description": "If your portfolios contain unknown document types mixed with known document types, use this parameter to define a catch-all fallback document type that discovers the unknown types. The fallback runs on pages that the portfolio's other document types don't match. You must specify the fallback in the Types parameter. For more information, see [Multi-document extraction](doc:portfolio)."
       },
       "PortfolioError": {
         "type": "object",
