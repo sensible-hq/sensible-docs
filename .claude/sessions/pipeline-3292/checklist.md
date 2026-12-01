@@ -26,11 +26,12 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [x] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed: `reference/openapi_extraction.json` (`Errors`, `ExtractionError`), `docs/Senseml reference/concepts/jsonlogic.md` (log section), `docs/Senseml reference/sections/sections-example-copy-to-section.md` (log output), plus the step 4 example in `troubleshoot.md`
   - Vale and Jev judge results: Vale has no errors or warnings on changed lines. Judge: one advisory on the troubleshoot.md example-document download table (kept, it's the standard example layout); an unsure at jsonlogic.md:844 and a review at copy-to-section:16 are on unchanged lines
-- [ ] **6. Extract testable claims** (`extract-testable-claims`)
-  - Claims Frances picked:
-  - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
+- [x] **6. Extract testable claims** (`extract-testable-claims`)
+  - Claims Frances picked: 20 claims scored (11 test, 8 unsure, 1 skip). Ran grouping, 20-entry cap, and invalid-PDF tests with controls on the docs test account; all hold. Not recorded: their claims live only in the API reference, which Frances judged enough. Errors-tab cap: Frances verified it herself in the editor, no test.
+  - Records: `scripts/doc-detective/testable-claims/pr-860-error-grouping/` (has `copy_to_section_log_output`)
 - [ ] **7. Add tests** (`add-doc-tests`)
-  - Tests added, or why not:
+  - Tests added, or why not: none
+  - Skipped: no claims picked for runnable tests; the one page claim with a record (`copy_to_section_log_output`) is record only
 - [ ] **8. Hand off for merge**
-  - Frances merged the docs PR:
-  - `close-docs-pr` ran:
+  - Frances merged the docs PR: not yet; handed off 2026-12-01
+  - `close-docs-pr` ran: not yet; runs after the merge
