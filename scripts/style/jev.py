@@ -16,6 +16,7 @@ Price: $0.042 per million input tokens; output tokens aren't priced (sensible-do
 from Frances, 2026-11-02).
 """
 import hashlib
+import http.client
 import json
 import os
 import urllib.error
@@ -55,13 +56,16 @@ def call(state: str, questions: dict, model: str = MODEL, timeout: int = 90) -> 
         raise JevUnavailable("TYPESAFE_API_KEY isn't set")
     req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST", headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "sensible-docs-style"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            resp = json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        raise JevUnavailable(f"HTTP {e.code}: {e.read()[:300].decode(errors='replace')}") from None
-    except (urllib.error.URLError, TimeoutError) as e:
-        raise JevUnavailable(f"network: {e}") from None
+    for attempt in (1, 2):  # one retry: on long runs the server sometimes drops a connection
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                resp = json.loads(r.read())
+            break
+        except urllib.error.HTTPError as e:
+            raise JevUnavailable(f"HTTP {e.code}: {e.read()[:300].decode(errors='replace')}") from None
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, ConnectionError) as e:
+            if attempt == 2:
+                raise JevUnavailable(f"network: {e!r}") from None
     record = os.environ.get("JEV_RECORD")
     if record:
         Path(record).mkdir(parents=True, exist_ok=True)
