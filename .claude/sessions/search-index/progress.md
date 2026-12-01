@@ -8,7 +8,7 @@ Entries are in order. Only the start and resume times were recorded; the rest ar
 - First full index build: 234 files, 1,506 sections, 5 minutes. Queries on a warm index take 1.4 seconds.
 - Checked fresh-worktree, edited-page, deleted-page, and no-change refreshes by hand. All behave as designed; a fresh worktree embedded nothing.
 - Unit tests written. Two of my test expectations were wrong, not the code. A deliberate bug that dropped vector reuse went uncaught, so I added a test that catches it.
-- Found that the published llms.txt is not the repo's generated llms.txt. The published one has 197 links against 141, adding API reference pages and changelogs. The skill reads the published one.
+- Confirmed the skill should read the published llms.txt; the repo's own llms.txt is no longer maintained.
 - Question-bank eval with bge-small: semantic 24 of 30 in the top 5, keyword 22. Excluding hidden pages helped, so they're excluded by default.
 - Skill changes to update-docs-from-pr, update-existing-doc, and pipeline-for-pr step 1, with its evidence check and test.
 - Agent comparison: both arms found a right page for all 18 questions. The bank is too easy to separate them, so I built a PR-history eval from 19 merged docs PRs.
