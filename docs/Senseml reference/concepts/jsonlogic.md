@@ -1,11 +1,16 @@
 ---
 title: JsonLogic extensions
-excerpt: Transform extracted data and validate it with JsonLogic, a JSON rules engine, using Sensible's custom operators. Includes syntax tips and examples.
+excerpt: >-
+  Transform extracted data and validate it with JsonLogic, a JSON rules engine,
+  using Sensible's custom operators. Includes syntax tips and examples.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Transform extracted data and validate it with JsonLogic, a JSON rules engine, using Sensible's custom operators. Includes syntax tips and examples.
+  description: >-
+    Transform extracted data and validate it with JsonLogic, a JSON rules
+    engine, using Sensible's custom operators. Includes syntax tips and
+    examples.
   robots: index
 next:
   description: ''
@@ -30,7 +35,7 @@ Sensible supports both built-in and extended JsonLogic operators so that you can
 
 - Use dot notation to access properties of an object (by name) or items in an array (by index), for example, `test_table.columns.3.values` to access the 4th column in a table.
 - Double escape dots in field IDs. For example, `"delivery\\.zip\\.code.value"` to reference `87112` in the field `{"delivery.zip.code":{"value":87112}}`.
-- Use traversal notation to access data in hierarchies. For example, in a section, use `"../"` to access fields in the parent object.
+- Use traversal notation to access data in hierarchies. For example, in a section, use `"../"` to access fields in the parent object.g
 - To evaluate the current context, use `"var":""`.
 - The `"var"` operator returns null if you attempt to reference a field that Sensible can't find in the `parsed_document`.
 - Math that include a null return null. For example, `5 + null field = null`.  If you instead want `5 + null field = 5`, then implement logic to replace nulls with zeros. For an example, see [Example 1](doc:custom-computation#example-1).
@@ -647,7 +652,7 @@ Takes as input an array, where the first argument is the log message and the sec
 
 The log operation doesn't modify extracted document data. It returns its results in the **Errors** tab of the SenseML editor. Sensible passes the data wrapped in a log operation to whatever other operations surround it as if "log" were not there. For example `{ "*": [{ "log": ["first multiplication item", { "+": [1, 2] }], 4}] }` returns `12` and a log in the **Errors** tab with the fields `"message": "first multiplication item"` and `"result": 3`.
 
-To view the results of the Log operation, see the **Errors** tab of the SenseML editor's output pane. The API extraction response omits log entries from its `errors` array. If the same log entry occurs more than once, for example, in each section of a section group, Sensible groups the identical entries into one entry with a `quantity` field that counts them. The **Errors** tab shows up to 20 entries. If there are more, Sensible omits the rest and adds a last entry with the message `Truncated error list`. For an example, see [Advanced: Transform sections data](doc:sections-example-copy-to-section).
+To view the results of the Log operation, see the **Errors** tab of the SenseML editor's output pane. The API extraction response omits log entries from its `errors` array. If the same log entry occurs more than once, for example, in each section of a section group, Sensible deduplicates the identical entries and displays them as one entry with a `quantity` field that counts the duplicates. The **Errors** tab shows up to 20 deduplicated entries. If there are more, Sensible omits the rest and adds a last entry with the message `Truncated error list`. For an example, see [Advanced: Transform sections data](doc:sections-example-copy-to-section).
 
 ### Examples
 
