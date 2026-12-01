@@ -1,27 +1,37 @@
 # Calls and responses from the 2026-11-30 batch API tests
 
-Every call that produced this folder's evidence, as a curl command with the response it got. `build_transcript.py` writes this file from the saved request and response files in `files/`, so each command and response is what ran. All calls went to production. `YOUR_API_KEY` stands in for the key, and signed upload URLs have their query strings removed.
+Every call behind this folder's evidence, as a curl command you can paste into a terminal, followed by the response it got on 2026-11-30. `build_transcript.py` writes this file from the saved request and response files in `files/`, so the request bodies are the ones that ran. All calls go to production.
+
+Before you start:
+
+- Run the commands from the root of the sensible-docs repo, in one terminal session: later commands use variables earlier ones set.
+- The example uses `$SENSIBLE_API_KEY`, whose account has the out-of-the-box **bank statements**, **pay stubs**, and **1040s** document types.
+- The parameter rules use `$SENSIBLE_TEST_API_KEY`, the docs test account, which has **1040s**.
+- You need `curl` and `jq`.
+
+Your IDs differ from the ones in the saved responses. Signed upload URLs in the saved responses have their query strings removed.
 
 ## The page's example
 
 ### 1. Create the batch
 
-Account: Frances's account. Response file: `files/response_portfolio_example_create.json`.
+Saves the batch ID in `BATCH_ID`.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_API_KEY' \
---data '{
+BATCH_ID=$(curl -s 'https://api.sensible.so/v0/extract/batch' \
+  --header 'Content-Type: application/json' \
+  --header "Authorization: Bearer $SENSIBLE_API_KEY" \
+  --data '{
     "documentNames": ["portfolio_bank_paystub_tax.pdf"],
     "contentTypes": ["application/pdf"],
     "description": "loan application portfolios",
     "portfolioDocTypes": ["bank_statements", "pay_stubs", "1040s"],
     "segmentDocumentsWith": "llm"
-}'
+}' | jq -r .)
+echo "$BATCH_ID"
 ```
 
-HTTP 200
+Response on 2026-11-30 (`files/response_portfolio_example_create.json`):
 
 ```json
 "fbdab6c5-7e17-480a-b2c2-52c207f27df2"
@@ -29,14 +39,15 @@ HTTP 200
 
 ### 2. Get the upload URL
 
-Account: Frances's account. Response file: `files/response_portfolio_example_upload_urls.json`.
+Saves the URL for document index 0 in `UPLOAD_URL`. This endpoint takes `GET`.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch/upload_urls/fbdab6c5-7e17-480a-b2c2-52c207f27df2/0/0' \
---header 'Authorization: Bearer YOUR_API_KEY'
+UPLOAD_URL=$(curl -s "https://api.sensible.so/v0/extract/batch/upload_urls/$BATCH_ID/0/0" \
+  --header "Authorization: Bearer $SENSIBLE_API_KEY" | jq -r '.[0]')
+echo "$UPLOAD_URL"
 ```
 
-HTTP 200
+Response on 2026-11-30 (`files/response_portfolio_example_upload_urls.json`):
 
 ```json
 [
@@ -46,26 +57,24 @@ HTTP 200
 
 ### 3. Upload the document
 
-Account: none; the signed URL authorizes the upload.
+Uploading starts the extraction. Expect `HTTP 200` with an empty body.
 
 ```bash
-curl --request PUT '<upload URL from step 2>' \
---header 'Content-Type: application/pdf' \
---data-binary @assets/pdfs/portfolio_bank_paystub_tax.pdf
+curl -s -w 'HTTP %{http_code}\n' --request PUT "$UPLOAD_URL" \
+  --header 'Content-Type: application/pdf' \
+  --data-binary @assets/pdfs/portfolio_bank_paystub_tax.pdf
 ```
 
-HTTP 200, with an empty body.
+### 4. Wait for the batch
 
-### 4. Check the batch
-
-Account: Frances's account. Response file: `files/response_portfolio_example_batch.json`. Fetched once `waiting` reached 0.
+Checks the batch every 15 seconds until no extraction is waiting, then prints it. The extraction took about 90 seconds.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch/fbdab6c5-7e17-480a-b2c2-52c207f27df2' \
---header 'Authorization: Bearer YOUR_API_KEY'
+until [ "$(curl -s "https://api.sensible.so/v0/extract/batch/$BATCH_ID" --header "Authorization: Bearer $SENSIBLE_API_KEY" | jq .waiting)" = 0 ]; do sleep 15; done
+curl -s "https://api.sensible.so/v0/extract/batch/$BATCH_ID" --header "Authorization: Bearer $SENSIBLE_API_KEY" | jq .
 ```
 
-HTTP 200
+Response on 2026-11-30 (`files/response_portfolio_example_batch.json`):
 
 ```json
 {
@@ -80,16 +89,17 @@ HTTP 200
 
 ### 5. Get the extraction
 
-Account: Frances's account. Response file: `files/response_portfolio_example.json`. `actor` and `download_url` are removed.
+Prints the segmentation the page's Output block shows. To see the whole response, drop the `jq` filter.
 
 ```bash
-curl 'https://api.sensible.so/v0/documents/cce2533d-dcde-42d6-b71d-18a411aed35a' \
---header 'Authorization: Bearer YOUR_API_KEY'
+EXTRACTION_ID=$(curl -s "https://api.sensible.so/v0/extract/batch/$BATCH_ID" --header "Authorization: Bearer $SENSIBLE_API_KEY" | jq -r '.extraction_ids[0]')
+curl -s "https://api.sensible.so/v0/documents/$EXTRACTION_ID" --header "Authorization: Bearer $SENSIBLE_API_KEY" \
+  | jq '{status, documents: [.documents[] | {documentType, configuration, startPage, endPage}]}'
 ```
 
-HTTP 200
+Response on 2026-11-30 (`files/response_portfolio_example.json`):
 
-<details><summary>Response (long; click to expand)</summary>
+<details><summary>Long response; click to expand</summary>
 
 ```json
 {
@@ -2001,22 +2011,24 @@ HTTP 200
 
 </details>
 
+The saved response is the whole extraction, with `actor` and `download_url` removed.
+
 ## Parameter rules
 
 ### 1. Neither Doc Type nor Portfolio Doc Types
 
-Account: docs test account. Response file: `files/response_neither.txt`.
+Expect `HTTP 400`.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_API_KEY' \
---data '{
+curl -s -w '\nHTTP %{http_code}\n' 'https://api.sensible.so/v0/extract/batch' \
+  --header 'Content-Type: application/json' \
+  --header "Authorization: Bearer $SENSIBLE_TEST_API_KEY" \
+  --data '{
     "documentNames": ["doc1.pdf"]
 }'
 ```
 
-HTTP 400
+Response on 2026-11-30 (`files/response_neither.txt`):
 
 ```text
 Missing document type
@@ -2024,20 +2036,20 @@ Missing document type
 
 ### 2. Both Doc Type and Portfolio Doc Types
 
-Account: docs test account. Response file: `files/response_both.txt`.
+Expect `HTTP 400`.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_API_KEY' \
---data '{
+curl -s -w '\nHTTP %{http_code}\n' 'https://api.sensible.so/v0/extract/batch' \
+  --header 'Content-Type: application/json' \
+  --header "Authorization: Bearer $SENSIBLE_TEST_API_KEY" \
+  --data '{
     "documentNames": ["doc1.pdf"],
     "docType": "1040s",
     "portfolioDocTypes": ["1040s"]
 }'
 ```
 
-HTTP 400
+Response on 2026-11-30 (`files/response_both.txt`):
 
 ```text
 Specified document type does not exist
@@ -2045,19 +2057,19 @@ Specified document type does not exist
 
 ### 3. Doc Type alone (control)
 
-Account: docs test account. Response file: `files/response_doctype_only.json`.
+Expect `HTTP 200`.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_API_KEY' \
---data '{
+curl -s -w '\nHTTP %{http_code}\n' 'https://api.sensible.so/v0/extract/batch' \
+  --header 'Content-Type: application/json' \
+  --header "Authorization: Bearer $SENSIBLE_TEST_API_KEY" \
+  --data '{
     "documentNames": ["doc1.pdf"],
     "docType": "1040s"
 }'
 ```
 
-HTTP 200
+Response on 2026-11-30 (`files/response_doctype_only.json`):
 
 ```json
 "b28c32ca-81be-4463-987b-532b0e1ab480"
@@ -2065,19 +2077,19 @@ HTTP 200
 
 ### 4. Portfolio Doc Types alone (control)
 
-Account: docs test account. Response file: `files/response_portfolio_only.json`.
+Expect `HTTP 200`.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_API_KEY' \
---data '{
+curl -s -w '\nHTTP %{http_code}\n' 'https://api.sensible.so/v0/extract/batch' \
+  --header 'Content-Type: application/json' \
+  --header "Authorization: Bearer $SENSIBLE_TEST_API_KEY" \
+  --data '{
     "documentNames": ["doc1.pdf"],
     "portfolioDocTypes": ["1040s"]
 }'
 ```
 
-HTTP 200
+Response on 2026-11-30 (`files/response_portfolio_only.json`):
 
 ```json
 "626199a0-6607-48d5-bb56-3305284f008b"
@@ -2085,20 +2097,20 @@ HTTP 200
 
 ### 5. Segment Documents With on a Doc Type batch
 
-Account: docs test account. Response file: `files/response_segment_with_doctype.json`.
+Expect `HTTP 400`.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_API_KEY' \
---data '{
+curl -s -w '\nHTTP %{http_code}\n' 'https://api.sensible.so/v0/extract/batch' \
+  --header 'Content-Type: application/json' \
+  --header "Authorization: Bearer $SENSIBLE_TEST_API_KEY" \
+  --data '{
     "documentNames": ["doc1.pdf"],
     "docType": "1040s",
     "segmentDocumentsWith": "llm"
 }'
 ```
 
-HTTP 400
+Response on 2026-11-30 (`files/response_segment_with_doctype.json`):
 
 ```json
 {
@@ -2111,20 +2123,20 @@ HTTP 400
 
 ### 6. Segment Documents With on a Portfolio Doc Types batch (control)
 
-Account: docs test account. Response file: `files/response_segment_with_portfolio.json`.
+Expect `HTTP 200`.
 
 ```bash
-curl 'https://api.sensible.so/v0/extract/batch' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer YOUR_API_KEY' \
---data '{
+curl -s -w '\nHTTP %{http_code}\n' 'https://api.sensible.so/v0/extract/batch' \
+  --header 'Content-Type: application/json' \
+  --header "Authorization: Bearer $SENSIBLE_TEST_API_KEY" \
+  --data '{
     "documentNames": ["doc1.pdf"],
     "portfolioDocTypes": ["1040s"],
     "segmentDocumentsWith": "llm"
 }'
 ```
 
-HTTP 200
+Response on 2026-11-30 (`files/response_segment_with_portfolio.json`):
 
 ```json
 "822132d9-f020-450d-88b8-ade566c3a407"
