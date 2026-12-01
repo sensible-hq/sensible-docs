@@ -72,7 +72,7 @@ Don't fill `metadata.keywords`: ReadMe strips it from the rendered HTML, the `.m
 
 ## Voice and tone
 
-**Opening paragraph:** Use third-person present tense. Start with the verb that says what the feature does. Examples:
+**Opening paragraph:** Use third-person present tense. Open with a sentence fragment that starts with the verb that says what the feature does; the feature is the implied subject. Examples:
 
 <!-- rule: sensible-opening-sentence -->
 
@@ -80,10 +80,10 @@ Don't fill `metadata.keywords`: ReadMe strips it from the rendered HTML, the `.m
 - "Extracts data in a rectangular region, defined in inches."
 - "Merges lines distributed along a horizontal axis more aggressively than the built-in line merger."
 - "Maps output from source fields using a case-sensitive lookup table."
-- "Define your own computed field method using JsonLogic."
 - "Ignores pages outside the start page and end page."
 
-Acceptable variations when that form is awkward:
+Any other opening is an exception, and Frances decides each one. Exceptions she has accepted:
+- "Define your own computed field method using JsonLogic." (Custom Computation)
 - "This LLM-based method extracts repeating data..." (list method)
 - "Use the Conditional method to handle document variations..." (conditional method)
 

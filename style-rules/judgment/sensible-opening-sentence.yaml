@@ -4,7 +4,7 @@ id: sensible-opening-sentence
 source:
   file: .claude/style-guide/style-guide-overview.md
   heading: Voice and tone
-  quote: Use third-person present tense. Start with the verb that says what the feature does.
+  quote: Open with a sentence fragment that starts with the verb that says what the feature does
 applies: the first sentence after the frontmatter on pages under docs/Senseml reference/, except concepts/ and index.md
 check:
   kind: judgment
@@ -14,8 +14,9 @@ check:
     type: choice
     ask: How does the first sentence open?
     criteria:
-      third-person: 'states what the feature does: "Extracts lines near the anchor."'
-      use-this: '"Use this method to…": right only when the user supplies the input (Extra Data); otherwise rewrite'
+      third-person: 'a fragment stating what the feature does: "Extracts lines near the anchor."'
+      full-sentence: 'a full sentence instead of a fragment, such as "Use this method to…" or "You can…": an exception
+        Frances decides'
       mechanism: 'describes what the API returns: "Returns a value from…"; rewrite'
       other: none of these
   find:
@@ -30,7 +31,7 @@ check:
     violation:
     - mechanism
     review:
-    - use-this
+    - full-sentence
 examples:
   fail: Returns a value from an extra_data object you supply in an asynchronous request.
   pass: Extracts data in a rectangular region, defined in inches.
@@ -43,5 +44,5 @@ calibration:
   choice_agreement: 1.0
   cases: 8
   model: jev-1.14.0
-  date: '2026-11-18'
+  date: '2026-11-30'
   labels: labels/sensible-opening-sentence.yaml
