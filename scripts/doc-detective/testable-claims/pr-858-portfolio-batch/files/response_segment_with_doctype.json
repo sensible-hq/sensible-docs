@@ -1,0 +1,6 @@
+{
+  "message": "This request contains errors",
+  "errors": [
+    "body must have property portfolioDocTypes when property segmentDocumentsWith is present"
+  ]
+}
