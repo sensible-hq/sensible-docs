@@ -21,5 +21,5 @@ Drop rule_hygiene.py relations and crossfire; v0's check_overlap.py already does
   - [x] Judge gates on the probability of the violation choices; all specs recalibrated (sensible-gerunds now trusted)
   - [x] Weekly cleanup (style-weekly.yml) with check_overlap.py in place of relations and cross-fire; rule_overlap.yml folded in
   - [x] rule_hygiene.py trimmed to the choice catalog and choice overlap; opening-sentence's mechanism choice renamed returns-value
-  - [ ] Open PR
+  - [x] Open PR: #865
 - Left out: usage scores (rule_usage.py); remove the rule-observability worktree once PR 4 merges
