@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "claim_id": "portfolio_error_no_page_range",
+  "docs_pr": 857,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Fallback example",
+  "claim": "A portfolio-level error about a configuration, such as a document type without fingerprints, leaves out startPage and endPage.",
+  "claim_kind": "output",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "fb2_none_errors",
+      "role": "test",
+      "purpose": "The Fallback example without fallback_type: other_documents has no fingerprints, so errors reports it, with no page range.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "fb_auto_insurance_quotes, fb_loss_run_reports, other_documents",
+      "extraction_id": "00a10cb9-3059-4a1e-a6ab-c268720eed98",
+      "config": {
+        "path": "files/fb2_none_errors.request.json",
+        "sha256": "dccdc1cad2aa3f179c4ff1e7faf381d647f95448c68dc9c58a496e68f618f21b"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_fb2_none_errors.json",
+        "sha256": "a1d5b8c46edbc977c6bbc0d9dcf74329e5e791c338cde9a03bec1a2e520c6f5b"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              1,
+              1
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ],
+          "actual": [
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              1,
+              1
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ]
+        },
+        {
+          "field": "errors",
+          "expected": [
+            {
+              "documentType": "other_documents",
+              "error": "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+            }
+          ],
+          "actual": [
+            {
+              "documentType": "other_documents",
+              "error": "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  }
+}

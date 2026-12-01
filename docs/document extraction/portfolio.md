@@ -634,6 +634,8 @@ The response contains extractions from three documents:
 
 The following example shows extracting pages that no fingerprint matches by naming a fallback document type. The portfolio contains the car insurance quote and the loss run from the [Fingerprint example](doc:portfolio#fingerprint-example), interleaved with an invoice and a bank statement that no fingerprint matches. A third document type, `other_documents`, has an LLM-based config without a fingerprint that extracts basic facts from any document.
 
+{/* tested claims {"ids": ["fallback_consecutive_run", "fallback_blank_run_skipped", "fallback_llm_unknown", "portfolio_error_no_page_range", "fallback_generate_upload_url"]} */}
+
 ### Config
 
 **_Document types 1 and 2_**

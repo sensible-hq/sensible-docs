@@ -1,0 +1,44 @@
+{
+ "extraction_id": "da365d20-1e3a-47c3-8792-6ae09731833a",
+ "status": "COMPLETE",
+ "error": null,
+ "errors": [],
+ "documents": [
+  [
+   "llm_auto_insurance_quotes",
+   "portfolio",
+   1,
+   1
+  ]
+ ],
+ "parsed": {
+  "llm_auto_insurance_quotes@1": {
+   "bodily_injury_premium": {
+    "source": "100",
+    "value": 100,
+    "unit": "$",
+    "type": "currency",
+    "confidenceSignal": "confident_answer"
+   },
+   "customer_service_phone": {
+    "value": "1800-123-4567",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "policy_period": {
+    "type": "string",
+    "value": "April 14, 2021 - Oct 14, 2021"
+   },
+   "comprehensive_premium": {
+    "source": "$150",
+    "value": 150,
+    "unit": "$",
+    "type": "currency"
+   },
+   "policy_number": {
+    "type": "string",
+    "value": "123456789"
+   }
+  }
+ }
+}
