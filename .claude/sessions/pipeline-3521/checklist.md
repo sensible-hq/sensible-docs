@@ -53,7 +53,7 @@ Decisions made in this run:
 
 Waiting on Frances:
 
-- Post the drafted comment on sensible-hq/sensible#3521 suggesting "Specify docType or portfolioDocTypes, not both". Then update `bug` in `batch_doc_type_either_or` (in `build_records.py`) to `status: reported` with the comment's link, rerun `build_records.py`, `codetests/evidence.py check`, and `test_matrix.py`, and push.
+- Post the drafted comment (`engine-comment.md` in this folder) on sensible-hq/sensible#3521 suggesting "Specify docType or portfolioDocTypes, not both". Then update `bug` in `batch_doc_type_either_or` (in `build_records.py`) to `status: reported` with the comment's link, rerun `build_records.py`, `codetests/evidence.py check`, and `test_matrix.py`, and push.
 - Review and squash-merge #858. Then run `close-docs-pr` on #858: it closes sensible-docs#833 and swaps `doc_changes_needed` for `docs_done` on sensible-hq/sensible#3521.
 
 Loose ends outside the branch: `drafts/3521-example.md` sits uncommitted in the main checkout, and the worktree path is in the main checkout's uncommitted `.claude/settings.json` `additionalDirectories`, which `close-docs-pr` removes.
