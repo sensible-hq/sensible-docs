@@ -4,10 +4,10 @@
     "sensible_gerunds": {
       "type": "choice",
       "choice": "noun",
-      "confidence": 0.91,
+      "confidence": 0.92,
       "probabilities": {
-        "nominalization": 0.05,
-        "noun": 0.94,
+        "nominalization": 0.04,
+        "noun": 0.95,
         "other": 0.01
       }
     }

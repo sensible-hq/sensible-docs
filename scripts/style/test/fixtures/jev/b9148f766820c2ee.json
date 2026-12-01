@@ -6,10 +6,10 @@
       "choice": "sensible-hidden",
       "confidence": 0.45,
       "probabilities": {
-        "user-hidden": 0.1,
+        "user-hidden": 0.11,
         "sensible-hidden": 0.59,
-        "adjective": 0.07,
-        "other": 0.24
+        "adjective": 0.09,
+        "other": 0.21
       }
     }
   },

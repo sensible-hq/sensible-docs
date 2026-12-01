@@ -4,11 +4,11 @@
     "sensible_example_var": {
       "type": "choice",
       "choice": "hardcoded",
-      "confidence": 0.53,
+      "confidence": 0.6,
       "probabilities": {
-        "hardcoded": 0.69,
-        "intended": 0.27,
-        "other": 0.04
+        "hardcoded": 0.73,
+        "intended": 0.24,
+        "other": 0.03
       }
     }
   },

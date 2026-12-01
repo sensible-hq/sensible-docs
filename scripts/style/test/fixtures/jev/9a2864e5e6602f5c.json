@@ -4,10 +4,10 @@
     "sensible_example_per_scenario": {
       "type": "choice",
       "choice": "by-difficulty",
-      "confidence": 0.75,
+      "confidence": 0.76,
       "probabilities": {
-        "by-scenario": 0.19,
-        "by-difficulty": 0.81,
+        "by-scenario": 0.18,
+        "by-difficulty": 0.82,
         "merged": 0.0,
         "other": 0.0
       }

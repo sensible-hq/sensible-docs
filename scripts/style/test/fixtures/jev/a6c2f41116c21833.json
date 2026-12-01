@@ -4,11 +4,11 @@
     "sensible_scenario_first": {
       "type": "choice",
       "choice": "mechanism",
-      "confidence": 0.31,
+      "confidence": 0.2,
       "probabilities": {
-        "scenario": 0.33,
-        "mechanism": 0.54,
-        "other": 0.13
+        "scenario": 0.39,
+        "mechanism": 0.47,
+        "other": 0.14
       }
     }
   },

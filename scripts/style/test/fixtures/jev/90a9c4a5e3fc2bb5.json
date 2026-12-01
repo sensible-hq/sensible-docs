@@ -4,10 +4,10 @@
     "sensible_integrate_before_heading": {
       "type": "choice",
       "choice": "stands-alone",
-      "confidence": 0.53,
+      "confidence": 0.58,
       "probabilities": {
-        "extends": 0.28,
-        "stands-alone": 0.69,
+        "extends": 0.25,
+        "stands-alone": 0.72,
         "other": 0.03
       }
     }
