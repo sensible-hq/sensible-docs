@@ -116,7 +116,8 @@ RECORDS = [
         ],
         bug={
             "summary": "Sending both docType and portfolioDocTypes returns \"Specified document type does not exist\", though the document type exists; the message should say to send only one.",
-            "status": "not_reported",
+            "status": "reported",
+            "link": "https://github.com/sensible-hq/sensible/pull/3521#issuecomment-7296386123",
         },
     ),
     record(
