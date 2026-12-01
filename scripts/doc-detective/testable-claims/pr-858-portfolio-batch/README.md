@@ -1,5 +1,7 @@
 # Evidence from the 2026-11-30 batch API claim tests
 
+For every call as a curl command with its response, see [TRANSCRIPT.md](TRANSCRIPT.md).
+
 The evidence records in this folder (`*.json`; shape: `scripts/doc-detective/schemas/evidence.schema.json`) are the approved, checked form of these tests. This README is the narrative behind them. `build_records.py` writes the records from the requests and responses in `files/`.
 
 Everything ran on **production** (`https://api.sensible.so/v0`) on 2026-11-30, after sensible-hq/sensible#3521 merged. The API runs used the **docs test account** (`SENSIBLE_TEST_API_KEY`). The example ran in **Frances's account** (`SENSIBLE_API_KEY`), because only that account has all three out-of-the-box document types the example needs.
