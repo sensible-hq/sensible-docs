@@ -12,7 +12,7 @@ Drop rule_hygiene.py relations and crossfire; v0's check_overlap.py already does
   - [x] Settled 10 of the 11 new pairs (overlaps.yaml; feature-name-caps overrides word-list)
   - [x] feature-name-caps vs terminology: lowercase "sections" wins; rule and guide no longer capitalize it
   - [ ] Open PR
-- [ ] PR 2: skill checks (skill_rules.py, skill_overlap.py, skill_checks.py, skill-exceptions.yaml, skill-requests.yaml)
+- [x] PR 2, skill-checks: skill checks, stacked on rule-scope; skill_checks.py 0 problems on two runs
 - [ ] PR 3: new-rule gate, rebuilt on check_overlap.py instead of relations
 - [ ] Close #832, linking the three PRs
 - Later, only if Frances wants it: usage scores (rule_usage.py)

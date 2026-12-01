@@ -37,7 +37,8 @@ Many rules are carried both ways. [`registry.yaml`](registry.yaml) records, for 
 
 | path | what it is |
 | ---- | ---------- |
-| `registry.yaml` | One entry per rule: `stated_in` (prose carriers), `enforced_by` (Vale, script, judgment), `kind`, `gate`, `fixture` |
+| `registry.yaml` | One entry per rule: `stated_in` (prose carriers), `enforced_by` (Vale, script, judgment), `kind`, `scope`, `applies_to`, `applies`, `gate`, `fixture` |
+| `HIERARCHY.md` | Generated: every rule grouped by scope (general, page type, construct), with how it's enforced and where it's stated |
 | `skill-exceptions.yaml` | Skill, template, or preference sections Jev tied to a rule, reviewed and cleared with a reason |
 | `skill-requests.yaml` | Realistic requests and the skill that should handle each, for the routing check |
 | `judgment/<id>.yaml` | What Jev needs to judge a rule: source, scope, detector, precheck, question with criteria, examples |
@@ -47,7 +48,9 @@ Many rules are carried both ways. [`registry.yaml`](registry.yaml) records, for 
 ## Checks
 
 ```bash
-python3 scripts/style/check_registry.py          # registry agrees with guides, Vale rules, scripts, specs
+python3 scripts/style/check_registry.py          # registry agrees with guides, Vale rules, scripts, specs; HIERARCHY.md is current
+python3 scripts/style/rule_map.py hierarchy      # regenerate HIERARCHY.md (--html for the report)
+python3 scripts/style/rule_map.py coverage       # rule-like sentences in the guides with no registry entry
 python3 scripts/style/skill_rules.py             # skills, templates, and preferences that restate a rule without its marker, or contradict one
 python3 scripts/style/skill_overlap.py           # skill descriptions route each request in skill-requests.yaml to one skill
 python3 scripts/style/skill_checks.py --base origin/v0   # both, on what changed (the CI job)
