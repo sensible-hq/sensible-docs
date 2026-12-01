@@ -38,7 +38,8 @@
       "title": "Portfolios",
       "issue_label": "doc-tests-portfolio",
       "watch": [
-        "assets/pdfs/portfolio.pdf"
+        "assets/pdfs/portfolio.pdf",
+        "assets/pdfs/portfolio_fallback.pdf"
       ],
       "timeout_minutes": 10,
       "ui": false,

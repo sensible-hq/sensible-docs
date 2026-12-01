@@ -40,7 +40,7 @@ To extract from a portfolio, take the following steps:
 1. Enable segmentation with one of the following alternatives:
 
 - **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions).
-- **Fingerprint mode**: Specify [fingerprints](doc:fingerprint#portfolios) in each config relevant to the portfolio file. Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example).
+- **Fingerprint mode**: Ensure every config in each of the portfolio's document types has a [fingerprint](doc:fingerprint#portfolios). Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). In the portfolio extraction response's `errors` array, Sensible lists each document type that has no fingerprints, and if it finds no documents, each config that has no fingerprints. To extract the pages that no fingerprint matches, see [Fallback document types](doc:fallbacks#extract-unknown-documents-in-portfolios-with-fallback-document-types).
 
 2. Create an extraction request with one of the following alternatives:
 
@@ -74,6 +74,13 @@ To extract from a portfolio, take the following steps:
     For information about extracting from portfolios using the SDKs, see the [SDK documentation](doc:sdk-guides).
 
 The extraction response includes document extractions and their page ranges in the portfolio.
+
+If a portfolio contains documents that none of your document types recognize, Sensible leaves their pages out of the output by default. To extract those pages instead, name a catch-all document type in the API request's Fallback Type parameter:
+
+- In fingerprint mode, Sensible extracts each run of consecutive unmatched pages as one document of the fallback type, and skips runs of blank pages. If no fingerprint matches, Sensible extracts the whole file as one document of the fallback type.
+- In LLM mode, Sensible extracts each document that the LLM can't assign to any of the portfolio's document types as a document of the fallback type. Sensible also offers the fallback document type to the LLM as a document type to classify pages into, so give it a description that doesn't overlap the other document types' descriptions.
+
+For more information, see [Fallback document types](doc:fallbacks#extract-unknown-documents-in-portfolios-with-fallback-document-types). For an example of using a fallback document type in fingerprint mode, see [Fallback example](doc:portfolio#fallback-example).
 
 # Examples
 
@@ -627,3 +634,172 @@ The response contains extractions from three documents:
 
 <!-- expect {"compare": "documents"} -->
 <!-- code test end -->
+
+## Fallback example
+
+The following example shows extracting pages that no fingerprint matches by naming a fallback document type. The portfolio contains the car insurance quote and the loss run from the [Fingerprint example](doc:portfolio#fingerprint-example), interleaved with an invoice and a bank statement that no fingerprint matches. A third document type, `other_documents`, has an LLM-based config without a fingerprint that extracts basic facts from any document.
+
+{/* tested claims {"ids": ["fallback_consecutive_run", "fallback_blank_run_skipped", "fallback_llm_unknown", "portfolio_error_no_page_range", "fallback_generate_upload_url"]} */}
+
+{/* code test {"testId": "extract_fallback_example_output", "segment_documents_with": "fingerprints", "fallback_type": "other_documents", "description": "The fallback document type extracts the pages no fingerprint matches, with the page's own catch_all config"} */}
+
+### Config
+
+**_Document types 1 and 2_**
+
+Create the `auto_insurance_quotes` and `loss_run_reports` document types and their configs as described in the [Fingerprint example](doc:portfolio#fingerprint-example).
+
+**_Document type 3_**
+
+- **doc type**: "other_documents"
+
+- **config name**: "catch_all"
+
+- **config content:**
+
+{/* inline config {"doc_type": "other_documents", "config": "catch_all"} */}
+```json
+{
+  /* no fingerprint: in a portfolio, this config runs only on pages
+     that the fallback_type parameter routes to it, for example, the invoice on page 1 */
+  "fields": [
+    {
+      "method": {
+        "id": "queryGroup", /* LLM-based method, so the config works on documents with layouts you haven't seen, such as an invoice or a bank statement */
+        "queries": [
+          {
+            "id": "document_type", /* user-friendly ID for extracted target data */
+            "description": "what kind of document is this, for example invoice, lease, or bank statement?",
+            "type": "string" /* Sensible formats extracted data as this data type, or returns null if it doesn't recognize extracted data as the specified type */
+          },
+          {
+            "id": "issuer",
+            "description": "the name of the company or organization that issued this document",
+            "type": "string"
+          },
+          {
+            "id": "document_date",
+            "description": "the document's main date, such as its issue date or statement date",
+            "type": "date"
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+### Example document
+
+The example portfolio has four one-page documents, in this order: an invoice, a car insurance quote, a bank statement, and a loss run.
+
+{/* inline document */}
+| Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_fallback.pdf) |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+
+### Output
+
+For the preceding configurations, doc types, and example document portfolio, the following asynchronous request returns a list of document extractions:
+
+1. Make an extraction request that names `other_documents` as the fallback. For example, through the API:
+
+```
+curl --request POST 'https://api.sensible.so/v0/extract_from_url' \
+  --header "Authorization: Bearer $SENSIBLE_API_KEY" \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"document_url":"https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_fallback.pdf","types":["auto_insurance_quotes","loss_run_reports","other_documents"],"segment_documents_with":"fingerprints","fallback_type":"other_documents"}'
+```
+
+2. This request returns an extraction ID. Use it to retrieve the extractions by replacing _YOUR_EXTRACTION_ID_ with the returned ID in the following example code:
+
+```
+curl --request GET 'https://api.sensible.so/v0/documents/YOUR_EXTRACTION_ID' \
+--header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+The response contains extractions from four documents. The fingerprints match pages 2 and 4, and Sensible extracts pages 1 and 3 using the fallback document type. The following excerpts show each document's `parsedDocument`. In the response, `startPage` and `endPage` are zero-based, so page 1 is `"startPage": 0`.
+
+#### Pages 1 - 1 | other_documents | catch_all
+
+```json
+{
+  "document_type": {
+    "value": "invoice",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+  },
+  "issuer": {
+    "value": "Anyco inc",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+  },
+  "document_date": {
+    "source": "06/21/21",
+    "value": "2021-06-21T00:00:00.000Z",
+    "type": "date",
+    "confidenceSignal": "confident_answer"
+  }
+}
+```
+
+#### Pages 2 - 2 | auto_insurance_quotes | anyco
+
+```json
+{
+  "bodily_injury_premium": {
+    "source": "$100",
+    "value": 100,
+    "unit": "$",
+    "type": "currency",
+    "confidenceSignal": "confident_answer"
+  },
+  "policy_number": {
+    "type": "string",
+    "value": "123456789"
+  }
+  /* etc */
+}
+```
+
+#### Pages 3 - 3 | other_documents | catch_all
+
+```json
+{
+  "document_type": {
+    "value": "bank statement",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+  },
+  "issuer": {
+    "value": "First Best Bank",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+  },
+  "document_date": {
+    "source": "March 31, 2023",
+    "value": "2023-03-31T00:00:00.000Z",
+    "type": "date",
+    "confidenceSignal": "confident_answer"
+  }
+}
+```
+
+#### Pages 4 - 4 | loss_run_reports | acme
+
+```json
+{
+  "total_unprocessed_claims": {
+    "source": "5",
+    "value": 5,
+    "type": "number"
+  }
+  /* etc */
+}
+```
+
+If you leave out the Fallback Type parameter, the response contains only the two documents on pages 2 and 4. In the response's `errors` array, Sensible reports that `other_documents` has no fingerprints, so it can't match any page.
+
+{/* fixture {"name": "fixture_fallback_auto_insurance_quotes"} */}
+{/* fixture {"name": "fixture_fallback_loss_run_reports"} */}
+{/* expect {"compare": "documents", "documents": [["catch_all", 1, 1], ["fixture_anyco", 2, 2], ["catch_all", 3, 3], ["fixture_acme", 4, 4]]} */}
+{/* code test end */}

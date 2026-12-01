@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "claim_id": "fallback_consecutive_run",
+  "docs_pr": 857,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Fallback example",
+  "claim": "With fingerprint segmentation, Sensible extracts each run of consecutive unmatched pages as one document of the fallback type.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "fb2_consecutive",
+      "role": "test",
+      "purpose": "Invoice and bank statement side by side, before the quote and loss run: one fallback document should cover both pages.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "fb_auto_insurance_quotes, fb_loss_run_reports, other_documents",
+      "extraction_id": "84f7ab96-6776-426c-8733-351940ff5921",
+      "config": {
+        "path": "files/fb2_consecutive.request.json",
+        "sha256": "829919e66fe37dfc7fab985b2f05023b0ae1f3efdd69eccbaf9fcbe8146626ac"
+      },
+      "document": {
+        "path": "files/consecutive.pdf",
+        "sha256": "74bfdccc9faeb6a46847d1bfaf052b47f3ffeef857cf3feda930e845eb5c4fb2"
+      },
+      "response": {
+        "path": "files/response_fb2_consecutive.json",
+        "sha256": "bbf78a0977b9429eb6dc8677f9667121b21859706dfd6c125374b55a77a296bf"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "other_documents",
+              "catch_all",
+              0,
+              1
+            ],
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              2,
+              2
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ],
+          "actual": [
+            [
+              "other_documents",
+              "catch_all",
+              0,
+              1
+            ],
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              2,
+              2
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "fb2_interleaved_example",
+      "role": "control",
+      "purpose": "The same four pages interleaved: the unmatched pages aren't consecutive, so two fallback documents. Rules out the fallback always making one document.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "fb_auto_insurance_quotes, fb_loss_run_reports, other_documents",
+      "extraction_id": "2862e37e-678f-48c1-bc61-c65e75b53f1e",
+      "config": {
+        "path": "files/fb2_interleaved_example.request.json",
+        "sha256": "829919e66fe37dfc7fab985b2f05023b0ae1f3efdd69eccbaf9fcbe8146626ac"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_fb2_interleaved_example.json",
+        "sha256": "f04874bcac718d9a6f9aec012038713a7aec4c0de6f97bf328c5babc2e7d75a4"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "other_documents",
+              "catch_all",
+              0,
+              0
+            ],
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              1,
+              1
+            ],
+            [
+              "other_documents",
+              "catch_all",
+              2,
+              2
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ],
+          "actual": [
+            [
+              "other_documents",
+              "catch_all",
+              0,
+              0
+            ],
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              1,
+              1
+            ],
+            [
+              "other_documents",
+              "catch_all",
+              2,
+              2
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  },
+  "notes": "The docs test account's auto_insurance_quotes and loss_run_reports configs test only the first page, so an earlier run let the quote absorb the next unmatched page. These runs use fb_ copies with the docs' first-and-last-page fingerprints."
+}

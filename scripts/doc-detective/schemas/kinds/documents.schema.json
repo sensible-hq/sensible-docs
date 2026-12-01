@@ -89,6 +89,10 @@
           }
         }
       }
+    },
+    "fallback_type": {
+      "type": "string",
+      "description": "The doc type the request named as fallback_type: a fixture name or a sample doc type's full name"
     }
   }
 }

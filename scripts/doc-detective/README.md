@@ -197,8 +197,11 @@ For a claim about how fingerprints segment a portfolio, a code test runs a priva
 | `code test {"segment_documents_with": "fingerprints"}` | A portfolio extraction, segmented with fingerprints. Named after the public API's parameter, which it sets. Without it, a code test runs a single-document extraction. |
 | `{/* fixture {"name": "<doc type name>"} */}` | A fixture: the doc type with that name in the test account, as committed in a folder under `scripts/doc-detective/fixtures/` (`<name>.doctype.json`, `<name>.<config>.config.json`, a `manifest.json` listing its reference documents, and the fixture's own files). The name is exactly what the app shows; the runner finds its folder. Repeatable: each fixture is its own doc type, and all are requested together. Doc type, config, and reference document names must start with `fixture_`, so nobody deletes them in the app by accident. Fixture doc types are persistent: the runner creates or republishes them (to production) when they're missing or differ, and never deletes them. |
 | `{/* expect {"compare": "documents", "documents": [...]} */}` | The documents the page claims, as `[config, firstPage, lastPage]` with **printed (1-based)** page numbers, to match the prose. `[]` means no documents. |
+| `code test {"fallback_type": "<doc type>"}` | The portfolio's fallback document type, sent as the public API's `fallback_type`: one of the test's fixtures, or an inline config's `doc_type`. |
 
 These comparisons are exact: fingerprinting uses no LLM, so there's no judge and no envelope. A mismatch fails as `SEGMENTS_DRIFT`.
+
+**Fixtures and samples together:** a test can run the page's own config beside fixture doc types the page doesn't show, for example a fallback config whose fingerprinted siblings live in another example. Give the sample's `inline config` a `doc_type` and `config` as for portfolio samples, below. The samples then publish to production, where fixtures live, so one extraction runs them all, and `expect`'s `documents` can name both the samples' and the fixtures' configs. The Fallback example in `portfolio.md` is one.
 
 ### Fingerprint samples (the page's own code blocks)
 

@@ -109,6 +109,7 @@ class CodeTest:
     inline_configs: list = field(default_factory=list)
     segment_documents_with: str = ""  # set: a portfolio extraction, segmented this way (the API parameter)
     fixtures: list = field(default_factory=list)  # fixture names: doc type names in the test account
+    fallback_type: str = ""  # set: the portfolio's fallback document type, a fixture name or a sample's "doc_type"
     compare: str = ""  # the claim kind (codetests/kinds/), from expect's "compare"; "" is "output"
     expect: object = None  # what the expect marker claims, as the kind's parse_expect returns it
     table: str = ""  # the tagged table this test's row belongs to
@@ -178,6 +179,9 @@ def _code_test(text, match, path):
     test = CodeTest(test_id, description, path, line)
     header = json.loads(match.group(1))
     test.segment_documents_with = _segmentation(header, test_id, f"{path}, line {line}")
+    test.fallback_type = header.get("fallback_type", "")
+    if not isinstance(test.fallback_type, str) or (test.fallback_type and not test.segment_documents_with):
+        raise CodeTestError(DOCS_MALFORMED, f"{test_id}: \"fallback_type\" names one doc type, and needs \"segment_documents_with\" ({path}, line {line})")
     body, offset = match.group(2), match.start(2)
     seen = set()
     for marker in MARKER_RE.finditer(body):

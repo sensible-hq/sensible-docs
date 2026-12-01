@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "claim_id": "fallback_blank_run_skipped",
+  "docs_pr": 857,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Fallback example",
+  "claim": "With fingerprint segmentation, Sensible skips a run of unmatched pages that are all blank instead of extracting it with the fallback document type.",
+  "claim_kind": "empty, null, or missing input",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "fb2_blank_gap",
+      "role": "test",
+      "purpose": "Quote, blank page, loss run: the blank page is the only unmatched run, so no fallback document.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "fb_auto_insurance_quotes, fb_loss_run_reports, other_documents",
+      "extraction_id": "01c88e4a-1b98-48ae-a41f-abcd45472d1b",
+      "config": {
+        "path": "files/fb2_blank_gap.request.json",
+        "sha256": "829919e66fe37dfc7fab985b2f05023b0ae1f3efdd69eccbaf9fcbe8146626ac"
+      },
+      "document": {
+        "path": "files/blank_gap.pdf",
+        "sha256": "462198081ae7c40b61792825a4da8a158e2cef4d36940f56a40bcbc7d0980c6b"
+      },
+      "response": {
+        "path": "files/response_fb2_blank_gap.json",
+        "sha256": "f40bede5b917af183e98969f3ac0e0079da40d7918c16e830f381fa3c37ea1aa"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              0,
+              0
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              2,
+              2
+            ]
+          ],
+          "actual": [
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              0,
+              0
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              2,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "fb2_text_gap_control",
+      "role": "control",
+      "purpose": "Quote, invoice, loss run: the same position with text gets a fallback document. Rules out the fallback never running between matches.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "fb_auto_insurance_quotes, fb_loss_run_reports, other_documents",
+      "extraction_id": "86828eeb-19d7-4990-a114-f01c9d078dbc",
+      "config": {
+        "path": "files/fb2_text_gap_control.request.json",
+        "sha256": "829919e66fe37dfc7fab985b2f05023b0ae1f3efdd69eccbaf9fcbe8146626ac"
+      },
+      "document": {
+        "path": "files/text_gap.pdf",
+        "sha256": "2657800ec1cfefd1f583983c492d61f24907fde49280db9cc63c3a62101f49b3"
+      },
+      "response": {
+        "path": "files/response_fb2_text_gap_control.json",
+        "sha256": "67475abf3a34366e019cadd209dfe1bb6fab45dc672bb873adadef0e43b52288"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              0,
+              0
+            ],
+            [
+              "other_documents",
+              "catch_all",
+              1,
+              1
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              2,
+              2
+            ]
+          ],
+          "actual": [
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              0,
+              0
+            ],
+            [
+              "other_documents",
+              "catch_all",
+              1,
+              1
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              2,
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  }
+}

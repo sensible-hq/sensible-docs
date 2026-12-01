@@ -35,6 +35,19 @@ PORTFOLIO = '''<!-- code test {"testId": "pf", "segment_documents_with": "finger
 <!-- code test end -->
 '''
 
+# The page's own fallback config beside a fixture it doesn't show, with the sample named as the fallback
+MIXED = '''<!-- code test {"testId": "mx", "segment_documents_with": "fingerprints", "fallback_type": "other_documents"} -->
+<!-- inline config {"doc_type": "other_documents", "config": "catch_all"} -->
+```json
+{"fields": []}
+```
+<!-- inline document -->
+| Example document | [Download link](https://example.test/p.pdf) |
+<!-- fixture {"name": "fixture_fp_demo_last_fails"} -->
+<!-- expect {"compare": "documents", "documents": [["catch_all", 1, 1], ["fixture_last_fails", 2, 8]]} -->
+<!-- code test end -->
+'''
+
 STANDALONE = '''<!-- code test {"testId": "sa"} -->
 <!-- inline config -->
 ```json
@@ -79,9 +92,23 @@ class MarkupTest(unittest.TestCase):
     def test_sample_needs_names(self):
         self.malformed(PORTFOLIO.replace(', "config": "anyco"', ""), 'needs "doc_type" and "config"')
 
-    def test_fixtures_and_samples_dont_mix(self):
+    def test_fixtures_and_samples_mix_with_a_fallback_type(self):
+        test = self.parse(MIXED).code_tests["mx"]
+        self.assertEqual((test.fixtures, test.fallback_type), (["fixture_fp_demo_last_fails"], "other_documents"))
+        self.assertEqual(markup.check_syntax(test), (None, [["catch_all", 1, 1], ["fixture_last_fails", 2, 8]]))
+
+    def test_mixed_expected_config_must_be_a_sample_or_fixture(self):
+        self.malformed(MIXED.replace('["fixture_last_fails", 2, 8]', '["other", 2, 8]'), "no inline config or fixture has")
+
+    def test_fixture_test_still_takes_documents_from_expect(self):
         self.malformed(PORTFOLIO.replace("<!-- inline document -->", '<!-- fixture {"name": "fixture_fp_demo_last_fails"} -->\n<!-- inline document -->'),
-                       "either fixtures or inline configs")
+                       "from expect, not an inline output")
+
+    def test_fallback_type_must_be_in_the_test(self):
+        self.malformed(MIXED.replace('"fallback_type": "other_documents"', '"fallback_type": "w9_forms"'), "fallback_type 'w9_forms' must name")
+
+    def test_fallback_type_needs_segmentation(self):
+        self.malformed(MIXED.replace('"segment_documents_with": "fingerprints", ', ""), 'needs "segment_documents_with"')
 
     def test_documents_need_an_expectation(self):
         page = PORTFOLIO.split("<!-- inline output -->")[0] + '<!-- expect {"compare": "documents"} -->\n<!-- code test end -->\n'
@@ -118,11 +145,17 @@ class SampleClient(FakeClient):
             raise CodeTestError("CONFIG_INVALID", f"Configuration {config} not found")
         self.references.append((type_id, name, config, pdf))
 
-    def publish_config(self, type_id, name, text):
+    def publish_config(self, type_id, name, text, environment=None):
         self.published.append((type_id, name, text))
+        self.publish_environments = getattr(self, "publish_environments", []) + [environment]
 
-    def extract_portfolio(self, url, doc_types, document_name, environment=None):
-        self.portfolio_types, self.environment = doc_types, environment
+    def ensure_fixture(self, doctype_file, config_file, references=()):
+        import os
+        name = os.path.basename(doctype_file)[:-len(".doctype.json")]
+        return name, os.path.basename(config_file)[len(name) + 1:-len(".config.json")], []
+
+    def extract_portfolio(self, url, doc_types, document_name, environment=None, fallback_type=None):
+        self.portfolio_types, self.environment, self.fallback_type = doc_types, environment, fallback_type
         return "e1", self.documents
 
     def extract_standalone(self, url, doc_type, document_name):
@@ -158,6 +191,24 @@ class RunnerTest(unittest.TestCase):
         quotes = f"{samples.prefix(rec['file'])}pf__quotes"
         self.assertEqual(client.references[0], (f"id-{quotes}", "portfolio", "anyco", "assets/pdfs/portfolio.pdf"))
         self.assertEqual(rec["segments"]["samples"][0]["editor"], markup.editor_url(quotes, "anyco", "portfolio"))
+
+    def test_mixed_samples_publish_beside_fixtures_and_name_the_fallback(self):
+        docs = [{"configuration": "catch_all", "startPage": 0, "endPage": 0}, {"configuration": "fixture_last_fails", "startPage": 1, "endPage": 7}]
+        client = SampleClient(documents=docs)
+        rec = self.run_page(MIXED, "mx", client)
+        self.assertEqual(rec["status"], "pass")
+        sample = f"{samples.prefix(rec['file'])}mx__other_documents"
+        self.assertEqual(client.portfolio_types, [sample, "fixture_fp_demo_last_fails"])
+        # One extraction runs both, so the sample publishes where fixtures live, and the fallback is the sample's real name
+        self.assertEqual((client.environment, client.publish_environments), (settings.FIXTURE_ENVIRONMENT, [settings.FIXTURE_ENVIRONMENT]))
+        self.assertEqual((client.fallback_type, rec["segments"]["fallback_type"]), (sample, sample))
+        self.assertEqual(rec["segments"]["fixtures"], ["fixture_fp_demo_last_fails"])
+
+    def test_samples_alone_send_no_fallback(self):
+        docs = [{"configuration": "anyco", "startPage": 0, "endPage": 0}, {"configuration": "acme", "startPage": 2, "endPage": 2}]
+        client = SampleClient(documents=docs)
+        self.run_page(PORTFOLIO, "pf", client)
+        self.assertEqual((client.fallback_type, client.publish_environments), (None, [None, None]))
 
     def test_portfolio_samples_drift(self):
         rec = self.run_page(PORTFOLIO, "pf", SampleClient(documents=[{"configuration": "anyco", "startPage": 0, "endPage": 2}]))

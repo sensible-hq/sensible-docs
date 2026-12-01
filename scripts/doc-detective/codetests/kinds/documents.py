@@ -7,9 +7,14 @@ LLM, so there's no judge and no envelope.
 
     {/* code test {"testId": "...", "segment_documents_with": "fingerprints"} */}
     {/* inline document */}
-    {/* fixture {"name": "<doc type name>"} */}     repeatable; or inline configs with "doc_type" and "config"
+    {/* fixture {"name": "<doc type name>"} */}     repeatable; and/or inline configs with "doc_type" and "config"
     {/* expect {"compare": "documents", "documents": [["<config>", firstPage, lastPage], ...]} */}
     {/* code test end */}
+
+A test can mix fixtures and samples, for example the page's own fallback config beside fixture doc types
+it doesn't show; its samples then publish to the fixtures' environment, so one extraction runs them all.
+"fallback_type" in the code test's options names the fallback document type: a fixture name or a sample's
+"doc_type".
 
 Pages are printed (1-based) page numbers, to match the page's prose; [] means no documents. A test of
 the page's own samples can leave out "documents" and take them from its {/* inline output */}.
@@ -31,9 +36,12 @@ def parse_expect(options, test_id, where):
 
 def validate(test, seen, where):
     require_document(test, seen, where)
-    if not test.segment_documents_with or bool(test.fixtures) == bool(test.inline_configs) or test.config:
-        raise CodeTestError(DOCS_MALFORMED, f"{test.test_id}: an expect with compare \"documents\" needs \"segment_documents_with\", and either fixtures "
-                            f"or inline configs with \"doc_type\" and \"config\" ({where})")
+    if not test.segment_documents_with or not (test.fixtures or test.inline_configs) or test.config:
+        raise CodeTestError(DOCS_MALFORMED, f"{test.test_id}: an expect with compare \"documents\" needs \"segment_documents_with\", and fixtures, "
+                            f"inline configs with \"doc_type\" and \"config\", or both ({where})")
+    if test.fallback_type and test.fallback_type not in set(test.fixtures) | {s["doc_type"] for s in test.inline_configs}:
+        raise CodeTestError(DOCS_MALFORMED, f"{test.test_id}: fallback_type {test.fallback_type!r} must name one of the test's fixtures or "
+                            f"an inline config's \"doc_type\" ({where})")
     if test.fixtures and test.output:
         raise CodeTestError(DOCS_MALFORMED, f"{test.test_id}: a fixture test takes its expected documents from expect, not an inline output ({where})")
     if test.expect is None and not test.output:
@@ -59,13 +67,34 @@ def check(test):
     ):
         raise CodeTestError(DOCS_MALFORMED, f"{test.test_id}: expect's documents must be a list of [config, firstPage, lastPage] with 1-based pages, firstPage <= lastPage ({where})")
     names = {sample["config"] for sample in test.inline_configs}
+    if test.inline_configs and test.fixtures:
+        names |= {_fixture_config(name) for name in test.fixtures}
     unknown = sorted({d[0] for d in expect} - names) if test.inline_configs else []
     if unknown:
-        raise CodeTestError(DOCS_MALFORMED, f"{test.test_id}: the expected documents name config {unknown[0]!r}, which no inline config has ({where})")
+        raise CodeTestError(DOCS_MALFORMED, f"{test.test_id}: the expected documents name config {unknown[0]!r}, which no inline config or fixture has ({where})")
     for name in test.fixtures:
         markup.fixture_files(name)  # raises DOCS_MALFORMED if the fixture is missing
         markup.fixture_references(name)  # or has no reference document
     return None, expect
+
+
+def _fixture_config(name):
+    import os
+
+    doctype = name
+    _, config_file = markup.fixture_files(name)
+    return os.path.basename(config_file)[len(doctype) + 1:-len(".config.json")]
+
+
+def _ensure_fixtures(rec, test, client):
+    doc_types, editors = [], []
+    for name in test.fixtures:
+        refs = markup.fixture_references(name)
+        doc_type, config_name, restored = client.ensure_fixture(*markup.fixture_files(name), refs)
+        doc_types.append(doc_type)
+        editors.append({"fixture": name, "url": markup.editor_url(doc_type, config_name, refs[0]["name"])})
+        rec["warnings"] += [{"source": "fixture", "text": f"{name}: {w}"} for w in restored]
+    return doc_types, editors
 
 
 def _actual(documents):
@@ -83,17 +112,13 @@ def run(rec, test, client, **_):
     check_document(client, test.document_url)
     if test.inline_configs:
         return _run_samples(rec, test, client, expected)
-    doc_types, editors = [], []
-    for name in test.fixtures:
-        refs = markup.fixture_references(name)
-        doc_type, config_name, restored = client.ensure_fixture(*markup.fixture_files(name), refs)
-        doc_types.append(doc_type)
-        editors.append({"fixture": name, "url": markup.editor_url(doc_type, config_name, refs[0]["name"])})
-        rec["warnings"] += [{"source": "fixture", "text": f"{name}: {w}"} for w in restored]
-    extraction_id, documents = client.extract_portfolio(test.document_url, doc_types, f"ci__{test.test_id}")
+    doc_types, editors = _ensure_fixtures(rec, test, client)
+    extraction_id, documents = client.extract_portfolio(test.document_url, doc_types, f"ci__{test.test_id}",
+                                                        **({"fallback_type": test.fallback_type} if test.fallback_type else {}))
     actual = _actual(documents)
     rec["segments"] = {
         "fixtures": list(test.fixtures),
+        **({"fallback_type": test.fallback_type} if test.fallback_type else {}),
         **({"table": test.table, "row": test.row} if test.row else {}),
         "document_types": doc_types,
         "editors": editors,
@@ -105,23 +130,32 @@ def run(rec, test, client, **_):
 
 
 def _run_samples(rec, test, client, expected):
-    """The page's own samples: each sample's config in a sample doc type, run together as a portfolio.
-    Sensible validates each config on upload, so a sample with invalid syntax fails."""
-    types, editors = {}, {}
+    """The page's own samples: each sample's config in a sample doc type, run together as a portfolio,
+    with any fixtures. Sensible validates each config on upload, so a sample with invalid syntax fails.
+    Fixtures publish to settings.FIXTURE_ENVIRONMENT, so a test that mixes them in publishes its samples
+    there too and extracts there; samples alone stay in settings.ENVIRONMENT."""
+    fixture_types, fixture_editors = _ensure_fixtures(rec, test, client)
+    environment = settings.FIXTURE_ENVIRONMENT if test.fixtures else settings.ENVIRONMENT
+    publish = {"environment": environment} if test.fixtures else {}
+    types, editors, by_doc_type = {}, {}, {}
     for sample in test.inline_configs:
         name = f"{samples.prefix(test.file)}{test.test_id}__{sample['doc_type']}"
+        by_doc_type[sample["doc_type"]] = name
         if name not in types:
-            types[name] = samples.create(client, name, sample["config"], sample["text"], test.document_url)
+            types[name] = samples.create(client, name, sample["config"], sample["text"], test.document_url, **publish)
         else:
-            client.publish_config(types[name][0], sample["config"], sample["text"])
+            client.publish_config(types[name][0], sample["config"], sample["text"], *publish.values())
         editors[sample["config"]] = markup.editor_url(name, sample["config"], types[name][1])
-    extraction_id, documents = client.extract_portfolio(test.document_url, list(types), f"ci__{test.test_id}",
-                                                        environment=settings.ENVIRONMENT)
+    fallback = by_doc_type.get(test.fallback_type, test.fallback_type)
+    extraction_id, documents = client.extract_portfolio(test.document_url, list(types) + fixture_types, f"ci__{test.test_id}",
+                                                        environment=environment, **({"fallback_type": fallback} if fallback else {}))
     actual = _actual(documents)
     rec["segments"] = {
-        "fixtures": [],
+        "fixtures": list(test.fixtures),
+        **({"editors": fixture_editors} if fixture_editors else {}),
+        **({"fallback_type": fallback} if fallback else {}),
         "samples": [{"doc_type": s["doc_type"], "config": s["config"], "editor": editors[s["config"]]} for s in test.inline_configs],
-        "document_types": list(types),
+        "document_types": list(types) + fixture_types,
         "extraction_id": extraction_id,
         "expected": expected,
         "actual": actual,
@@ -153,11 +187,15 @@ def text(rec):
     lines = [f"{rec['test_id']}: portfolio segments (fingerprints, compared exactly)" + (f", table {seg.get('table')} row {seg['row']}" if seg.get("row") else "")]
     if seg.get("samples"):
         lines.append(f"  Samples: {', '.join(x['config'] for x in seg['samples'])}  (extraction {seg['extraction_id']})")
+        if seg.get("fixtures"):
+            lines.append(f"  Fixtures: {', '.join(seg['fixtures'])}")
         lines += [f"  Editor: {x['editor']}" for x in seg["samples"] if x.get("editor")]
         lines.append("  (Editor links show the latest run's configs: each run deletes and recreates the sample doc types.)")
     else:
         lines.append(f"  Fixtures: {', '.join(seg['fixtures'])}  (extraction {seg['extraction_id']})")
     lines += [f"  Editor: {x['url']}" for x in seg.get("editors", [])]
+    if seg.get("fallback_type"):
+        lines.append(f"  Fallback type: {seg['fallback_type']}")
     lines.append(f"  Page claims: {_fmt(seg['expected'])}")
     lines.append(f"  Sensible:    {_fmt(seg['actual'])}")
     return lines + fixture_warnings(rec)
@@ -188,12 +226,15 @@ def html(rec, links):
         def sample(x):
             editor = f' (<a href="{e(x["editor"])}">open in the SenseML editor</a>)' if x.get("editor") else ""
             return f"<code>{e(x['config'])}</code>{editor}"
-        out.append(f'<p class="muted">The page\'s own samples: {", ".join(sample(x) for x in seg["samples"])}, each in its own doc type. '
+        mixed = f' With fixtures: {", ".join(fixture(x) for x in seg["fixtures"])}.' if seg.get("fixtures") else ""
+        out.append(f'<p class="muted">The page\'s own samples: {", ".join(sample(x) for x in seg["samples"])}, each in its own doc type.{mixed} '
                    f'Extraction: <a href="{e(link)}">{e(seg["extraction_id"])}</a> (test account).</p>')
         out.append(f'<p class="muted">{e(samples.LINKS_NOTE)}</p>')
     else:
         out.append(f'<p class="muted">Fixtures: {", ".join(fixture(x) for x in seg["fixtures"])}. '
                    f'Extraction: <a href="{e(link)}">{e(seg["extraction_id"])}</a> (test account).</p>')
+    if seg.get("fallback_type"):
+        out.append(f'<p class="muted">Fallback document type: <code>{e(seg["fallback_type"])}</code>.</p>')
     return out + restored_note(rec, ". Check whether someone edited it in the app:")
 
 

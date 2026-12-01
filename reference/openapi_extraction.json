@@ -1703,6 +1703,13 @@
           "error": {
             "$ref": "#/components/schemas/ExtractionErrorMessage"
           },
+          "errors": {
+            "type": "array",
+            "description": "Errors that affect the portfolio as a whole rather than one extracted document.",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioError"
+            }
+          },
           "types": {
             "$ref": "#/components/schemas/DocumentTypeNames"
           },
@@ -2070,6 +2077,9 @@
           "segment_documents_with": {
             "$ref": "#/components/schemas/SegmentDocumentsWith"
           },
+          "fallback_type": {
+            "$ref": "#/components/schemas/PortfolioFallbackType"
+          },
           "extra_data": {
             "$ref": "#/components/schemas/ExtraDataRecord"
           }
@@ -2093,6 +2103,9 @@
           },
           "segment_documents_with": {
             "$ref": "#/components/schemas/SegmentDocumentsWith"
+          },
+          "fallback_type": {
+            "$ref": "#/components/schemas/PortfolioFallbackType"
           },
           "webhook": {
             "$ref": "#/components/schemas/Webhook"
@@ -2701,6 +2714,41 @@
             "$ref": "#/components/schemas/ContentTypeParameter"
           }
         }
+      },
+      "PortfolioFallbackType": {
+        "type": "string",
+        "example": "other_documents",
+        "description": "If your portfolios contain unknown document types mixed with known document types, use this parameter to define a catch-all fallback document type that extracts from the unknown types using an LLM-based config. The fallback runs on pages that the portfolio's other document types don't match. You must specify the fallback in the Types parameter. For more information, see [Multi-document extraction](doc:portfolio)."
+      },
+      "PortfolioError": {
+        "type": "object",
+        "description": "An error that affects the portfolio as a whole rather than one extracted document. For example, when you segment documents with fingerprints, Sensible reports each document type that has no fingerprints, because it can't match any page.",
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "description": "The document type the error is about.",
+            "example": "other_documents"
+          },
+          "error": {
+            "type": "string",
+            "description": "The error message.",
+            "example": "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+          },
+          "startPage": {
+            "type": "number",
+            "description": "Zero-based index of the first page the error is about. Absent when the error is about a config rather than a page range.",
+            "example": 0
+          },
+          "endPage": {
+            "type": "number",
+            "description": "Zero-based index of the last page the error is about. Absent when the error is about a config rather than a page range.",
+            "example": 1
+          }
+        },
+        "required": [
+          "documentType",
+          "error"
+        ]
       }
     }
   }

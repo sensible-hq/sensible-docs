@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "claim_id": "fallback_generate_upload_url",
+  "docs_pr": 857,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Fallback example",
+  "claim": "The generate_upload_url portfolio request accepts the fallback_type parameter.",
+  "claim_kind": "type or shape",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "fb2_interleaved_example",
+      "role": "test",
+      "purpose": "The Fallback example uploaded through generate_upload_url with fallback_type: pages 1 and 3 come back as fallback documents.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "fb_auto_insurance_quotes, fb_loss_run_reports, other_documents",
+      "extraction_id": "2862e37e-678f-48c1-bc61-c65e75b53f1e",
+      "config": {
+        "path": "files/fb2_interleaved_example.request.json",
+        "sha256": "829919e66fe37dfc7fab985b2f05023b0ae1f3efdd69eccbaf9fcbe8146626ac"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_fb2_interleaved_example.json",
+        "sha256": "f04874bcac718d9a6f9aec012038713a7aec4c0de6f97bf328c5babc2e7d75a4"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "other_documents",
+              "catch_all",
+              0,
+              0
+            ],
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              1,
+              1
+            ],
+            [
+              "other_documents",
+              "catch_all",
+              2,
+              2
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ],
+          "actual": [
+            [
+              "other_documents",
+              "catch_all",
+              0,
+              0
+            ],
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              1,
+              1
+            ],
+            [
+              "other_documents",
+              "catch_all",
+              2,
+              2
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "fb2_none_errors",
+      "role": "control",
+      "purpose": "The same upload without fallback_type: pages 1 and 3 are dropped. Rules out the parameter being ignored.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "fb_auto_insurance_quotes, fb_loss_run_reports, other_documents",
+      "extraction_id": "00a10cb9-3059-4a1e-a6ab-c268720eed98",
+      "config": {
+        "path": "files/fb2_none_errors.request.json",
+        "sha256": "dccdc1cad2aa3f179c4ff1e7faf381d647f95448c68dc9c58a496e68f618f21b"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_fb2_none_errors.json",
+        "sha256": "a1d5b8c46edbc977c6bbc0d9dcf74329e5e791c338cde9a03bec1a2e520c6f5b"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              1,
+              1
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ],
+          "actual": [
+            [
+              "fb_auto_insurance_quotes",
+              "docs_fingerprint",
+              1,
+              1
+            ],
+            [
+              "fb_loss_run_reports",
+              "docs_fingerprint",
+              3,
+              3
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  }
+}
