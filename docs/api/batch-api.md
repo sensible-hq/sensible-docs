@@ -133,7 +133,7 @@ Each extraction returns the `batchID`. For example:
 
 # Examples
 
-The following example extracts a loan application [portfolio](doc:portfolio) in a single-document batch. In practice, you'd add many documents to a batch. This example uses one document for demonstration. The portfolio file contains a tax return, a bank statement, and a pay stub, and Sensible uses LLMs to segment the file into its documents. To try the example, follow the steps in [Out-of-the-box extractions](doc:library-quickstart) to add the **bank statements**, **pay stubs**, and **1040s** document types to your account.
+The following example extracts a loan application portfolio in a single-document batch. In practice, you'd add many documents to a batch. This example uses one document for demonstration. The portfolio file contains a tax return, a bank statement, and a pay stub, and Sensible uses LLMs to segment the file into its documents. To try the example, follow the steps in [Out-of-the-box extractions](doc:library-quickstart) to add the **bank statements**, **pay stubs**, and **1040s** document types to your account.
 
 {/* tested claims {"ids": ["batch_portfolio_example_output"]} */}
 
