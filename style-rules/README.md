@@ -37,7 +37,8 @@ Many rules are carried both ways. [`registry.yaml`](registry.yaml) records, for 
 
 | path | what it is |
 | ---- | ---------- |
-| `registry.yaml` | One entry per rule: `stated_in` (prose carriers), `enforced_by` (Vale, script, judgment), `kind`, `gate`, `fixture` |
+| `registry.yaml` | One entry per rule: `stated_in` (prose carriers), `enforced_by` (Vale, script, judgment), `kind`, `scope`, `applies_to`, `applies`, `gate`, `fixture` |
+| `HIERARCHY.md` | Generated: every rule grouped by scope (general, page type, construct), with how it's enforced and where it's stated |
 | `judgment/<id>.yaml` | What Jev needs to judge a rule: source, scope, detector, precheck, question with criteria, examples |
 | `tests/<id>.md` | A small test file of sample sentences for one Vale rule: sentences that break the rule, marked `<!-- fail -->`, which the rule must flag, and correct sentences, marked `<!-- pass -->`, which it must leave alone. `test_rules.py` runs them. |
 | `corpus-before.tsv`, `corpus-after.tsv` | Vale alert counts per rule on `docs/` and `reference/`, before and after the 2026-11 cleanup |
@@ -45,7 +46,9 @@ Many rules are carried both ways. [`registry.yaml`](registry.yaml) records, for 
 ## Checks
 
 ```bash
-python3 scripts/style/check_registry.py          # registry agrees with guides, Vale rules, scripts, specs
+python3 scripts/style/check_registry.py          # registry agrees with guides, Vale rules, scripts, specs; HIERARCHY.md is current
+python3 scripts/style/rule_map.py hierarchy      # regenerate HIERARCHY.md (--html for the report)
+python3 scripts/style/rule_map.py coverage       # rule-like sentences in the guides with no registry entry
 python3 scripts/style/test_rules.py              # every Vale rule passes its fixture
 python3 -m pytest -q scripts/style/test          # script and hook tests, including the registry check
 python3 scripts/style/check_code_blocks.py       # json fences and /* */ comments in docs/
