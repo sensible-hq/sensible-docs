@@ -13,7 +13,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Affected pages: `docs/api/batch-api.md` (hidden), create-batch parameter table only. Not in any OpenAPI spec.
   - Existing docs PR, if any: none; tracking issue sensible-docs#833
   - Extractor directories: none (PR changes only `src/api/extract/`)
-  - Frances's reply: Q1 b, don't document `ocrEngine` or `ocrEveryPage`; fix the table's existing errors; Q2 b, create an example.
+  - Frances's reply: Q1 b, don't document `ocrEngine` or `ocrEveryPage` (engineering confirmed: https://github.com/sensible-hq/sensible/pull/3521#issuecomment-7295410686); fix the table's existing errors; Q2 b, create an example.
 - [x] **2. Upload the extractor** (`upload-pr-extractor`, or adapted)
   - Adapted: no extractor directory, and uploading configs would overwrite the production configs of Frances's existing `bank_statements`, `pay_stubs`, and `1040s` doc types. Ran a real portfolio batch against them instead, with `SENSIBLE_API_KEY`.
   - Sensible app URLs: extraction `cce2533d-dcde-42d6-b71d-18a411aed35a` in batch `fbdab6c5-7e17-480a-b2c2-52c207f27df2`, in the app's Extractions list
