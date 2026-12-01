@@ -1,0 +1,96 @@
+# Retrieval eval for scripts/doc_search. The questions are the mcp-search-eval bank
+# (sessions/mcp-search-eval/questions.md). `expect` lists the pages that answer each question, relative to
+# docs/; a question counts as found at k when any expected page is in the top k pages.
+# Claude labeled these on 2026-11-30 from page titles and a grep for each question's key terms. They are
+# not human-reviewed; correct them here and rerun.
+questions:
+  - id: b01
+    q: What file types can I upload?
+    expect: [Senseml reference/concepts/file-types.md]
+  - id: b02
+    q: Do I need to write code to use this?
+    expect: [welcome/integrate.md, integrations/quick-extraction/index.md, integrations/zapier/index.md, welcome/overview.md]
+  - id: b03
+    q: How do I pull out a specific field from a PDF?
+    expect: [welcome/getting-started-ai.md, document extraction/getting-started.md, Senseml reference/field-query-object/index.md, Senseml reference/llm-based-methods/query-group.md]
+  - id: b04
+    q: What's the difference between the LLM and layout-based approaches, and when should I use each?
+    expect: [welcome/author.md, Senseml reference/concepts/llm-features.md]
+  - id: b05
+    q: Can Sensible handle scanned documents or photos of documents?
+    expect: [Senseml reference/concepts/ocr.md, document extraction/best-practices/handwriting.md, Senseml reference/preprocessors/ocr-preprocessor.md, Senseml reference/concepts/images.md]
+  - id: b06
+    q: What does the output actually look like?
+    expect: [api/api-tutorial/api-tutorial-sync.md, integrations/quickstart.md, welcome/getting-started-ai.md, Senseml reference/field-query-object/types.md]
+  - id: b07
+    q: How do I handle documents from the same category that look slightly different from each other?
+    expect: [document extraction/best-practices/document-variations.md, Senseml reference/config-settings/fingerprint.md, Senseml reference/concepts/fallbacks.md]
+  - id: b08
+    q: Can it extract tables?
+    expect: [Senseml reference/concepts/table-methods.md, Senseml reference/llm-based-methods/nlp-table.md, Senseml reference/layout-based-methods/fixed-table.md, Senseml reference/layout-based-methods/text-table.md]
+  - id: b09
+    q: Can it detect whether a checkbox is checked?
+    expect: [Senseml reference/layout-based-methods/checkbox.md, Senseml reference/layout-based-methods/nearest-checkbox.md]
+  - id: b10
+    q: What happens if a field isn't present in a document?
+    expect: [Senseml reference/concepts/fallbacks.md, Senseml reference/concepts/coverage.md, monitor and qa/validate-extractions.md]
+  - id: b11
+    q: How do I get extracted data into Excel or a database?
+    expect: [integrations/quick-extraction/index.md, integrations/quick-extraction/excel-reference.md, welcome/integrate.md, integrations/zapier/index.md, integrations/zapier/zapier-getting-started.md, integrations/zapier/zapier-tutorial-2.md]
+  - id: b12
+    q: Is there a way to try it without setting up API calls?
+    expect: [integrations/quick-extraction/index.md, welcome/getting-started-ai.md, integrations/getting-started-email.md]
+  - id: b13
+    q: Are there prebuilt extractors I can use off the shelf?
+    expect: [document extraction/library-quickstart.md]
+  - id: b14
+    q: How do I handle a single PDF that contains multiple different documents?
+    expect: [document extraction/portfolio.md]
+  - id: b15
+    q: How do I know if my extraction is accurate?
+    expect: [Senseml reference/concepts/accuracy-measures.md, document extraction/best-practices/confidence.md, monitor and qa/validate-extractions.md, Senseml reference/concepts/coverage.md, welcome/quality-control.md, monitor and qa/metrics.md]
+  - id: e01
+    q: How does Sensible OCR behave on a mixed PDF where some pages are digitally generated and others are scanned — do preprocessors apply uniformly?
+    expect: [Senseml reference/concepts/ocr.md, Senseml reference/preprocessors/ocr-preprocessor.md, Senseml reference/document-type-settings/ocr-level.md]
+  - id: e02
+    q: What happens when a section's anchor match text appears multiple times within a single section — does requireStop fully resolve this, or are there edge cases?
+    expect: [Senseml reference/sections/index.md, Senseml reference/concepts/section-nuances.md]
+  - id: e03
+    q: Can you mix fingerprint-based and LLM-based segmentation within a single portfolio extraction, or is it one mode for the whole request?
+    expect: [document extraction/portfolio.md]
+  - id: e04
+    q: How does the tiebreaker comparison operator (>, <) interact with a currency type field — does it compare numeric values or raw source strings?
+    expect: [Senseml reference/layout-based-methods/row.md, Senseml reference/layout-based-methods/column.md, Senseml reference/layout-based-methods/intersection.md, Senseml reference/field-query-object/types.md]
+  - id: e05
+    q: When a JsonLogic postprocessor transforms the output schema, do validations run on the pre- or post-transform parsed_document?
+    expect: [Senseml reference/postprocessors/json-postprocessor.md, monitor and qa/validate-extractions.md, Senseml reference/postprocessors/index.md]
+  - id: e06
+    q: Can computed fields reference other computed fields, and if so, is there a declared evaluation order or does it depend on array position?
+    expect: [Senseml reference/concepts/field-order.md, Senseml reference/computed-field-methods/index.md]
+  - id: e07
+    q: How does xRangeFilter interact with multi-column layouts processed by the multicolumn preprocessor — do the x-coordinates refer to pre- or post-reflow positions?
+    expect: [Senseml reference/field-query-object/method.md, Senseml reference/field-query-object/match.md, Senseml reference/preprocessors/multicolumn.md]
+  - id: e08
+    q: What's the behavioral difference between lineFilters on a vertical section range vs wordFilters on the method object — is there a case where one works and the other fails?
+    expect: [Senseml reference/field-query-object/method.md, Senseml reference/sections/index.md]
+  - id: e09
+    q: How does angleFilter in removeLines interact with different OCR engines (e.g., Google vs default) — is angle metadata available for all engines?
+    expect: [Senseml reference/preprocessors/remove-lines.md, Senseml reference/document-type-settings/ocr-engine.md]
+  - id: e10
+    q: When two configs in the same document type have overlapping fingerprints and produce the same score, what's the tiebreaker?
+    expect: [Senseml reference/config-settings/fingerprint.md, Senseml reference/document-type-settings/fingerprint-mode.md]
+  - id: e11
+    q: Can dynamic external ranges in sections search backwards (preceding each section start) and if so, how does reverse true on the anchor interact with anchorIsAbsolute?
+    expect: [Senseml reference/sections/sections-example-external-range.md, Senseml reference/sections/index.md]
+  - id: e12
+    q: Does requiredFields on sections interact with extraction coverage scoring — i.e., do omitted sections count as missing fields?
+    expect: [Senseml reference/sections/index.md, Senseml reference/concepts/coverage.md]
+  - id: e13
+    q: Can preprocessors be conditionally applied based on document content, or do they always run unconditionally?
+    expect: [Senseml reference/preprocessors/index.md, Senseml reference/advanced-computed-field-methods/conditional.md]
+  - id: e14
+    q: What are the performance/cost tradeoffs between searchBySummarization page vs other summarization strategies in queryGroup?
+    expect: [Senseml reference/llm-based-methods/query-group.md, document extraction/best-practices/performance.md, Senseml reference/concepts/llm-features.md]
+  - id: e15
+    q: When a portfolio uses LLM segmentation and a document spans pages that start mid-page, how does Sensible fail — silent drop, error, or partial extraction?
+    expect: [document extraction/portfolio.md]

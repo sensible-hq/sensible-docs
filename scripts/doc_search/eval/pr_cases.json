@@ -1,0 +1,201 @@
+{
+ "note": "Built 2026-11-30 from merged sensible-docs PRs that cite an engine PR. q is the engine PR title and the start of its body. expect is every docs/ page the docs PR edited that existed before it. base is the parent of the squash-merge commit; the eval searches the docs as they were at base.",
+ "cases": [
+  {
+   "id": "pr825",
+   "engine": "3519,3533",
+   "base": "d5d9903c4f07ecc3f37819c3dd869839f5d78dd5",
+   "q": "Let the OCR preprocessor run when an anchor is missing ## Summary - New `omit` parameter on the `ocr` preprocessor: it takes an anchor match and, when the document does **not** match it, OCRs every page (from `startPage` on). When it matches, nothing is OCR'd. - `omit` cannot be combined with `match`, `matchAll`, `pageOffset` or `pageLinesLimit`; the schema rejects those combinations. - An empty `omit` (`[]`) OCRs nothing instead of the whole document, so a config mistake does not silently pay for OCR on every page. ```json { \"type\": \"ocr\", \"omit\": { \"type\": \"includes\", \"text\": \"Policy Number",
+   "expect": [
+    "Senseml reference/concepts/ocr.md",
+    "Senseml reference/preprocessors/index.md",
+    "Senseml reference/preprocessors/ocr-preprocessor.md",
+    "document extraction/best-practices/performance.md"
+   ]
+  },
+  {
+   "id": "pr801",
+   "engine": "1120",
+   "base": "39ff572196c0702a7f30a08ab5437353b7c30407",
+   "q": "Modify Google OCR to support 5 synchronous requests for 25 pages",
+   "expect": [
+    "Senseml reference/document-type-settings/ocr-engine.md"
+   ]
+  },
+  {
+   "id": "pr798",
+   "engine": "3468",
+   "base": "f0a7732d34621fd0c5abe3b64c4cebe41a07a059",
+   "q": "Route the lazarus OCR engine to Document Intelligence ## Summary - Route doctypes configured with `ocr_engine: \"lazarus\"` to the Microsoft Document Intelligence reader (`MicrosoftDITextReader`), the same reader as `\"microsoft\"`, instead of the third-party `LazarusTextReader`. - The `lazarus` value stays valid in the OCR engine enums, so no doctype config needs to change; only the routing in `createTextReader` moves. - Drops the now-unused `LazarusTextReader` import from the reader factory. ## Reviewer Notes - Originally stacked on `hp_ocr_preprocessor_microsoft5`; that branch merged to main (",
+   "expect": [
+    "Senseml reference/document-type-settings/ocr-engine.md"
+   ]
+  },
+  {
+   "id": "pr809",
+   "engine": "3474",
+   "base": "ebe7903f17858971bc72a71874d5a6fb5fafc700",
+   "q": "Accept xlsb (Excel binary) workbooks as a spreadsheet input Adds xlsb as a supported spreadsheet input, read by the existing per-cell Excel reader (SheetJS parses xlsb natively). Verified on dev-horacio-uswest2. \ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code)",
+   "expect": [
+    "Senseml reference/concepts/file-types.md"
+   ]
+  },
+  {
+   "id": "pr800",
+   "engine": "3515",
+   "base": "457c445be17f069af325f676772e290c33dd5cb2",
+   "q": "Replace retiring Claude Sonnet 4.5 with Sonnet 5.5 ## Summary - Replaces Claude Sonnet 4.5 (`claude-sonnet-4-5-20250929`) with Sonnet 5.5 (`claude-sonnet-5-5`) for every task that used it. Sonnet 4.5 retires on the Claude API on **2026-11-30** and on Bedrock on **2027-04-08**. Affected tasks: - `source_ids` query groups - the jsonSchema `postprocessor` - the `anthropic` option of the `list_thorough` / `list_fullDocument` engines - the Bedrock `classifier` (LLM portfolio splitting and LLM classification) - Sonnet 5.5 rejects forced `tool_choice` and a non-default `temperature`. For Sonn",
+   "expect": [
+    "Senseml reference/concepts/llm-models.md"
+   ]
+  },
+  {
+   "id": "pr742",
+   "engine": "3470",
+   "base": "7ca4c236a200f679022326ee4c8835642eea86d2",
+   "q": "Report the line each section anchored on in its output metadata Section metadata carried only the derived range, and `firstY` is the top of the range's *content* \u2014 `offsetY` and column selection push it away from the anchor line. Nothing downstream could locate the anchor itself. Adds `anchor?: LineIndex` to `SectionMetadataRange`, populated in `buildSectionPages` (which covers horizontal ranges and their `externalRange`) and in the vertical yield. Additive, and the payload stays behind the existing `withMetadata` opt-in. The two `*.WITHMETADATA.*` extractor goldens are regenerated: 11,180",
+   "expect": [
+    "Senseml reference/concepts/color.md",
+    "Senseml reference/concepts/devops-platform.md",
+    "Senseml reference/config-settings/fingerprint.md",
+    "Senseml reference/sections/index.md",
+    "document extraction/best-practices/troubleshoot.md",
+    "welcome/cheat/cheat-1.md"
+   ]
+  },
+  {
+   "id": "pr730",
+   "engine": "3478",
+   "base": "c353a8e9de52d2ad80c2daf926bf72aa0c000d7e",
+   "q": "region: add includeAnchor option to drop the anchor line from region output ## What Adds an `includeAnchor` boolean to the `region` method, matching the flag already available on `box`, `column`, `row`, and `label`. ## Why The region method starts its bounding box at the anchor edge and grows away from it, so a region deliberately made broad to guarantee it captures the value also sweeps in the anchor line. Until now the only way to remove it was a `wordFilter` that retyped the anchor text. `includeAnchor: false` drops the anchor line directly. Requested in the \"Add includeAnchor region me",
+   "expect": [
+    "Senseml reference/layout-based-methods/region.md"
+   ]
+  },
+  {
+   "id": "pr729",
+   "engine": "3477",
+   "base": "d6d4051f163ac178a5d48028c938d9a48d6f4885",
+   "q": "Add a stop matcher to the column method ## Summary - The `column` method reads every aligned line from the anchor down to the edge of the page. On single-column forms that means a field swallows the next label and its value, and config authors had no way to say where the column should end. - Adds an optional `stop` matcher to the column method. The closest line on the target side of the anchor that matches becomes the vertical cutoff, and aligned lines past it are excluded. Works for `position: \"above\"` as well, using the nearest match above. - When the value is missing and the two labels end",
+   "expect": [
+    "Senseml reference/layout-based-methods/column.md"
+   ]
+  },
+  {
+   "id": "pr718",
+   "engine": "3457",
+   "base": "cbd44aa208b777f950c051e6fa83a59151484036",
+   "q": "Add toLower and toUpper JSONLogic operators Adds two string operators to JSONLogic: `toLower` and `toUpper`. Config authors had no way to normalize string case inside JSONLogic, so case-insensitive comparisons and lookups had to be worked around with regex `replace`s or pushed out of the config entirely. These make it a one-liner: ```json { \"==\": [{ \"toLower\": { \"var\": \"state.value\" } }, \"ca\"] } ``` They follow the conventions of the existing string operators: - Accept either a bare value (`{ \"toLower\": { \"var\": \"x\" } }`) or a single-element array (`{ \"toLower\": [{ \"var\": \"x\" }] }`), the s",
+   "expect": [
+    "Senseml reference/concepts/jsonlogic.md"
+   ]
+  },
+  {
+   "id": "pr715",
+   "engine": "3461",
+   "base": "dd13dcb827af85e6894511a8b83969756992c654",
+   "q": "XML postprocessor MercyCare needs to use the results of their extractions in XML, in a format they've specified. The goal of this PR is to add an XML postprocessor that can output XML according to the user's needs. ## Usage The postprocessor takes in some configuration properties and a JsonLogic rule. The rule needs to produce a JSON object of a specific shape. If the rule output is in the correct shape (shown below), the postprocessor will use that object along with the other config values to produce a single XML string. For example, this postprocessor: ```json { \"postprocessor\"",
+   "expect": [
+    "Senseml reference/concepts/jsonlogic.md",
+    "Senseml reference/senseml-reference-introduction.md",
+    "welcome/overview.md"
+   ]
+  },
+  {
+   "id": "pr642",
+   "engine": "3374",
+   "base": "59217020c34a03f39493fe880e58f1397c48730c",
+   "q": "Add a today operator to JSONLogic ## Summary - Adds a `today` JSONLogic operator that returns the current **UTC** date as a `YYYY-MM-DD` string (e.g. `\"2026-06-21\"`). - Implemented in `op_today` via `new Date().toISOString().substring(0, 10)` (toISOString is always UTC). - Added to the `RulesLogic` type union; the generated config/doctype schemas were regenerated by the prepare hook to include it. - Unit test added. ## Reviewer Notes - The `YYYY-MM-DD` output chains cleanly into the existing `date_shift` operator (`new Date(\"2026-06-21\")` parses fine), so configs can do relative-date math aga",
+   "expect": [
+    "Senseml reference/concepts/jsonlogic.md"
+   ]
+  },
+  {
+   "id": "pr637",
+   "engine": "3351,3375",
+   "base": "1e3752b2f19891b72303044b26e5a63a04337ff6",
+   "q": "region: add asImage option to output a rendered data-URI image ## Summary - Adds an `asImage` boolean to the `region` method. When set, the field outputs the region rendered straight from the PDF page as a `data:image/png;base64,...` URI (PNG @ 2.5x), instead of educing the text lines inside the region. - Promotes the page-region cropping logic (previously private to the freetext path) to `Renderer.renderRegion`, so the freetext image path and the new region path share one implementation. - Extends `ImageValue` to carry the data URI and surfaces it as the field `value` in the output mapping; t",
+   "expect": [
+    "Senseml reference/layout-based-methods/document-range.md",
+    "Senseml reference/layout-based-methods/region.md",
+    "Senseml reference/llm-based-methods/query-group.md"
+   ]
+  },
+  {
+   "id": "pr626",
+   "engine": "3346",
+   "base": "5b75e8018c8c6bde10b04cd3a6a915f1b9b37f80",
+   "q": "Upgrade Gemini models to 3.x and make the confidence-signals LLM engine configurable ## Summary - Upgrade Google Gemini models from the 2.5 line to 3.x: `gemini-2.5-flash-lite` \u2192 `gemini-3.1-flash-lite`, `gemini-2.5-pro` \u2192 `gemini-3.1-pro-preview`, and add `gemini-3-flash-preview`. Google pricing in the cost calculator is refreshed to match. **Default providers are unchanged from main** \u2014 Gemini runs where `google` was already the default (full-document list extraction, document query groups) and wherever a config explicitly selects it. - Make `confidenceSignals` configurable: the field",
+   "expect": [
+    "Senseml reference/concepts/llm-models.md",
+    "Senseml reference/llm-based-methods/query-group.md"
+   ]
+  },
+  {
+   "id": "pr622",
+   "engine": "3332",
+   "base": "1405f5b97bd462f70a7407e9d6ad8bb00c419c66",
+   "q": "split lines range parameter Adds support for the `range` parameter in the `splitLines` preprocessor, using the same section logic used when passing a range to `linearize`. (Linearize details can be seen in these PRs: #3114, #3134, #3136) Addresses [this PF request](https://www.notion.so/sensiblehq/Allow-range-for-splitLines-34bc7dd49788804588d1c40aa62476ec?v=99b8d9e1006a40fd8c562a899c6921ff&source=copy_link) - example goldens show use case similar to the related-customer document: <img width=\"606\" height=\"440\" alt=\"image\" src=\"https://github.com/user-attachments/assets/7b6e65a1-0651-4",
+   "expect": [
+    "Senseml reference/preprocessors/split-lines.md"
+   ]
+  },
+  {
+   "id": "pr590",
+   "engine": "3283",
+   "base": "3b33a181f2a1e41e4052aa706cfff482908dce48",
+   "q": "multi-extract: portfolio extractions now accept image documents ## Summary - Portfolio extraction (`multiExtractWithConfigs`) previously assumed PDF input; images now branch to OCR directly instead of going through the PDF pipeline - `extractDoc` in `scripts/util/extract.ts` now derives content type from the filename rather than hardcoding `application/pdf` - Adds an integration test for image portfolio extraction with seeded OCR cache ## Reviewer Notes The key change is in `multiExtractWithConfigs`: a ternary on `context.sourceContentType` dispatches to `preparePdfDocument` or `prepareImageD",
+   "expect": [
+    "Senseml reference/concepts/file-types.md",
+    "Senseml reference/concepts/ocr.md",
+    "document extraction/portfolio.md"
+   ]
+  },
+  {
+   "id": "pr612",
+   "engine": "3320",
+   "base": "2c5c8fc0557001bff677023793a5e5fedd00d596",
+   "q": "extract: thread customer-supplied extra_data through async extractions ## Summary Lets a customer attach a small flat record of contextual scalars to an async extraction request and use those scalars from inside their extraction configuration. Useful for things like applicant id, tenant id, document year, prior decision - context that the customer already has at request time and would otherwise have to plumb through a postprocessor or rebuild on the way back from a webhook. ## API surface Both async creation endpoints now accept an optional `extra_data` object on the request body: - POST `",
+   "expect": [
+    "Senseml reference/advanced-computed-field-methods/index.md",
+    "Senseml reference/computed-field-methods/index.md",
+    "Senseml reference/llm-based-methods/list.md",
+    "Senseml reference/llm-based-methods/query-group.md",
+    "api/api-tutorial/api-tutorial-async-1.md",
+    "monitor and qa/validate-extractions.md"
+   ]
+  },
+  {
+   "id": "pr589",
+   "engine": "3296",
+   "base": "fa17d854814a57aefc92626ac785e44ea2a3db00",
+   "q": "add random jsonlogic operator ## Summary - Adds a `random` JSONLogic operator that returns `Math.random()` (a float in [0, 1) - Gives configs a way to introduce non-determinism without a new computed-field method - Includes unit tests verifying range and non-determinism ## Reviewer Notes Usage: `{ random: [] }` - no arguments needed, returns a new random value each call. \ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code) EOF )",
+   "expect": [
+    "Senseml reference/concepts/jsonlogic.md",
+    "monitor and qa/human-review-implementation.md"
+   ]
+  },
+  {
+   "id": "pr508",
+   "engine": "3214",
+   "base": "a79bc586fa8e4a0f19aa293ad323799109d72fd2",
+   "q": "Add removeLines preprocessor and angleFilter matcher ## Summary - Adds a new `removeLines` preprocessor that removes lines matching a configurable pattern - Adds a new `angleFilter` option to matchers for filtering lines by rotation angle ### removeLines preprocessor Unlike `removeHeader`/`removeFooter` which remove lines relative to a match position, this preprocessor removes the matching lines themselves. ```json { \"type\": \"removeLines\", \"match\": { \"type\": \"regex\", \"pattern\": \"^page \\\\d+ of \\\\d+$\" } } ``` ### angleFilter matcher option Filters lines based on their rotation a",
+   "expect": [
+    "Senseml reference/field-query-object/match.md",
+    "Senseml reference/preprocessors/index.md"
+   ]
+  },
+  {
+   "id": "pr515",
+   "engine": "3206",
+   "base": "42ee6d6cdf31a9f134ac490fdcbbfa1a23bc2d13",
+   "q": "Add customComputationGroup support to cellRows ## Summary - Added support for using `customComputationGroup` fields within `cellRows` sections - This allows computed fields to be dynamically created in table rows based on JSONLogic expressions - Previously, `customComputationGroup` was only supported in regular sections, not in cellRows ## Changes - Updated `CellRowsField` type to accept `CustomComputationGroupField` in the fields array - Added handling for `customComputationGroup` in the `extractRow` function - Updated `isCellField` type guard to handle the new union type - Regenerated JSON",
+   "expect": [
+    "Email extraction/draft-getting-started-email.md",
+    "Email extraction/getting-started-email.md",
+    "Senseml reference/cell-rows.md",
+    "Senseml reference/concepts/file-types.md"
+   ]
+  }
+ ]
+}
