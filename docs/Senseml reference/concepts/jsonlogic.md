@@ -647,7 +647,7 @@ Takes as input an array, where the first argument is the log message and the sec
 
 The log operation doesn't modify extracted document data. It returns its results as part of the extraction errors. Sensible passes the data wrapped in a log operation to whatever other operations surround it as if "log" were not there. For example `{ "*": [{ "log": ["first multiplication item", { "+": [1, 2] }], 4}] }` returns `12` and a log in the extraction errors with the fields `"message": "first multiplication item"` and `"result": 3`.
 
-To view the results of the Log operation, see the **Errors** tab of the SenseML editor's output pane. The API extraction response omits log entries from its `errors` array. If the same log entry occurs more than once, for example, in each section of a section group, the **Errors** tab shows it once, with a `quantity` field that counts the identical entries.
+To view the results of the Log operation, see the **Errors** tab of the SenseML editor's output pane. The API extraction response omits log entries from its `errors` array. If the same log entry occurs more than once, for example, in each section of a section group, Sensible groups the identical entries into one entry with a `quantity` field that counts them. The **Errors** tab shows up to 20 entries. If there are more, Sensible omits the rest and adds a last entry with the message `Truncated error list`. For an example, see [Advanced: Transform sections data](doc:sections-example-copy-to-section).
 
 ### Examples
 

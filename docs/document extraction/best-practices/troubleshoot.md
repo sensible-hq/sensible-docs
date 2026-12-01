@@ -65,9 +65,7 @@ You can also use the linter to autocomplete parameters.
 
 ## Troubleshoot extraction errors
 
-When a field fails, Sensible returns a message in the `errors` array of the extraction response and in the **Errors** tab of the SenseML editor. If the same error repeats, for example, in every section of a section group, Sensible groups the identical errors into one entry and adds a `quantity` field with the number of identical errors. The `errors` array holds up to 20 entries. For more information about the fields in each error, see the `errors` schema in the [extraction API reference](ref:extract-data-from-a-document).
-
-For an example of identical log entries grouped in the **Errors** tab, see [Advanced: Transform sections data](doc:sections-example-copy-to-section).
+When a field fails, Sensible returns a message in the `errors` array of the extraction response and in the **Errors** tab of the SenseML editor. For more information about the fields in each error, see the `errors` schema in the [extraction API reference](ref:extract-data-from-a-document).
 
 ## Notes
 

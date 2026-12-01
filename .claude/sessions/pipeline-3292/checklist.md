@@ -23,7 +23,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [x] **4. Write the example page** (`create-docs-example`)
   - Page: `docs/document extraction/best-practices/troubleshoot.md`, new section "Troubleshoot extraction errors" with the claims example (reuses `assets/pdfs/sections.pdf` and `copy_to_section.png`, already published, so no PII review needed)
   - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/860
-- [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
+- [x] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed: `reference/openapi_extraction.json` (`Errors`, `ExtractionError`), `docs/Senseml reference/concepts/jsonlogic.md` (log section), `docs/Senseml reference/sections/sections-example-copy-to-section.md` (log output), plus the step 4 example in `troubleshoot.md`
   - Vale and Jev judge results: Vale has no errors or warnings on changed lines. Judge: one advisory on the troubleshoot.md example-document download table (kept, it's the standard example layout); an unsure at jsonlogic.md:844 and a review at copy-to-section:16 are on unchanged lines
 - [ ] **6. Extract testable claims** (`extract-testable-claims`)
