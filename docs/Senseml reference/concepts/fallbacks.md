@@ -26,7 +26,7 @@ Sensible supports fallbacks at the following levels:
         F1 --> F2["Sensible runs the next field with the same ID"]
 
         C --> C1["A document type's dedicated configs don't fit a document"]
-        C1 --> C2["A fallback config captures the long-tail variation"]
+        C1 --> C2["A fallback LLM-based config captures the long-tail variation"]
 
         D --> D1["A portfolio contains unknown document types"]
         D1 --> D2["A fallback LLM-based document type extracts them"]
