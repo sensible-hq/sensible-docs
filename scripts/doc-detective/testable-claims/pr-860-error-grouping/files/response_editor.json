@@ -1,0 +1,1787 @@
+{
+  "type": "evidence_pr860_copy_to_section",
+  "configuration": "copy_to_section",
+  "golden": "sections_pdf",
+  "parsed_document": {
+    "_raw_policy_number": {
+      "source": "5501234567",
+      "value": 5501234567,
+      "type": "number"
+    },
+    "_raw_policy_name": {
+      "type": "string",
+      "value": "National Landscaping Solutions"
+    },
+    "claims_sections": [
+      {
+        "claim_number": {
+          "source": "1223456789",
+          "value": 1223456789,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "***8765",
+          "type": "string"
+        }
+      },
+      {
+        "claim_number": {
+          "source": "9876543211",
+          "value": 9876543211,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "null",
+          "type": "string"
+        }
+      },
+      {
+        "claim_number": {
+          "source": "6785439210",
+          "value": 6785439210,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "***8765",
+          "type": "string"
+        }
+      },
+      {
+        "claim_number": {
+          "source": "7235439210",
+          "value": 7235439210,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "***8344",
+          "type": "string"
+        }
+      },
+      {
+        "claim_number": {
+          "source": "8235439211",
+          "value": 8235439211,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "***9856",
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "validations": [],
+  "validation_summary": {
+    "fields": 7,
+    "fields_present": 7,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "type": "log",
+      "message": "testing traversal for policy name",
+      "result": "National Landscaping Solutions",
+      "field_id": "claims_sections.undefined",
+      "quantity": 5
+    }
+  ],
+  "parsed_document_with_metadata": {
+    "_raw_policy_number": {
+      "value": {
+        "source": "5501234567",
+        "value": 5501234567,
+        "type": "number",
+        "entities": {
+          "anchor": {
+            "line": {
+              "text": "Policy Number",
+              "boundingPolygon": [
+                {
+                  "x": 1,
+                  "y": 1.686
+                },
+                {
+                  "x": 2.382,
+                  "y": 1.686
+                },
+                {
+                  "x": 2.382,
+                  "y": 1.88
+                },
+                {
+                  "x": 1,
+                  "y": 1.88
+                }
+              ],
+              "confidence": null
+            },
+            "pageIndex": 0,
+            "lineIndex": 0,
+            "textRange": {
+              "start": 0,
+              "end": 13
+            }
+          },
+          "lines": [
+            {
+              "line": {
+                "text": "5501234567",
+                "boundingPolygon": [
+                  {
+                    "x": 2.5,
+                    "y": 1.686
+                  },
+                  {
+                    "x": 3.665,
+                    "y": 1.686
+                  },
+                  {
+                    "x": 3.665,
+                    "y": 1.88
+                  },
+                  {
+                    "x": 2.5,
+                    "y": 1.88
+                  }
+                ],
+                "confidence": null
+              },
+              "pageIndex": 0,
+              "lineIndex": 1,
+              "textRange": {
+                "start": 0,
+                "end": 10
+              }
+            }
+          ],
+          "points": [],
+          "regions": []
+        }
+      },
+      "metadata": [
+        {
+          "value": {
+            "source": "5501234567",
+            "value": 5501234567,
+            "type": "number",
+            "entities": {
+              "anchor": {
+                "line": {
+                  "text": "Policy Number",
+                  "boundingPolygon": [
+                    {
+                      "x": 1,
+                      "y": 1.686
+                    },
+                    {
+                      "x": 2.382,
+                      "y": 1.686
+                    },
+                    {
+                      "x": 2.382,
+                      "y": 1.88
+                    },
+                    {
+                      "x": 1,
+                      "y": 1.88
+                    }
+                  ],
+                  "confidence": null
+                },
+                "pageIndex": 0,
+                "lineIndex": 0,
+                "textRange": {
+                  "start": 0,
+                  "end": 13
+                }
+              },
+              "lines": [
+                {
+                  "line": {
+                    "text": "5501234567",
+                    "boundingPolygon": [
+                      {
+                        "x": 2.5,
+                        "y": 1.686
+                      },
+                      {
+                        "x": 3.665,
+                        "y": 1.686
+                      },
+                      {
+                        "x": 3.665,
+                        "y": 1.88
+                      },
+                      {
+                        "x": 2.5,
+                        "y": 1.88
+                      }
+                    ],
+                    "confidence": null
+                  },
+                  "pageIndex": 0,
+                  "lineIndex": 1,
+                  "textRange": {
+                    "start": 0,
+                    "end": 10
+                  }
+                }
+              ],
+              "points": [],
+              "regions": []
+            }
+          },
+          "entities": {
+            "anchor": {
+              "line": {
+                "text": "Policy Number",
+                "boundingPolygon": [
+                  {
+                    "x": 1,
+                    "y": 1.686
+                  },
+                  {
+                    "x": 2.382,
+                    "y": 1.686
+                  },
+                  {
+                    "x": 2.382,
+                    "y": 1.88
+                  },
+                  {
+                    "x": 1,
+                    "y": 1.88
+                  }
+                ],
+                "confidence": null
+              },
+              "pageIndex": 0,
+              "lineIndex": 0,
+              "textRange": {
+                "start": 0,
+                "end": 13
+              }
+            },
+            "lines": [
+              {
+                "line": {
+                  "text": "5501234567",
+                  "boundingPolygon": [
+                    {
+                      "x": 2.5,
+                      "y": 1.686
+                    },
+                    {
+                      "x": 3.665,
+                      "y": 1.686
+                    },
+                    {
+                      "x": 3.665,
+                      "y": 1.88
+                    },
+                    {
+                      "x": 2.5,
+                      "y": 1.88
+                    }
+                  ],
+                  "confidence": null
+                },
+                "pageIndex": 0,
+                "lineIndex": 1,
+                "textRange": {
+                  "start": 0,
+                  "end": 10
+                }
+              }
+            ],
+            "points": [],
+            "regions": []
+          }
+        }
+      ],
+      "definitionIndex": 0
+    },
+    "_raw_policy_name": {
+      "value": {
+        "type": "string",
+        "source": "National Landscaping Solutions",
+        "value": "National Landscaping Solutions",
+        "entities": {
+          "anchor": {
+            "line": {
+              "text": "Policy Name",
+              "boundingPolygon": [
+                {
+                  "x": 1,
+                  "y": 1.957
+                },
+                {
+                  "x": 2.171,
+                  "y": 1.957
+                },
+                {
+                  "x": 2.171,
+                  "y": 2.151
+                },
+                {
+                  "x": 1,
+                  "y": 2.151
+                }
+              ],
+              "confidence": null
+            },
+            "pageIndex": 0,
+            "lineIndex": 2,
+            "textRange": {
+              "start": 0,
+              "end": 11
+            }
+          },
+          "lines": [
+            {
+              "line": {
+                "text": "National Landscaping Solutions",
+                "boundingPolygon": [
+                  {
+                    "x": 2.5,
+                    "y": 1.957
+                  },
+                  {
+                    "x": 5.384,
+                    "y": 1.957
+                  },
+                  {
+                    "x": 5.384,
+                    "y": 2.151
+                  },
+                  {
+                    "x": 2.5,
+                    "y": 2.151
+                  }
+                ],
+                "confidence": null
+              },
+              "pageIndex": 0,
+              "lineIndex": 3,
+              "textRange": {
+                "start": 0,
+                "end": 30
+              }
+            }
+          ],
+          "points": [],
+          "regions": []
+        }
+      },
+      "metadata": [
+        {
+          "value": {
+            "type": "string",
+            "source": "National Landscaping Solutions",
+            "value": "National Landscaping Solutions",
+            "entities": {
+              "anchor": {
+                "line": {
+                  "text": "Policy Name",
+                  "boundingPolygon": [
+                    {
+                      "x": 1,
+                      "y": 1.957
+                    },
+                    {
+                      "x": 2.171,
+                      "y": 1.957
+                    },
+                    {
+                      "x": 2.171,
+                      "y": 2.151
+                    },
+                    {
+                      "x": 1,
+                      "y": 2.151
+                    }
+                  ],
+                  "confidence": null
+                },
+                "pageIndex": 0,
+                "lineIndex": 2,
+                "textRange": {
+                  "start": 0,
+                  "end": 11
+                }
+              },
+              "lines": [
+                {
+                  "line": {
+                    "text": "National Landscaping Solutions",
+                    "boundingPolygon": [
+                      {
+                        "x": 2.5,
+                        "y": 1.957
+                      },
+                      {
+                        "x": 5.384,
+                        "y": 1.957
+                      },
+                      {
+                        "x": 5.384,
+                        "y": 2.151
+                      },
+                      {
+                        "x": 2.5,
+                        "y": 2.151
+                      }
+                    ],
+                    "confidence": null
+                  },
+                  "pageIndex": 0,
+                  "lineIndex": 3,
+                  "textRange": {
+                    "start": 0,
+                    "end": 30
+                  }
+                }
+              ],
+              "points": [],
+              "regions": []
+            }
+          },
+          "entities": {
+            "anchor": {
+              "line": {
+                "text": "Policy Name",
+                "boundingPolygon": [
+                  {
+                    "x": 1,
+                    "y": 1.957
+                  },
+                  {
+                    "x": 2.171,
+                    "y": 1.957
+                  },
+                  {
+                    "x": 2.171,
+                    "y": 2.151
+                  },
+                  {
+                    "x": 1,
+                    "y": 2.151
+                  }
+                ],
+                "confidence": null
+              },
+              "pageIndex": 0,
+              "lineIndex": 2,
+              "textRange": {
+                "start": 0,
+                "end": 11
+              }
+            },
+            "lines": [
+              {
+                "line": {
+                  "text": "National Landscaping Solutions",
+                  "boundingPolygon": [
+                    {
+                      "x": 2.5,
+                      "y": 1.957
+                    },
+                    {
+                      "x": 5.384,
+                      "y": 1.957
+                    },
+                    {
+                      "x": 5.384,
+                      "y": 2.151
+                    },
+                    {
+                      "x": 2.5,
+                      "y": 2.151
+                    }
+                  ],
+                  "confidence": null
+                },
+                "pageIndex": 0,
+                "lineIndex": 3,
+                "textRange": {
+                  "start": 0,
+                  "end": 30
+                }
+              }
+            ],
+            "points": [],
+            "regions": []
+          }
+        }
+      ],
+      "definitionIndex": 1
+    },
+    "claims_sections": {
+      "value": {
+        "type": "sections",
+        "value": [
+          {
+            "value": {
+              "claim_number": {
+                "value": {
+                  "source": "1223456789",
+                  "value": 1223456789,
+                  "type": "number",
+                  "entities": {
+                    "anchor": {
+                      "line": {
+                        "text": "Claim number: 1223456789",
+                        "boundingPolygon": [
+                          {
+                            "x": 1.073,
+                            "y": 3.058
+                          },
+                          {
+                            "x": 3.612,
+                            "y": 3.058
+                          },
+                          {
+                            "x": 3.612,
+                            "y": 3.253
+                          },
+                          {
+                            "x": 1.073,
+                            "y": 3.253
+                          }
+                        ],
+                        "confidence": null
+                      },
+                      "pageIndex": 0,
+                      "lineIndex": 5,
+                      "textRange": {
+                        "start": 0,
+                        "end": 13
+                      }
+                    },
+                    "lines": [
+                      {
+                        "line": {
+                          "text": "1223456789",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 3.058
+                            },
+                            {
+                              "x": 3.612,
+                              "y": 3.058
+                            },
+                            {
+                              "x": 3.612,
+                              "y": 3.253
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 3.253
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 5,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      }
+                    ],
+                    "points": [],
+                    "regions": []
+                  }
+                },
+                "metadata": [
+                  {
+                    "value": {
+                      "source": "1223456789",
+                      "value": 1223456789,
+                      "type": "number",
+                      "entities": {
+                        "anchor": {
+                          "line": {
+                            "text": "Claim number: 1223456789",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 3.058
+                              },
+                              {
+                                "x": 3.612,
+                                "y": 3.058
+                              },
+                              {
+                                "x": 3.612,
+                                "y": 3.253
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 3.253
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 5,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        },
+                        "lines": [
+                          {
+                            "line": {
+                              "text": "1223456789",
+                              "boundingPolygon": [
+                                {
+                                  "x": 1.073,
+                                  "y": 3.058
+                                },
+                                {
+                                  "x": 3.612,
+                                  "y": 3.058
+                                },
+                                {
+                                  "x": 3.612,
+                                  "y": 3.253
+                                },
+                                {
+                                  "x": 1.073,
+                                  "y": 3.253
+                                }
+                              ],
+                              "confidence": null
+                            },
+                            "pageIndex": 0,
+                            "lineIndex": 5,
+                            "textRange": {
+                              "start": 0,
+                              "end": 13
+                            }
+                          }
+                        ],
+                        "points": [],
+                        "regions": []
+                      }
+                    },
+                    "entities": {
+                      "anchor": {
+                        "line": {
+                          "text": "Claim number: 1223456789",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 3.058
+                            },
+                            {
+                              "x": 3.612,
+                              "y": 3.058
+                            },
+                            {
+                              "x": 3.612,
+                              "y": 3.253
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 3.253
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 5,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      },
+                      "lines": [
+                        {
+                          "line": {
+                            "text": "1223456789",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 3.058
+                              },
+                              {
+                                "x": 3.612,
+                                "y": 3.058
+                              },
+                              {
+                                "x": 3.612,
+                                "y": 3.253
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 3.253
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 5,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        }
+                      ],
+                      "points": [],
+                      "regions": []
+                    }
+                  }
+                ],
+                "definitionIndex": 0
+              },
+              "policy_name_and_number": {
+                "value": {
+                  "value": "National Landscaping Solutions_5501234567",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 2
+              },
+              "redacted_phone_number": {
+                "value": {
+                  "value": "***8765",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 3
+              }
+            },
+            "metadata": {
+              "firstPage": 0,
+              "firstY": 3.058,
+              "lastPage": 0,
+              "lastY": 3.571,
+              "anchor": {
+                "pageIndex": 0,
+                "lineIndex": 5
+              },
+              "type": "horizontal",
+              "display": true
+            }
+          },
+          {
+            "value": {
+              "claim_number": {
+                "value": {
+                  "source": "9876543211",
+                  "value": 9876543211,
+                  "type": "number",
+                  "entities": {
+                    "anchor": {
+                      "line": {
+                        "text": "Claim number: 9876543211",
+                        "boundingPolygon": [
+                          {
+                            "x": 1.073,
+                            "y": 3.731
+                          },
+                          {
+                            "x": 3.585,
+                            "y": 3.731
+                          },
+                          {
+                            "x": 3.585,
+                            "y": 3.925
+                          },
+                          {
+                            "x": 1.073,
+                            "y": 3.925
+                          }
+                        ],
+                        "confidence": null
+                      },
+                      "pageIndex": 0,
+                      "lineIndex": 11,
+                      "textRange": {
+                        "start": 0,
+                        "end": 13
+                      }
+                    },
+                    "lines": [
+                      {
+                        "line": {
+                          "text": "9876543211",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 3.731
+                            },
+                            {
+                              "x": 3.585,
+                              "y": 3.731
+                            },
+                            {
+                              "x": 3.585,
+                              "y": 3.925
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 3.925
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 11,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      }
+                    ],
+                    "points": [],
+                    "regions": []
+                  }
+                },
+                "metadata": [
+                  {
+                    "value": {
+                      "source": "9876543211",
+                      "value": 9876543211,
+                      "type": "number",
+                      "entities": {
+                        "anchor": {
+                          "line": {
+                            "text": "Claim number: 9876543211",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 3.731
+                              },
+                              {
+                                "x": 3.585,
+                                "y": 3.731
+                              },
+                              {
+                                "x": 3.585,
+                                "y": 3.925
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 3.925
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 11,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        },
+                        "lines": [
+                          {
+                            "line": {
+                              "text": "9876543211",
+                              "boundingPolygon": [
+                                {
+                                  "x": 1.073,
+                                  "y": 3.731
+                                },
+                                {
+                                  "x": 3.585,
+                                  "y": 3.731
+                                },
+                                {
+                                  "x": 3.585,
+                                  "y": 3.925
+                                },
+                                {
+                                  "x": 1.073,
+                                  "y": 3.925
+                                }
+                              ],
+                              "confidence": null
+                            },
+                            "pageIndex": 0,
+                            "lineIndex": 11,
+                            "textRange": {
+                              "start": 0,
+                              "end": 13
+                            }
+                          }
+                        ],
+                        "points": [],
+                        "regions": []
+                      }
+                    },
+                    "entities": {
+                      "anchor": {
+                        "line": {
+                          "text": "Claim number: 9876543211",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 3.731
+                            },
+                            {
+                              "x": 3.585,
+                              "y": 3.731
+                            },
+                            {
+                              "x": 3.585,
+                              "y": 3.925
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 3.925
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 11,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      },
+                      "lines": [
+                        {
+                          "line": {
+                            "text": "9876543211",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 3.731
+                              },
+                              {
+                                "x": 3.585,
+                                "y": 3.731
+                              },
+                              {
+                                "x": 3.585,
+                                "y": 3.925
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 3.925
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 11,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        }
+                      ],
+                      "points": [],
+                      "regions": []
+                    }
+                  }
+                ],
+                "definitionIndex": 0
+              },
+              "policy_name_and_number": {
+                "value": {
+                  "value": "National Landscaping Solutions_5501234567",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 2
+              },
+              "redacted_phone_number": {
+                "value": {
+                  "value": "null",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 3
+              }
+            },
+            "metadata": {
+              "firstPage": 0,
+              "firstY": 3.731,
+              "lastPage": 0,
+              "lastY": 4.244,
+              "anchor": {
+                "pageIndex": 0,
+                "lineIndex": 11
+              },
+              "type": "horizontal",
+              "display": true
+            }
+          },
+          {
+            "value": {
+              "claim_number": {
+                "value": {
+                  "source": "6785439210",
+                  "value": 6785439210,
+                  "type": "number",
+                  "entities": {
+                    "anchor": {
+                      "line": {
+                        "text": "Claim number: 6785439210",
+                        "boundingPolygon": [
+                          {
+                            "x": 1.073,
+                            "y": 5.422
+                          },
+                          {
+                            "x": 3.616,
+                            "y": 5.422
+                          },
+                          {
+                            "x": 3.616,
+                            "y": 5.616
+                          },
+                          {
+                            "x": 1.073,
+                            "y": 5.616
+                          }
+                        ],
+                        "confidence": null
+                      },
+                      "pageIndex": 0,
+                      "lineIndex": 19,
+                      "textRange": {
+                        "start": 0,
+                        "end": 13
+                      }
+                    },
+                    "lines": [
+                      {
+                        "line": {
+                          "text": "6785439210",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 5.422
+                            },
+                            {
+                              "x": 3.616,
+                              "y": 5.422
+                            },
+                            {
+                              "x": 3.616,
+                              "y": 5.616
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 5.616
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 19,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      }
+                    ],
+                    "points": [],
+                    "regions": []
+                  }
+                },
+                "metadata": [
+                  {
+                    "value": {
+                      "source": "6785439210",
+                      "value": 6785439210,
+                      "type": "number",
+                      "entities": {
+                        "anchor": {
+                          "line": {
+                            "text": "Claim number: 6785439210",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 5.422
+                              },
+                              {
+                                "x": 3.616,
+                                "y": 5.422
+                              },
+                              {
+                                "x": 3.616,
+                                "y": 5.616
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 5.616
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 19,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        },
+                        "lines": [
+                          {
+                            "line": {
+                              "text": "6785439210",
+                              "boundingPolygon": [
+                                {
+                                  "x": 1.073,
+                                  "y": 5.422
+                                },
+                                {
+                                  "x": 3.616,
+                                  "y": 5.422
+                                },
+                                {
+                                  "x": 3.616,
+                                  "y": 5.616
+                                },
+                                {
+                                  "x": 1.073,
+                                  "y": 5.616
+                                }
+                              ],
+                              "confidence": null
+                            },
+                            "pageIndex": 0,
+                            "lineIndex": 19,
+                            "textRange": {
+                              "start": 0,
+                              "end": 13
+                            }
+                          }
+                        ],
+                        "points": [],
+                        "regions": []
+                      }
+                    },
+                    "entities": {
+                      "anchor": {
+                        "line": {
+                          "text": "Claim number: 6785439210",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 5.422
+                            },
+                            {
+                              "x": 3.616,
+                              "y": 5.422
+                            },
+                            {
+                              "x": 3.616,
+                              "y": 5.616
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 5.616
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 19,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      },
+                      "lines": [
+                        {
+                          "line": {
+                            "text": "6785439210",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 5.422
+                              },
+                              {
+                                "x": 3.616,
+                                "y": 5.422
+                              },
+                              {
+                                "x": 3.616,
+                                "y": 5.616
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 5.616
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 19,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        }
+                      ],
+                      "points": [],
+                      "regions": []
+                    }
+                  }
+                ],
+                "definitionIndex": 0
+              },
+              "policy_name_and_number": {
+                "value": {
+                  "value": "National Landscaping Solutions_5501234567",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 2
+              },
+              "redacted_phone_number": {
+                "value": {
+                  "value": "***8765",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 3
+              }
+            },
+            "metadata": {
+              "firstPage": 0,
+              "firstY": 5.422,
+              "lastPage": 0,
+              "lastY": 5.935,
+              "anchor": {
+                "pageIndex": 0,
+                "lineIndex": 19
+              },
+              "type": "horizontal",
+              "display": true
+            }
+          },
+          {
+            "value": {
+              "claim_number": {
+                "value": {
+                  "source": "7235439210",
+                  "value": 7235439210,
+                  "type": "number",
+                  "entities": {
+                    "anchor": {
+                      "line": {
+                        "text": "Claim number: 7235439210",
+                        "boundingPolygon": [
+                          {
+                            "x": 1.073,
+                            "y": 7.113
+                          },
+                          {
+                            "x": 3.619,
+                            "y": 7.113
+                          },
+                          {
+                            "x": 3.619,
+                            "y": 7.307
+                          },
+                          {
+                            "x": 1.073,
+                            "y": 7.307
+                          }
+                        ],
+                        "confidence": null
+                      },
+                      "pageIndex": 0,
+                      "lineIndex": 28,
+                      "textRange": {
+                        "start": 0,
+                        "end": 13
+                      }
+                    },
+                    "lines": [
+                      {
+                        "line": {
+                          "text": "7235439210",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 7.113
+                            },
+                            {
+                              "x": 3.619,
+                              "y": 7.113
+                            },
+                            {
+                              "x": 3.619,
+                              "y": 7.307
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 7.307
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 28,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      }
+                    ],
+                    "points": [],
+                    "regions": []
+                  }
+                },
+                "metadata": [
+                  {
+                    "value": {
+                      "source": "7235439210",
+                      "value": 7235439210,
+                      "type": "number",
+                      "entities": {
+                        "anchor": {
+                          "line": {
+                            "text": "Claim number: 7235439210",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 7.113
+                              },
+                              {
+                                "x": 3.619,
+                                "y": 7.113
+                              },
+                              {
+                                "x": 3.619,
+                                "y": 7.307
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 7.307
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 28,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        },
+                        "lines": [
+                          {
+                            "line": {
+                              "text": "7235439210",
+                              "boundingPolygon": [
+                                {
+                                  "x": 1.073,
+                                  "y": 7.113
+                                },
+                                {
+                                  "x": 3.619,
+                                  "y": 7.113
+                                },
+                                {
+                                  "x": 3.619,
+                                  "y": 7.307
+                                },
+                                {
+                                  "x": 1.073,
+                                  "y": 7.307
+                                }
+                              ],
+                              "confidence": null
+                            },
+                            "pageIndex": 0,
+                            "lineIndex": 28,
+                            "textRange": {
+                              "start": 0,
+                              "end": 13
+                            }
+                          }
+                        ],
+                        "points": [],
+                        "regions": []
+                      }
+                    },
+                    "entities": {
+                      "anchor": {
+                        "line": {
+                          "text": "Claim number: 7235439210",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 7.113
+                            },
+                            {
+                              "x": 3.619,
+                              "y": 7.113
+                            },
+                            {
+                              "x": 3.619,
+                              "y": 7.307
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 7.307
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 28,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      },
+                      "lines": [
+                        {
+                          "line": {
+                            "text": "7235439210",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 7.113
+                              },
+                              {
+                                "x": 3.619,
+                                "y": 7.113
+                              },
+                              {
+                                "x": 3.619,
+                                "y": 7.307
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 7.307
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 28,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        }
+                      ],
+                      "points": [],
+                      "regions": []
+                    }
+                  }
+                ],
+                "definitionIndex": 0
+              },
+              "policy_name_and_number": {
+                "value": {
+                  "value": "National Landscaping Solutions_5501234567",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 2
+              },
+              "redacted_phone_number": {
+                "value": {
+                  "value": "***8344",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 3
+              }
+            },
+            "metadata": {
+              "firstPage": 0,
+              "firstY": 7.113,
+              "lastPage": 0,
+              "lastY": 7.626,
+              "anchor": {
+                "pageIndex": 0,
+                "lineIndex": 28
+              },
+              "type": "horizontal",
+              "display": true
+            }
+          },
+          {
+            "value": {
+              "claim_number": {
+                "value": {
+                  "source": "8235439211",
+                  "value": 8235439211,
+                  "type": "number",
+                  "entities": {
+                    "anchor": {
+                      "line": {
+                        "text": "Claim number: 8235439211",
+                        "boundingPolygon": [
+                          {
+                            "x": 1.073,
+                            "y": 7.785
+                          },
+                          {
+                            "x": 3.597,
+                            "y": 7.785
+                          },
+                          {
+                            "x": 3.597,
+                            "y": 7.98
+                          },
+                          {
+                            "x": 1.073,
+                            "y": 7.98
+                          }
+                        ],
+                        "confidence": null
+                      },
+                      "pageIndex": 0,
+                      "lineIndex": 34,
+                      "textRange": {
+                        "start": 0,
+                        "end": 13
+                      }
+                    },
+                    "lines": [
+                      {
+                        "line": {
+                          "text": "8235439211",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 7.785
+                            },
+                            {
+                              "x": 3.597,
+                              "y": 7.785
+                            },
+                            {
+                              "x": 3.597,
+                              "y": 7.98
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 7.98
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 34,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      }
+                    ],
+                    "points": [],
+                    "regions": []
+                  }
+                },
+                "metadata": [
+                  {
+                    "value": {
+                      "source": "8235439211",
+                      "value": 8235439211,
+                      "type": "number",
+                      "entities": {
+                        "anchor": {
+                          "line": {
+                            "text": "Claim number: 8235439211",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 7.785
+                              },
+                              {
+                                "x": 3.597,
+                                "y": 7.785
+                              },
+                              {
+                                "x": 3.597,
+                                "y": 7.98
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 7.98
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 34,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        },
+                        "lines": [
+                          {
+                            "line": {
+                              "text": "8235439211",
+                              "boundingPolygon": [
+                                {
+                                  "x": 1.073,
+                                  "y": 7.785
+                                },
+                                {
+                                  "x": 3.597,
+                                  "y": 7.785
+                                },
+                                {
+                                  "x": 3.597,
+                                  "y": 7.98
+                                },
+                                {
+                                  "x": 1.073,
+                                  "y": 7.98
+                                }
+                              ],
+                              "confidence": null
+                            },
+                            "pageIndex": 0,
+                            "lineIndex": 34,
+                            "textRange": {
+                              "start": 0,
+                              "end": 13
+                            }
+                          }
+                        ],
+                        "points": [],
+                        "regions": []
+                      }
+                    },
+                    "entities": {
+                      "anchor": {
+                        "line": {
+                          "text": "Claim number: 8235439211",
+                          "boundingPolygon": [
+                            {
+                              "x": 1.073,
+                              "y": 7.785
+                            },
+                            {
+                              "x": 3.597,
+                              "y": 7.785
+                            },
+                            {
+                              "x": 3.597,
+                              "y": 7.98
+                            },
+                            {
+                              "x": 1.073,
+                              "y": 7.98
+                            }
+                          ],
+                          "confidence": null
+                        },
+                        "pageIndex": 0,
+                        "lineIndex": 34,
+                        "textRange": {
+                          "start": 0,
+                          "end": 13
+                        }
+                      },
+                      "lines": [
+                        {
+                          "line": {
+                            "text": "8235439211",
+                            "boundingPolygon": [
+                              {
+                                "x": 1.073,
+                                "y": 7.785
+                              },
+                              {
+                                "x": 3.597,
+                                "y": 7.785
+                              },
+                              {
+                                "x": 3.597,
+                                "y": 7.98
+                              },
+                              {
+                                "x": 1.073,
+                                "y": 7.98
+                              }
+                            ],
+                            "confidence": null
+                          },
+                          "pageIndex": 0,
+                          "lineIndex": 34,
+                          "textRange": {
+                            "start": 0,
+                            "end": 13
+                          }
+                        }
+                      ],
+                      "points": [],
+                      "regions": []
+                    }
+                  }
+                ],
+                "definitionIndex": 0
+              },
+              "policy_name_and_number": {
+                "value": {
+                  "value": "National Landscaping Solutions_5501234567",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 2
+              },
+              "redacted_phone_number": {
+                "value": {
+                  "value": "***9856",
+                  "type": "string"
+                },
+                "metadata": [],
+                "definitionIndex": 3
+              }
+            },
+            "metadata": {
+              "firstPage": 0,
+              "firstY": 7.785,
+              "lastPage": 0,
+              "lastY": 8.299,
+              "anchor": {
+                "pageIndex": 0,
+                "lineIndex": 34
+              },
+              "type": "horizontal",
+              "display": true
+            }
+          }
+        ],
+        "source": ""
+      },
+      "definitionIndex": 2,
+      "metadata": []
+    }
+  }
+}

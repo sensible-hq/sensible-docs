@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "claim_id": "copy_to_section_log_output",
+  "docs_pr": 860,
+  "page": "docs/Senseml reference/sections/sections-example-copy-to-section.md",
+  "section": "",
+  "claim": "The log operation runs once in each of the 5 claim sections with the same result, so Sensible groups the identical log entries into one entry with a `quantity` of 5. The API extraction response omits log entries.",
+  "claim_kind": "output",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "editor_errors",
+      "role": "test",
+      "purpose": "Golden extraction, the path behind the SenseML editor's Errors tab: the 5 identical log entries come back as one entry with quantity 5, matching the page's errors block exactly. parsed_document also matches the page's Output block.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production included sensible-hq/sensible#3292 (errors grouped with quantity, capped at 20 entries); /extract filters out type log entries, golden extractions keep them"
+      },
+      "doc_type": "evidence_pr860_copy_to_section",
+      "config": {
+        "path": "files/copy_to_section_config.json",
+        "sha256": "e8013df2c81917e1e403d2ebb584366c3e8db0aef2eaae84a29e5f26dae81b58"
+      },
+      "document": {
+        "docs_pdf": "sections.pdf",
+        "sha256": "97e04cd326c9dd4bd18e093f0ec34dbac7739857727f7155ba3c98ca0dc371b6"
+      },
+      "response": {
+        "path": "files/response_editor.json",
+        "sha256": "e8155faedd8d9a495e684ce2066da75ce89fe127def1d170404fb14ec3da9d34"
+      },
+      "fields": [
+        {
+          "field": "errors",
+          "expected": [
+            {
+              "type": "log",
+              "message": "testing traversal for policy name",
+              "result": "National Landscaping Solutions",
+              "field_id": "claims_sections.undefined",
+              "quantity": 5
+            }
+          ],
+          "actual": [
+            {
+              "type": "log",
+              "message": "testing traversal for policy name",
+              "result": "National Landscaping Solutions",
+              "field_id": "claims_sections.undefined",
+              "quantity": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "api_omits_logs",
+      "role": "test",
+      "purpose": "Same config and document through POST /v0/extract: errors is empty because the API omits log entries, and parsed_document matches the page's Output block, so the page's output is current.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production included sensible-hq/sensible#3292 (errors grouped with quantity, capped at 20 entries); /extract filters out type log entries, golden extractions keep them"
+      },
+      "doc_type": "evidence_pr860_copy_to_section",
+      "extraction_id": "9ca3e670-ab42-4164-a6be-723ef649eed9",
+      "config": {
+        "path": "files/copy_to_section_config.json",
+        "sha256": "e8013df2c81917e1e403d2ebb584366c3e8db0aef2eaae84a29e5f26dae81b58"
+      },
+      "document": {
+        "docs_pdf": "sections.pdf",
+        "sha256": "97e04cd326c9dd4bd18e093f0ec34dbac7739857727f7155ba3c98ca0dc371b6"
+      },
+      "response": {
+        "path": "files/response_api.json",
+        "sha256": "8b6f952530b1ec33de5fb1e88f2c6a819dfec142f15728de29c3b3d003296e55"
+      },
+      "fields": [
+        {
+          "field": "errors",
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "claims_sections count",
+          "expected": 5,
+          "actual": 5
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  },
+  "notes": "Frances asked for the copy-to-section output to be rerun and the evidence linked from the page. Both runs' parsed_document matched the page's Output block exactly (jq -S diff)."
+}
