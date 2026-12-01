@@ -2496,31 +2496,45 @@
       },
       "Errors": {
         "type": "array",
-        "description": "Extraction error messages.",
+        "description": "Extraction errors. Sensible groups identical errors into one entry and returns up to 20 entries. If there are more entries, Sensible omits the rest and adds a last entry with the message `Truncated error list`.",
         "items": {
           "$ref": "#/components/schemas/ExtractionError"
-        }
+        },
+        "example": [
+          {
+            "field_id": "claims_sections.claim_number",
+            "message": "ConfigurationError: Invalid regular expression: /^Claim number[:/: Unterminated character class",
+            "type": "configuration",
+            "quantity": 5
+          }
+        ]
       },
       "ExtractionError": {
         "type": "object",
-        "description": "Extraction error message",
+        "description": "Error that occurred while extracting a field or the document. If identical errors occur more than once, for example, in each section of a section group, Sensible returns them as one entry with a `quantity`.",
         "properties": {
           "field_id": {
             "type": "string",
-            "description": "ID of the extracted field.",
-            "example": "phone_number"
+            "description": "ID of the field that failed. For a field in a section group, the ID has the form `<section_group_id>.<field_id>`. Absent for errors that don't belong to a field.",
+            "example": "claims_sections.claim_number"
           },
           "message": {
             "type": "string",
-            "description": "Description of the error",
-            "example": "ConfigurationError: width <=0"
+            "description": "Description of the error. If there are more than 20 entries, Sensible omits the rest, and the last entry's message is `Truncated error list`.",
+            "example": "ConfigurationError: Invalid regular expression: /^Claim number[:/: Unterminated character class"
           },
           "type": {
             "type": "string",
-            "description": "Error type",
+            "description": "Error type:\n- `configuration`: The config is invalid, for example, a regular expression has a syntax error.\n- `invalid`: Sensible can't read the document, for example, a corrupt PDF. The extraction returns no data.\n- `unexpected`: An internal problem occurred, for example, the extraction output exceeded the size limit.\n\nAbsent for the `Truncated error list` entry and for unclassified errors.",
             "example": "configuration"
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Number of identical errors that this entry represents. Absent if the error occurred once.\n\nIn the `Truncated error list` entry, the number of entries that Sensible omitted. Each omitted entry can represent more than one error.",
+            "example": 5
           }
-        }
+        },
+        "x-internal-note": "Engine type ExtractionError (src/engine/types.ts) also has `result` and the type `log`. Log entries come from the JsonLogic log operation, query group reasoning, and other diagnostics; `/extract` filters them out (src/engine/extract.ts, enableLogs) and only golden extractions in the editor return them, so they're omitted here. Grouping and the 20-entry cap come from limitErrors in sensible-hq/sensible#3292. The cap counts log entries before the API filters them out, so an API response can contain only a Truncated error list entry; reported to engineering as a corner case."
       },
       "DownloadUrlDocument": {
         "type": "string",
