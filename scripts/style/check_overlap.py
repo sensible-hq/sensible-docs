@@ -53,7 +53,7 @@ SETTLED = ROOT / "style-rules/overlaps.yaml"
 TESTS = ROOT / "style-rules/tests"
 
 WORDING_MIN = 0.3  # Jaccard similarity of content words
-NOUL_YES = 0.7
+NOUL_YES = 0.8  # Jev moves up to 0.1 between runs; at 0.7 borderline pairs failed the weekly run at random
 UNSTABLE = 0.35  # gap between the two orders' answers
 
 STOP = set("""a an the and or but not no nor of to in on for with as at by from into than then that this
