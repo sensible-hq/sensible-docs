@@ -1,11 +1,11 @@
 ---
-title: Summarizer
+title: (Deprecated) Summarizer
 excerpt: Deprecated summarizer method
 deprecated: true
 hidden: true
 metadata:
   title: ''
-  description: 'Deprecated summarizer method'
+  description: Deprecated summarizer method
   robots: index
 next:
   description: ''

@@ -6,13 +6,17 @@ receives; scripts/style/judge.py decides what to ask.
 Environment:
   TYPESAFE_API_KEY  required for live calls
   JEV_REPLAY=<dir>  answer from recorded responses keyed by a hash of the request; never touches the
-                    network, and a missing recording raises JevUnavailable
+                    network, and a missing recording raises JevUnavailable. Several directories,
+                    separated by the path separator (":"), are searched in order. With JEV_RECORD
+                    also set, a missing recording is fetched live and recorded (refresh only what
+                    changed).
   JEV_RECORD=<dir>  save each live response there for later replay
 
 Price: $0.042 per million input tokens; output tokens aren't priced (sensible-docs-gen config/prices.json,
 from Frances, 2026-11-02).
 """
 import hashlib
+import http.client
 import json
 import os
 import urllib.error
@@ -41,22 +45,27 @@ def call(state: str, questions: dict, model: str = MODEL, timeout: int = 90) -> 
     body = {"state": state, "model": model, "questions": questions}
     replay = os.environ.get("JEV_REPLAY")
     if replay:
-        f = Path(replay) / f"{digest(body)}.json"
-        if not f.exists():
-            raise JevUnavailable(f"no recorded response {f.name} in {replay}")
-        return json.loads(f.read_text())
+        name = f"{digest(body)}.json"
+        for d in replay.split(os.pathsep):
+            if (Path(d) / name).exists():
+                return json.loads((Path(d) / name).read_text())
+        if not os.environ.get("JEV_RECORD"):
+            raise JevUnavailable(f"no recorded response {name} in {replay}")
     key = os.environ.get("TYPESAFE_API_KEY")
     if not key:
         raise JevUnavailable("TYPESAFE_API_KEY isn't set")
     req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST", headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "sensible-docs-style"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            resp = json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        raise JevUnavailable(f"HTTP {e.code}: {e.read()[:300].decode(errors='replace')}") from None
-    except (urllib.error.URLError, TimeoutError) as e:
-        raise JevUnavailable(f"network: {e}") from None
+    for attempt in (1, 2):  # one retry: on long runs the server sometimes drops a connection
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                resp = json.loads(r.read())
+            break
+        except urllib.error.HTTPError as e:
+            raise JevUnavailable(f"HTTP {e.code}: {e.read()[:300].decode(errors='replace')}") from None
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, ConnectionError) as e:
+            if attempt == 2:
+                raise JevUnavailable(f"network: {e!r}") from None
     record = os.environ.get("JEV_RECORD")
     if record:
         Path(record).mkdir(parents=True, exist_ok=True)

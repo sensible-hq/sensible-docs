@@ -37,7 +37,10 @@ Many rules are carried both ways. [`registry.yaml`](registry.yaml) records, for 
 
 | path | what it is |
 | ---- | ---------- |
-| `registry.yaml` | One entry per rule: `stated_in` (prose carriers), `enforced_by` (Vale, script, judgment), `kind`, `gate`, `fixture` |
+| `registry.yaml` | One entry per rule: `stated_in` (prose carriers), `enforced_by` (Vale, script, judgment), `kind`, `scope`, `applies_to`, `applies`, `gate`, `fixture` |
+| `HIERARCHY.md` | Generated: every rule grouped by scope (general, page type, construct), with how it's enforced and where it's stated |
+| `skill-exceptions.yaml` | Skill, template, or preference sections Jev tied to a rule, reviewed and cleared with a reason |
+| `skill-requests.yaml` | Realistic requests and the skill that should handle each, for the routing check |
 | `judgment/<id>.yaml` | What Jev needs to judge a rule: source, scope, detector, precheck, question with criteria, examples |
 | `tests/<id>.md` | A small test file of sample sentences for one Vale rule: sentences that break the rule, marked `<!-- fail -->`, which the rule must flag, and correct sentences, marked `<!-- pass -->`, which it must leave alone. `test_rules.py` runs them. |
 | `corpus-before.tsv`, `corpus-after.tsv` | Vale alert counts per rule on `docs/` and `reference/`, before and after the 2026-11 cleanup |
@@ -45,7 +48,13 @@ Many rules are carried both ways. [`registry.yaml`](registry.yaml) records, for 
 ## Checks
 
 ```bash
-python3 scripts/style/check_registry.py          # registry agrees with guides, Vale rules, scripts, specs
+python3 scripts/style/check_registry.py          # registry agrees with guides, Vale rules, scripts, specs; HIERARCHY.md is current
+python3 scripts/style/rule_map.py hierarchy      # regenerate HIERARCHY.md (--html for the report)
+python3 scripts/style/rule_map.py coverage       # rule-like sentences in the guides with no registry entry
+python3 scripts/style/skill_rules.py             # skills, templates, and preferences that restate a rule without its marker, or contradict one
+python3 scripts/style/skill_overlap.py           # skill descriptions route each request in skill-requests.yaml to one skill
+python3 scripts/style/skill_checks.py --base origin/v0   # both, on what changed (the CI job)
+python3 scripts/style/new_rule_gate.py           # rules added since origin/v0: registered, tested, settled against every rule and skill
 python3 scripts/style/test_rules.py              # every Vale rule passes its fixture
 python3 -m pytest -q scripts/style/test          # script and hook tests, including the registry check
 python3 scripts/style/check_code_blocks.py       # json fences and /* */ comments in docs/
@@ -94,6 +103,8 @@ So changing a rule means changing the guide, the check, and the registry in the 
 5. Add the registry entry, with `stated_in` for every guide, template, or skill that states the rule, and add the markers.
 6. Run `check_registry.py`.
 
+Before you push, run `new_rule_gate.py`. The `new-rule-gate` CI job runs it on every PR that touches a rule carrier, and blocks a new rule with an unsettled pair, a missing fixture or label file, or a skill that restates or contradicts it.
+
 ## Vale behaviors that catch rule authors
 
 - An `existence` rule wraps each token in word boundaries. A token that starts or ends with a symbol (`![`, `<Image`, `^## `, a trailing `/`) never matches unless the rule sets `nonword: true`.
@@ -121,6 +132,10 @@ Jev isn't deterministic: the same request can come back with a different confide
 
 The judge doesn't run in the write-time hook: a network call per edit is too slow, and judgment needs the whole change. The doc skills run it before committing.
 
+## Skills
+
+A skill that restates a rule in its own wording is another carrier of the rule. Point to the guide instead when the skill doesn't need the wording; otherwise put the rule's marker in the section and add a `stated_in` entry (the section's heading as the quote). The `skill-checks` CI job judges every changed section of a skill, template, or preference against every registered rule, and checks that the skill descriptions still route `skill-requests.yaml` to one skill each. When you add a skill or change a description, add two or three requests it should win.
+
 ## Duplicate and conflicting rules
 
 `scripts/style/check_overlap.py` compares rules in pairs, in three layers:
@@ -129,7 +144,7 @@ The judge doesn't run in the write-time hook: a network call per edit is too slo
 Only rules that share a kind of text in their `applies` lists are paired for the next two layers.
 
 - **Wording:** pairs whose statements and quotes share most of their content words, which catches a rule restated in a second file.
-- **Jev** (`--jev`): two yes-or-no questions per pair (same requirement, can conflict), asked in both orders. Jev leans toward whichever rule comes first, so the two answers are averaged, and a pair whose orders disagree is reported as unstable. Answers are cached in `.cache/rule-overlap.json` by the exact request, so a pair is asked again only when a rule's wording changes.
+- **Jev** (`--jev`): two yes-or-no questions per pair (same requirement, can conflict), asked in both orders. Jev leans toward whichever rule comes first, so the two answers are averaged, and a pair whose orders disagree is reported as unstable. A pair is reported at 0.80 or higher, because Jev's answers move by up to 0.1 between runs. Answers are cached in `.cache/rule-overlap.json` by the exact request, so a pair is asked again only when a rule's wording changes.
 
 A pair you've ruled on goes in [`overlaps.yaml`](overlaps.yaml) with the hash the script prints; rewording either rule reopens it. A deliberate conflict goes in the registry as `overrides: [loser]` on the winning rule.
 
