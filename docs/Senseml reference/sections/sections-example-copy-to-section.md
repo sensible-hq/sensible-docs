@@ -271,3 +271,5 @@ The log operation runs once in each of the 5 claim sections with the same result
   }
 ]
 ```
+
+{/* tested claims {"ids": ["copy_to_section_log_output"]} */}
