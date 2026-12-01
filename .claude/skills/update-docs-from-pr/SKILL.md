@@ -3,7 +3,7 @@ name: update-docs-from-pr
 description: Given a sensible-hq/sensible PR number, analyze the engine/API changes and update the sensible-docs repo accordingly, then open a PR. Handles both updating existing pages and creating new pages. If you already know which type of change is needed, use update-existing-doc or create-new-doc directly for a more focused workflow.
 argument-hint: <pr-number> [hints about affected doc areas or related PRs]
 disable-model-invocation: true
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Read, Glob, Grep, Edit, Write, Bash(vale:*), Bash(python3 scripts/style/judge.py:*)
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(curl -s https://docs.sensible.so/llms.txt), Bash(scripts/doc_search/search.sh:*), Read, Glob, Grep, Edit, Write, Bash(vale:*), Bash(python3 scripts/style/judge.py:*)
 ---
 
 Repos and paths come from environment variables in `.claude/settings.json`: `$DOCS_REPO`, `$DOCS_DIR`, `$ENGINE_REPO`, `$APP_REPO`, `$SOURCE_LABELS`. See `.claude/repos.md`.
@@ -61,9 +61,20 @@ The full `docs/` directory structure is:
 
 If the PR touches API request/response shapes (new parameters, new fields, changed types, new endpoints), glob `reference/*.json` to find all spec files, then grep them for affected parameter or field names to determine which need updating.
 
-Use the hints from `$ARGUMENTS` and the PR content to determine which areas are relevant. Use Grep to search for existing mentions of changed features/parameters across both `docs/` and `reference/` before deciding what to update.
+Use the hints from `$ARGUMENTS` and the PR content to determine which areas are relevant. Then find the affected pages with these three tools, in order:
 
-Read the existing files that are relevant to the PR's changes.
+1. **The page index.** Run `curl -s https://docs.sensible.so/llms.txt` and read all of it. It lists every published page with a one-line description, so it shows which pages exist before you search for words. It reflects the published docs, so a page that's new on a branch isn't in it. To find a page's file, take the last part of its URL: `https://docs.sensible.so/docs/<slug>.md` is `docs/**/<slug>.md`, and `https://docs.sensible.so/reference/<slug>.md` is `reference/**/<slug>.md`.
+2. **Grep** for exact names from the PR: parameters, methods, field types, and error messages, across both `docs/` and `reference/`.
+3. **Semantic search** for what the change does. It ranks sections by meaning and by keywords together, so it finds sections that use different words than the PR, which grep misses. Run it at least twice: once with the PR's title and summary, and once with `--mode semantic`, phrased the way a user would ask.
+
+   ```
+   scripts/doc_search/search.sh "<the PR title and summary>"
+   scripts/doc_search/search.sh --mode semantic --pages "<the question a user would ask>"
+   ```
+
+   It returns sections as `path#anchor` and covers `docs/`, `reference/`, and the OpenAPI specs. Look past the top 5: in 19 past docs PRs, the top 5 held about 7 in 10 of the pages each PR edited, and the top 10 about 8 in 10. Add `--hidden` to include draft pages. The index refreshes itself on every run. The first run on a machine builds it in about 5 minutes; later runs take about 2 seconds.
+
+Read the existing files that are relevant to the PR's changes, including any section semantic search ranked in its top 10, before deciding a page isn't affected.
 
 ## Step 3 — Plan the changes
 

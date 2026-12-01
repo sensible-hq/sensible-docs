@@ -3,7 +3,7 @@ name: update-existing-doc
 description: Given a sensible-hq/sensible PR number, update existing sensible-docs pages to reflect changes to existing features, parameters, or behaviors — then open a PR. Use this skill when you already know the PR only affects existing docs (no new pages needed). If you're not sure whether to create or update, use update-docs-from-pr instead.
 argument-hint: <pr-number> [hints about affected doc areas or related PRs]
 disable-model-invocation: true
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git -C:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(vale:*), Bash(python3 scripts/style/judge.py:*), Read, Glob, Grep, Edit, Write
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git -C:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(vale:*), Bash(python3 scripts/style/judge.py:*), Bash(curl -s https://docs.sensible.so/llms.txt), Bash(scripts/doc_search/search.sh:*), Read, Glob, Grep, Edit, Write
 ---
 
 Repos and paths come from environment variables in `.claude/settings.json`: `$DOCS_REPO`, `$DOCS_DIR`, `$ENGINE_REPO`, `$APP_REPO`, `$SOURCE_LABELS`. See `.claude/repos.md`.
@@ -38,7 +38,7 @@ The full `docs/` directory structure:
 **Other doc areas**:
 - `docs/Email extraction/`, `docs/document extraction/`, `docs/document type classification/`, `docs/api/`, `docs/integrations/`, `docs/monitor and qa/`, `docs/welcome/`
 
-Use Grep to search for existing mentions of the changed features/parameters across the docs tree. Read every file you'll edit before touching it.
+Find the affected pages with the page index, Grep, and semantic search, as step 2 of `.claude/skills/update-docs-from-pr/SKILL.md` describes. Read every file you'll edit before touching it.
 
 ## Step 3 — Load your guidance
 

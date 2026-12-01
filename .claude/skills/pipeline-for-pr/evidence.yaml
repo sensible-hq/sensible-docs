@@ -11,6 +11,12 @@
   - kind: bash
     label: Searched for an existing docs PR
     pattern: 'gh pr list.*sensible#{engine_pr}\b'
+  - kind: bash
+    label: Read the published page index
+    pattern: 'curl -s https://docs\.sensible\.so/llms\.txt'
+  - kind: bash
+    label: Ran semantic search over the docs
+    pattern: 'scripts/doc_search/search\.sh'
   - kind: checklist
 
 2:

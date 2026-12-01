@@ -31,7 +31,7 @@ Before step 1, copy `checklist-template.md` from this skill's folder to `.claude
 
 ## Step 1 — Research the PR
 
-Follow steps 1 and 2 of `.claude/skills/update-docs-from-pr/SKILL.md` to read the PR, its related PRs, and the docs it affects. Then find out where the change stands:
+Follow steps 1 and 2 of `.claude/skills/update-docs-from-pr/SKILL.md` to read the PR, its related PRs, and the docs it affects. Its step 2 finds the affected pages with the published page index, grep, and semantic search, and the evidence check requires the index read and at least one semantic search. Then find out where the change stands:
 
 ```
 gh pr view <pr-number> --repo "$ENGINE_REPO" --json state,mergedAt,baseRefName,labels,files
@@ -41,7 +41,7 @@ gh pr list --repo "$DOCS_REPO" --state all --search "sensible#<pr-number>" --jso
 Report:
 - Whether the change is merged into the engine's default branch, or is still in an open PR.
 - What changed for users: new or changed parameters, behaviors, and defaults.
-- The doc pages it affects, and whether a docs PR already covers it.
+- The doc pages it affects, and whether a docs PR already covers it. Name any page that only semantic search found, so Frances can judge whether it belongs.
 - Any extractor directories under `extractors/` in the PR. Step 2 uploads these.
 
 ## Step 2 — Upload the extractor

@@ -104,12 +104,14 @@ def test_step1_passes_with_links_to_the_transcript(world):
     world.say("2026-11-24T10:00:00Z", ("Read", "/x/repo/.claude/skills/update-docs-from-pr/SKILL.md"))
     world.say("2026-11-24T10:01:00Z", ("Bash", "gh pr view 4321 --repo sensible-hq/sensible --json state"))
     world.say("2026-11-24T10:02:00Z", ("Bash", 'gh pr list --repo x --state all --search "sensible#4321"'))
+    world.say("2026-11-24T10:03:00Z", ("Bash", "curl -s https://docs.sensible.so/llms.txt"))
+    world.say("2026-11-24T10:04:00Z", ("Bash", 'scripts/doc_search/search.sh --pages "split one PDF into documents"'))
     world.write_checklist(fields=STEP1_FIELDS)
     code, out = world.script()
     assert code == 0, out
     assert out["step"] == 1
     links = [r["link"] for r in out["results"]]
-    assert links[:3] == [f"{world.transcript}:1", f"{world.transcript}:2", f"{world.transcript}:3"]
+    assert links[:5] == [f"{world.transcript}:{n}" for n in range(1, 6)]
 
 
 def test_missing_evidence_is_reported_with_the_empty_checklist_field(world):
@@ -119,6 +121,7 @@ def test_missing_evidence_is_reported_with_the_empty_checklist_field(world):
     result = dict(statuses(out))
     assert result["Read `.claude/skills/update-docs-from-pr/SKILL.md`"] == "missing"
     assert result["Fetched the engine PR's state"] == "missing"  # a different PR number doesn't count
+    assert result["Ran semantic search over the docs"] == "missing"
     checklist = out["results"][-1]
     assert "Affected pages" in checklist["detail"]
     assert checklist["link"].startswith(f"{world.checklist}:")
