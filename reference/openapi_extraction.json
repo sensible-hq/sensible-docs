@@ -2530,7 +2530,7 @@
           },
           "quantity": {
             "type": "integer",
-            "description": "Number of identical errors that this entry represents. Absent if the error occurred once.\n\nIn the `Truncated error list` entry, the number of deduplicated errors that Sensible truncated from the list. Each deduplicated error can represent more than one identical error.",
+            "description": "Number of identical errors that this entry represents. Absent if the error occurred once.\n\nIn the `Truncated error list` entry, the number of deduplicated error entries that Sensible truncated from the list. Each entry can represent more than one identical error.",
             "example": 5
           }
         },
