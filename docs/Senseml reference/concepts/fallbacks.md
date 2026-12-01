@@ -152,4 +152,4 @@ For an example implementation, see [How to capture the long tail when extracting
 
 ## Extract unknown documents in portfolios with fallback document types
 
-If your [portfolios](doc:portfolio) contain unknown document types mixed with known document types, you can use the Fallback Type parameter to define a catch-all fallback document type that extracts from the unknown types using an [LLM-based](doc:llm-based-methods) config. The fallback runs on pages that your other configs' fingerprints don't match. For an example, see [Fallback example](doc:portfolio#fallback-example).
+If your [portfolios](doc:portfolio) contain unknown document types mixed with known document types, you can use the Fallback Type parameter to define a catch-all fallback document type that extracts from the unknown types using an [LLM-based](doc:llm-based-methods) config. For more information, see [Fallback document type for unidentified document segments in a portfolio](doc:portfolio#fallback-document-type-for-unidentified-document-segments-in-a-portfolio).
