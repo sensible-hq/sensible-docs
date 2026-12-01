@@ -4,10 +4,10 @@
     "sensible_terminology": {
       "type": "choice",
       "choice": "avoided-term",
-      "confidence": 1.0,
+      "confidence": 0.99,
       "probabilities": {
-        "avoided-term": 1.0,
-        "defined-alias": 0.0,
+        "avoided-term": 0.99,
+        "defined-alias": 0.01,
         "proper-name": 0.0,
         "other": 0.0
       }

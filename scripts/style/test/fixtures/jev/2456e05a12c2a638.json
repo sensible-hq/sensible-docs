@@ -4,11 +4,11 @@
     "sensible_context_terms": {
       "type": "choice",
       "choice": "legitimate",
-      "confidence": 0.92,
+      "confidence": 0.94,
       "probabilities": {
-        "legitimate": 0.95,
+        "legitimate": 0.96,
         "synonym": 0.02,
-        "other": 0.03
+        "other": 0.02
       }
     }
   },

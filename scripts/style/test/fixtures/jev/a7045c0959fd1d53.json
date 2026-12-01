@@ -4,10 +4,10 @@
     "sensible_filler": {
       "type": "choice",
       "choice": "filler",
-      "confidence": 0.92,
+      "confidence": 0.91,
       "probabilities": {
-        "filler": 0.95,
-        "meaningful": 0.05,
+        "filler": 0.94,
+        "meaningful": 0.06,
         "other": 0.0
       }
     }

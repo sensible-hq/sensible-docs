@@ -152,5 +152,8 @@ The checks run in three places:
 
 - After every edit to a rule carrier (`CLAUDE.md`, `AGENTS.md`, `.claude/style-guide/`, `.claude/preferences/`, `.claude/skills/`, `style-rules/`, `.github/styles/`), the `.claude/hooks/rule_gate.py` hook runs the registry check and the deterministic layers for the rules the edit touched. It reports and never blocks, because changing a rule takes edits to several files.
 - On every PR that touches a carrier, CI runs the registry check.
-- Every Monday, `rule_overlap.yml` runs all three layers and posts the report as the job summary.
+- Every Monday, the weekly cleanup (`style-weekly.yml`) runs all three layers, and fails the run on an unsettled pair.
 
+## Weekly cleanup
+
+`style-weekly.yml` runs `scripts/style/weekly_cleanup.py` on Mondays at 14:00 UTC, and on demand from Actions. It reruns each judgment rule live on its labels and flags calibration drift. It also runs the judge on every docs page, which shows how often Jev clears each Vale-backed rule's hits. It checks every pair of rules, the choice catalog and choice overlap (`rule_hygiene.py`), every skill section, and skill routing. Unreviewed labels and rule-like sentences with no registry entry are listed too. The run uploads an HTML report and comments on the standing issue labeled `style-weekly`. It costs about $0.30 of Jev a week.

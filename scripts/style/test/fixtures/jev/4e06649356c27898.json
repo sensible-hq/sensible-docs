@@ -7,8 +7,8 @@
       "confidence": 0.88,
       "probabilities": {
         "legitimate": 0.92,
-        "synonym": 0.03,
-        "other": 0.05
+        "synonym": 0.04,
+        "other": 0.04
       }
     }
   },
