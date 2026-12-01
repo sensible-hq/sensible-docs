@@ -1,11 +1,11 @@
 ---
-title: Fallback LLM configs
-excerpt: Use fallback LLM configs to handle long-tail document variations and capture data from smaller, less common document providers within a document type.
+title: Fallbacks
+excerpt: Extract data that your main fields, configs, or document types miss, using a backup at the field, config, or portfolio level.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Use fallback LLM configs to handle long-tail document variations and capture data from smaller, less common document providers within a document type.
+  description: Extract data that your main fields, configs, or document types miss, using a backup at the field, config, or portfolio level.
   robots: index
 next:
   description: ''

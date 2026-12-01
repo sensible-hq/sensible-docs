@@ -14,7 +14,7 @@ next:
 ---
 Use fallback fields to handle [document variations](doc:document-variations) in a document type. If a field fails to extract data, you can specify a backup, or fallback field to extract the same data using a different method. To specify fallbacks between fields, specify consecutive fields that use the same ID. 
 
-**Note:** Fallback fields work inside one config. To fall back between configs in a document type, or to a fallback document type in a portfolio, see [Fallback LLM configs](doc:fallback-configs).
+**Note:** Fallback fields work inside one config. To fall back between configs in a document type, or to a fallback document type in a portfolio, see [Fallbacks](doc:fallback-configs).
 
 Fallbacks enable you to use a single config to extract data from similar documents whose formatting can vary. For example, say you want to extract a "total amount" field that appears in a table in document revision A and in a free-text paragraph in document revision B. You can define two fields in one configuration with the same ID (`total_amount`), which use the Row method and the Query Group method, respectively. 
 
