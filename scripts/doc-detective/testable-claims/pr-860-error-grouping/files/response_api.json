@@ -1,0 +1,131 @@
+{
+  "id": "9ca3e670-ab42-4164-a6be-723ef649eed9",
+  "created": "2026-12-01T00:09:35.632Z",
+  "completed": "2026-12-01T00:09:35.889Z",
+  "status": "COMPLETE",
+  "type": "evidence_pr860_copy_to_section",
+  "configuration": "copy_to_section",
+  "configuration_version": "86ILVnNfg3GfJ_OaSf7mCyooFzBqIxJu",
+  "environment": "production",
+  "page_count": 1,
+  "parsed_document": {
+    "_raw_policy_number": {
+      "source": "5501234567",
+      "value": 5501234567,
+      "type": "number"
+    },
+    "_raw_policy_name": {
+      "type": "string",
+      "value": "National Landscaping Solutions"
+    },
+    "claims_sections": [
+      {
+        "claim_number": {
+          "source": "1223456789",
+          "value": 1223456789,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "***8765",
+          "type": "string"
+        }
+      },
+      {
+        "claim_number": {
+          "source": "9876543211",
+          "value": 9876543211,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "null",
+          "type": "string"
+        }
+      },
+      {
+        "claim_number": {
+          "source": "6785439210",
+          "value": 6785439210,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "***8765",
+          "type": "string"
+        }
+      },
+      {
+        "claim_number": {
+          "source": "7235439210",
+          "value": 7235439210,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "***8344",
+          "type": "string"
+        }
+      },
+      {
+        "claim_number": {
+          "source": "8235439211",
+          "value": 8235439211,
+          "type": "number"
+        },
+        "policy_name_and_number": {
+          "value": "National Landscaping Solutions_5501234567",
+          "type": "string"
+        },
+        "redacted_phone_number": {
+          "value": "***9856",
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "validations": [],
+  "validation_summary": {
+    "fields": 7,
+    "fields_present": 7,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "classification_summary": [
+    {
+      "configuration": "copy_to_section",
+      "score": {
+        "value": 17,
+        "fields_present": 17,
+        "penalties": 0
+      }
+    }
+  ],
+  "errors": [],
+  "content_type": "application/pdf",
+  "file_metadata": {
+    "info": {
+      "creator": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36",
+      "producer": "Skia/PDF m103",
+      "creation_date": "2022-08-11T17:01:19.000+00:00",
+      "modification_date": "2022-08-11T17:01:19.000+00:00"
+    }
+  },
+  "coverage": 1,
+  "charged": 1,
+  "actor": "api_key: docs detective",
+  "version_id": "WPeFS7WGP148Oj0BTGZU6zvG73wFbl3z"
+}

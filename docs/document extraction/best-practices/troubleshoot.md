@@ -63,6 +63,10 @@ The SenseML pane has a built-in linter for both JSON and the SenseML model. If y
 
 You can also use the linter to autocomplete parameters.
 
+## Troubleshoot extraction errors
+
+When a field fails, Sensible returns a message in the `errors` array of the extraction response and in the **Errors** tab of the SenseML editor. For more information about the fields in each error, see the `errors` schema in the [extraction API reference](ref:extract-data-from-a-document).
+
 ## Notes
 
 For more troubleshooting tips, see [Advanced LLM prompt configuration](doc:prompt).
