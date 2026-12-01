@@ -258,7 +258,7 @@ The following image shows the example document used with this example config:
 }
 ```
 
-And the `errors` output for the log operations is as follows:
+The log operation runs once in each of the 5 claim sections with the same result, so Sensible groups the identical log entries into one entry with a `quantity` of 5. The API extraction response omits log entries. The **Errors** tab of the SenseML editor shows the log operation's output as follows:
 
 ```json
 [
@@ -266,31 +266,10 @@ And the `errors` output for the log operations is as follows:
     "type": "log",
     "message": "testing traversal for policy name",
     "result": "National Landscaping Solutions",
-    "field_id": "claims_sections.undefined"
-  },
-  {
-    "type": "log",
-    "message": "testing traversal for policy name",
-    "result": "National Landscaping Solutions",
-    "field_id": "claims_sections.undefined"
-  },
-  {
-    "type": "log",
-    "message": "testing traversal for policy name",
-    "result": "National Landscaping Solutions",
-    "field_id": "claims_sections.undefined"
-  },
-  {
-    "type": "log",
-    "message": "testing traversal for policy name",
-    "result": "National Landscaping Solutions",
-    "field_id": "claims_sections.undefined"
-  },
-  {
-    "type": "log",
-    "message": "testing traversal for policy name",
-    "result": "National Landscaping Solutions",
-    "field_id": "claims_sections.undefined"
+    "field_id": "claims_sections.undefined",
+    "quantity": 5
   }
 ]
 ```
+
+{/* tested claims {"ids": ["copy_to_section_log_output"]} */}
