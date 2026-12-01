@@ -2534,7 +2534,7 @@
             "example": 5
           }
         },
-        "x-internal-note": "Engine type ExtractionError (src/engine/types.ts) also has `result` and the type `log`. Log entries come from the JsonLogic log operation, query group reasoning, and other diagnostics; `/extract` filters them out (src/engine/extract.ts, enableLogs) and only golden extractions in the editor return them, so they're omitted here. Grouping and the 20-entry cap come from limitErrors in sensible-hq/sensible#3292. The cap counts log entries before the API filters them out, so an API response can contain only a Truncated error list entry; reported to engineering as a corner case."
+        "x-internal-note": "Don't document log entries (type `log`, field `result`) here: the extraction API removes them, and only the SenseML editor's Errors tab shows them (src/engine/extract.ts, enableLogs)."
       },
       "DownloadUrlDocument": {
         "type": "string",
