@@ -37,3 +37,5 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [ ] **8. Hand off for merge**
   - Frances merged the docs PR:
   - `close-docs-pr` ran:
+  - After merge, before `close-docs-pr`: rerun the Fallback example test on the real page, once `portfolio_fallback.pdf` is on v0: `bash -ic 'DOC_TESTS_SAVE_REPORT=1 scripts/doc-detective/run.sh "docs/document extraction/portfolio.md"'`. Commit the saved report and `TEST-MATRIX.md` to v0, and attach the report to the PR. Before merge it can only run against the branch PDF (passed on a scratch copy, 2026-12-01).
+  - After merge: add a ReadMe redirect from `/docs/fallback-configs` to `/docs/fallbacks`.
