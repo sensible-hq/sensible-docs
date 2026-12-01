@@ -1,0 +1,15 @@
+{
+  "documentNames": [
+    "portfolio_bank_paystub_tax.pdf"
+  ],
+  "contentTypes": [
+    "application/pdf"
+  ],
+  "description": "loan application portfolios",
+  "portfolioDocTypes": [
+    "bank_statements",
+    "pay_stubs",
+    "1040s"
+  ],
+  "segmentDocumentsWith": "llm"
+}

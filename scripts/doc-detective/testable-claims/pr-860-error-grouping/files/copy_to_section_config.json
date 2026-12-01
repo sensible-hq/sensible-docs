@@ -1,0 +1,133 @@
+{
+  "fields": [
+    {
+      /* capture raw policy # to copy into 
+      each claim  */
+      "id": "_raw_policy_number",
+      "type": "number",
+      "anchor": "policy number",
+      "method": {
+        "id": "label",
+        "position": "right"
+      }
+    },
+    {
+      /* capture raw policy name to copy into 
+      each claim  */
+      "id": "_raw_policy_name",
+      "anchor": "policy name",
+      "method": {
+        "id": "row"
+      }
+    },
+    /*    each claim starts with "claim number" and ends with 
+     "Date of claim" */
+    {
+      "id": "claims_sections",
+      "type": "sections",
+      "range": {
+        "anchor": {
+          "match": {
+            "type": "includes",
+            "text": "claim number"
+          }
+        },
+        "stop": {
+          "type": "includes",
+          "text": "Date of claim",
+          "isCaseSensitive": true
+        }
+      },
+      /* return each claim as object containing claim # 
+      and phone # fields */
+      "fields": [
+        {
+          "id": "claim_number",
+          "type": "number",
+          "anchor": {
+            "match": {
+              "type": "startsWith",
+              "text": "Claim number:",
+              "isCaseSensitive": true
+            }
+          },
+          "method": {
+            "id": "label",
+            "position": "right"
+          }
+        },
+        {
+          "id": "_raw_phone_number",
+          "type": "phoneNumber",
+          "anchor": {
+            "match": {
+              "type": "includes",
+              "text": "Phone number",
+              "isCaseSensitive": true
+            }
+          },
+          "method": {
+            "id": "row",
+            "position": "right"
+          }
+        },
+        {
+          /* to access the `_raw_policy_number` and `_raw_policy_name`
+          fields from inside the `claims_sections field`, use ../ syntax
+          to traverse levels of scope in the JSON output.
+          e.g., use ../_raw_policy_name since it's in the parent object, one level above the "claims_sections" array */
+
+          /* as an alternative to this syntax, see the copy_to_section method */
+          "id": "policy_name_and_number",
+          "method": {
+            "id": "customComputation",
+            "jsonLogic": {
+              /* concat the policy name + number w/ an underscore separator */
+              "cat": [
+                {
+                  /* print a log message and field value to Errors output
+                  to verify what gets returned by the logged rule */
+                  "log": [
+                    "testing traversal for policy name",
+                    {
+                      "var": "../_raw_policy_name.value"
+                    }
+                  ]
+                },
+                "_",
+                {
+                  "var": "../_raw_policy_number.value"
+                }
+              ]
+            }
+          }
+        },
+        /* redact the phone number using Custom Computation method's regex replace operation */
+        {
+          "id": "redacted_phone_number",
+          "method": {
+            "id": "customComputation",
+            "jsonLogic": {
+              "replace": {
+                "source": {
+                  "var": "_raw_phone_number.value"
+                },
+                "find_regex": "^.*(\\d{4})$",
+                "replace": "***$1"
+              }
+            }
+          }
+        },
+        {
+          "id": "cleanup",
+          "method": {
+            "id": "suppressOutput",
+            "source_ids": [
+              "_raw_phone_number"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

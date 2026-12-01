@@ -1,0 +1,9 @@
+{
+  "documentNames": [
+    "doc1.pdf"
+  ],
+  "portfolioDocTypes": [
+    "1040s"
+  ],
+  "segmentDocumentsWith": "llm"
+}

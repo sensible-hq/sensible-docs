@@ -4,17 +4,17 @@
     "sensible_opening_sentence": {
       "type": "choice",
       "choice": "third-person",
-      "confidence": 0.99,
+      "confidence": 0.96,
       "probabilities": {
-        "third-person": 0.99,
-        "use-this": 0.0,
+        "third-person": 0.97,
+        "full-sentence": 0.02,
         "mechanism": 0.0,
         "other": 0.01
       }
     }
   },
   "usage": {
-    "input_tokens": 410,
-    "output_tokens": 55
+    "input_tokens": 425,
+    "output_tokens": 57
   }
 }

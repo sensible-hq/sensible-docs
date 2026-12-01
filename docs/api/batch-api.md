@@ -17,7 +17,7 @@ You can use batch extraction endpoints to associate a set of documents to a batc
 See the following steps for an overview of the endpoints to call for this use case:  
 
 1. Create a batch of N document file names to be extracted with `POST extract/batch`. The endpoint returns the batch ID.
-2. Create upload URLs for M of the documents with  `GET extract/batch/upload_urls/{batch_id}/{start_index}/{end_index}`. The endpoint returns the URLs.
+2. Create upload URLs for M of the documents with `GET extract/batch/upload_urls/{batch_id}/{start_index}/{end_index}`. The endpoint returns the URLs.
 3. Upload the documents to their corresponding URLs to request extractions.
 4. Retrieve each extraction with `GET documents/{extraction_id}`. Each extraction includes the `batchID`.
 
@@ -31,7 +31,7 @@ See the following steps for an overview of the endpoints to call for this use ca
    --header 'Authorization: Bearer YOUR_API_KEY' \
    --data '{"documentNames":["doc1.pdf", "doc2.pdf"],
    "description":"test batch",
-   "docType":"contracts",
+   "docType":"contracts"
    }'
 ```
 
@@ -48,11 +48,12 @@ The following parameters are available to you for the `POST extract/batch` endpo
 | documentNames (**required**) | array of strings                    | Array of the file names of the documents in the batch, for example, `["1.pdf", "2.png"]`. The maximum batch size is 5,000.                                                                                            |
 | contentTypes                 | array of strings                    | Array of the content types of the documents in the Document Names array, for example, `["application/pdf",  "image/png"]`. For information about supported content types, see [Supported file types](doc:file-types). |
 | description                  | string                              | Description of the batch.                                                                                                                                                                                             |
-| docType (**required**)       | string                              | The document type in your Sensible account to extract from.  If you don't specify this parameter, you must specify the Portfolio Doc Types parameter.                                                                 |
-| portfolioDocTypes            | array of strings                    | Array of document types to extract from, if all the documents in the batch are [portfolio](doc:portfolio) documents.                                                                                                  |
-| segmentDocumentsWith         | enum (`"llm"` or `"fingerprints"`). | Method for segmenting portfolio documents, if all the documents in the batch are [portfolio](doc:portfolio) documents.                                                                                                |
-| fallbackType                 | string                              | Document type that extracts the pages no other document type claims, if all the documents in the batch are [portfolio](doc:portfolio) documents. You must specify the fallback in the Portfolio Doc Types parameter. |
+| docType<br/>or<br/>portfolioDocTypes (**required**) | string<br/><br/>or<br/><br/>array of strings | Specifies the document type or types to extract from.<br/><br/>`docType`: The document type in your Sensible account to extract from.<br/><br/>`portfolioDocTypes`: Array of document types to extract from, if the batch contains [portfolio](doc:portfolio) files. Sensible processes every file in the batch as a portfolio, so if you expect a mix of portfolio and single-document files, specify this parameter. |
+| segmentDocumentsWith         | enum (`"llm"` or `"fingerprints"`)  | Method for segmenting the files in the batch, if you configure the Portfolio Doc Types parameter.                                                                                                |
+| fallbackType                 | string                              | Document type that extracts the pages no other document type claims, if you configure the Portfolio Doc Types parameter. You must specify the fallback in the Portfolio Doc Types parameter. |
 | configuration                | string                              | The configuration to use when extracting the documents in the batch. N/A for the Portfolio Doc Types parameter.                                                                                                       |
+
+{/* tested claims {"ids": ["batch_doc_type_either_or", "batch_segment_requires_portfolio"]} */}
 
 2. Create  upload URLs for an indexed range of the documents in the batch. Use zero-based indices to upload the documents in the same order that you listed them in the previous step. For example, to upload the two documents in the previous step :
 
@@ -73,7 +74,7 @@ The following parameters are available to you for the `POST extract/batch` endpo
 
 3. Put each document to its upload URL to request extraction, using the same guidelines as you'd use for the [generate\_upload\_url](ref:generate-an-upload-url) endpoint.  For example:
 
-```json
+```curl
    curl --request PUT 'https://sensible-so-utility-bucket-dev-us-west-2.s3.us-west-2.amazonaws.com/EXTRACTION_UPLOAD/c024cd1c-5f33-4a82-b2ea-2c807e44988b/6bd67eb5-9e28-4161-9ae1-43015e6b680c/EXTRACTION/0b34ce99-bf15-4e0d-a391-b03e4c830414REDACTED' \
    --header 'Content-Type: application/pdf' \
    --data 'YOUR_PATH_TO_DOCUMENT/doc1.pdf'
@@ -101,7 +102,7 @@ You can update the batch description using `PUT extract/batch/{batchId}` and spe
 
 Each extraction returns the `batchID`. For example:
 
-```json
+```curl
    curl 'https://api.sensible.so/v0/documents/0b34ce99-bf15-4e0d-a391-b03e4c830414' \
    --header 'Authorization: Bearer YOUR_API_KEY'
 ```
@@ -130,3 +131,76 @@ Each extraction returns the `batchID`. For example:
    ```
 
    For more information about converting extractions to Excel, see [SenseML to spreadsheet reference](doc:excel-reference).
+
+# Examples
+
+The following example extracts a loan application portfolio in a single-document batch. In practice, you'd add many documents to a batch. This example uses one document for demonstration. The portfolio file contains a tax return, a bank statement, and a pay stub, and Sensible uses LLMs to segment the file into its documents. To try the example, follow the steps in [Out-of-the-box extractions](doc:library-quickstart) to add the **bank statements**, **pay stubs**, and **1040s** document types to your account.
+
+{/* tested claims {"ids": ["batch_portfolio_example_output"]} */}
+
+**Request**
+
+```curl
+curl 'https://api.sensible.so/v0/extract/batch' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer YOUR_API_KEY' \
+--data '{
+    "documentNames": ["portfolio_bank_paystub_tax.pdf"],
+    "contentTypes": ["application/pdf"],
+    "description": "loan application portfolios",
+    "portfolioDocTypes": ["bank_statements", "pay_stubs", "1040s"],
+    "segmentDocumentsWith": "llm"
+}'
+```
+
+**Example document**
+
+| Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_bank_paystub_tax.pdf) |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+
+**Output**
+
+After you upload the document and the extraction completes, the extraction lists each document Sensible found in the portfolio, with its zero-based page range:
+
+```json
+{
+    "id": "cce2533d-dcde-42d6-b71d-18a411aed35a",
+    "status": "COMPLETE",
+    "types": ["bank_statements", "pay_stubs", "1040s"],
+    "document_name": "portfolio_bank_paystub_tax.pdf",
+    "segment_documents_with": "llm",
+    "page_count": 8,
+    "batchId": "fbdab6c5-7e17-480a-b2c2-52c207f27df2",
+    "documents": [
+        {
+            "documentType": "1040s",
+            "configuration": "1040_2019",
+            "startPage": 0,
+            "endPage": 1,
+            "output": {
+                "parsedDocument": {
+                    "year": {
+                        "type": "string",
+                        "value": "2020"
+                    }
+                    /* JSON data abbreviated */
+                }
+            }
+        },
+        {
+            "documentType": "bank_statements",
+            "configuration": "wells_fargo_checking",
+            "startPage": 2,
+            "endPage": 6
+            /* JSON data abbreviated */
+        },
+        {
+            "documentType": "pay_stubs",
+            "configuration": "gusto",
+            "startPage": 7,
+            "endPage": 7
+            /* JSON data abbreviated */
+        }
+    ]
+}
+```

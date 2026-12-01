@@ -357,8 +357,9 @@
 
 - id: sensible-opening-sentence
   map_id: J1
-  statement: A reference page's first sentence says what the feature does, in third-person present ("Extracts…"). "Use this method to…" only when the user supplies the input.
+  statement: A reference page opens with a sentence fragment whose implied subject is the feature, in third-person present ("Extracts…"). Any other opening is an exception, and Frances decides each one.
   applies: [prose]
+  overrides: [sensible-explicit-actor, sensible-scenario-first]
   kind: judgment
   enforced_by:
     judgment: [style-rules/judgment/sensible-opening-sentence.yaml]
@@ -366,14 +367,14 @@
     - file: .claude/style-guide/style-guide-overview.md
       quote: "**Opening paragraph:** Use third-person present tense."
     - file: .claude/skills/revise-doc-style/SKILL.md
-      quote: "Exception: a feature whose input the user supplies"
+      quote: "Any other opening is an exception, and Frances decides each one."
     - file: .claude/style-guide/friction-log.md
       quote: Reference pages open in third person ("Extracts…")
   origin: [memory feedback_excerpt_rules, memory feedback_you_centric_style]
 
 - id: sensible-explicit-actor
   map_id: J2
-  statement: Name who acts. The user makes the choices ("you"); Sensible carries them out. Never flip an existing "you" sentence.
+  statement: Name who acts, except in a reference page's opening fragment. The user makes the choices ("you"); Sensible carries them out. Never flip an existing "you" sentence.
   applies: [prose]
   kind: judgment
   gate: judge

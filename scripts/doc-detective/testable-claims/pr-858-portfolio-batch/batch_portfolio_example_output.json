@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "claim_id": "batch_portfolio_example_output",
+  "docs_pr": 858,
+  "page": "docs/api/batch-api.md",
+  "section": "Examples",
+  "claim": "The example create-batch request, after uploading portfolio_bank_paystub_tax.pdf, produces the Output block: 1040s on pages 0 to 1, bank_statements on pages 2 to 6, and pay_stubs on page 7.",
+  "claim_kind": "output",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "portfolio_example",
+      "role": "test",
+      "purpose": "The page's example request, then an upload of the example PDF, segments the portfolio into the page ranges the Output block shows.",
+      "environment": "production",
+      "account": "personal",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production on 2026-11-30, after sensible-hq/sensible#3521 merged on 2026-11-13"
+      },
+      "doc_type": "bank_statements, pay_stubs, 1040s (out-of-the-box configs)",
+      "extraction_id": "cce2533d-dcde-42d6-b71d-18a411aed35a",
+      "config": {
+        "path": "files/request_portfolio_example.json",
+        "sha256": "9bf3d50e9b4c133da59690dd4efea46912b1a24722e89d4fdfb1133c710251ab"
+      },
+      "document": {
+        "docs_pdf": "portfolio_bank_paystub_tax.pdf",
+        "sha256": "91c9b9a67bedfae573411083f35404eec89d81504dbc1cb1aedc01300c932548"
+      },
+      "response": {
+        "path": "files/response_portfolio_example.json",
+        "sha256": "a27253da2bb1270f4497c3cf48b3a99ce57f6d6582f7ea95f938bcc5baea3ec9"
+      },
+      "fields": [
+        {
+          "field": "status",
+          "expected": "COMPLETE",
+          "actual": "COMPLETE"
+        },
+        {
+          "field": "documents",
+          "expected": [
+            {
+              "documentType": "1040s",
+              "startPage": 0,
+              "endPage": 1
+            },
+            {
+              "documentType": "bank_statements",
+              "startPage": 2,
+              "endPage": 6
+            },
+            {
+              "documentType": "pay_stubs",
+              "startPage": 7,
+              "endPage": 7
+            }
+          ],
+          "actual": [
+            {
+              "documentType": "1040s",
+              "startPage": 0,
+              "endPage": 1
+            },
+            {
+              "documentType": "bank_statements",
+              "startPage": 2,
+              "endPage": 6
+            },
+            {
+              "documentType": "pay_stubs",
+              "startPage": 7,
+              "endPage": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  },
+  "notes": "Ran in Frances's account, which has the three out-of-the-box document types; the docs test account has only 1040s. files/batch_example.sh reruns it."
+}
