@@ -1,20 +1,42 @@
 ---
-title: Fallback fields
-excerpt: Learn how to use fallback fields in Sensible to handle document variations
-  by specifying backup extraction methods when a field fails to return data.
+title: Fallbacks
+excerpt: Extract data that your main fields, configs, or document types miss, using a backup at the field, config, or portfolio level.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Learn how to use fallback fields in Sensible to handle document variations
-    by specifying backup extraction methods when a field fails to return data.
+  description: Extract data that your main fields, configs, or document types miss, using a backup at the field, config, or portfolio level.
   robots: index
 next:
   description: ''
 ---
-Use fallback fields to handle [document variations](doc:document-variations) in a document type. If a field fails to extract data, you can specify a backup, or fallback field to extract the same data using a different method. To specify fallbacks between fields, specify consecutive fields that use the same ID. 
+Sensible supports fallbacks at the following levels:
 
-**Note:** Fallback fields work inside one config. To fall back between configs in a document type, or to a fallback document type in a portfolio, see [Fallbacks](doc:fallback-configs).
+1. **Fields**: In a config, if a field fails to extract data, a fallback field with the same ID extracts the same data using a different method.
+2. **Configs**: In a document type, capture the long tail of document variations with a fallback config.
+3. **Portfolios**: In portfolio files that contain known and unknown document types, extract information from the unknown document types using a fallback LLM-based document type.
+
+```mermaid
+  flowchart TD
+        A([Fallbacks]) --> F["Fields"]
+        A --> C["Configs"]
+        A --> D["Portfolios"]
+
+        F --> F1["A field in a config returns null"]
+        F1 --> F2["Sensible runs the next field with the same ID"]
+
+        C --> C1["A document type's dedicated configs don't fit a document"]
+        C1 --> C2["A fallback config captures the long-tail variation"]
+
+        D --> D1["A portfolio contains unknown document types"]
+        D1 --> D2["A fallback LLM-based document type extracts them"]
+```
+
+For other ways to handle variations within a document type, such as conditional execution, see [Handling document variations](doc:document-variations).
+
+## Handle field variations with fallback fields
+
+Use fallback fields to handle [document variations](doc:document-variations) in a document type. If a field fails to extract data, you can specify a backup, or fallback field to extract the same data using a different method. To specify fallbacks between fields, specify consecutive fields that use the same ID. 
 
 Fallbacks enable you to use a single config to extract data from similar documents whose formatting can vary. For example, say you want to extract a "total amount" field that appears in a table in document revision A and in a free-text paragraph in document revision B. You can define two fields in one configuration with the same ID (`total_amount`), which use the Row method and the Query Group method, respectively. 
 
@@ -113,3 +135,13 @@ For example, you parse automotive repair invoices. For most auto shops' invoices
 ```
 
 Fallback fields can be of any kind. For example, you can fallback from an LLM-based field to a layout-based field, or from a computed field to a section group. For more information, see [Field query object](doc:field-query-object).
+
+## Capture long-tail documents with fallback configs
+
+Use fallback configs to capture long-tail document variations in a document type. For example, if you have several high-volume providers of a document type, you can capture them with a few dedicated layout-based configs. Use a generalized LLM-based config to capture the long tail of smaller providers.
+
+For an example implementation, see [How to capture the long tail when extracting data from paystubs](https://www.sensible.so/blog/paystubs-long-tail).
+
+## Extract unknown documents in portfolios with fallback document types
+
+If your [portfolios](doc:portfolio) contain unknown document types mixed with known document types, you can define a catch-all fallback document type to discover the unknown types using the `fallback_type` parameter. The fallback runs on pages that your other configs' fingerprints don't match. Generally, make the fallback config an [LLM-based](doc:llm-based-methods) config for maximum flexibility. For an example, see [Fallback example](doc:portfolio#fallback-example).
