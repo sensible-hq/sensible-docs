@@ -29,7 +29,7 @@ Sensible supports fallbacks at the following levels:
         C1 --> C2["A fallback LLM-based config captures the long-tail variation"]
 
         D --> D1["A portfolio contains unknown document types"]
-        D1 --> D2["A fallback LLM-based document type extracts them"]
+        D1 --> D2["A fallback document type containing LLM-based configs extracts them"]
 ```
 
 For other ways to handle variations within a document type, such as conditional execution, see [Handling document variations](doc:document-variations).
