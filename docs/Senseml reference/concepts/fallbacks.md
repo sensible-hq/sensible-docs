@@ -1,11 +1,15 @@
 ---
 title: Fallbacks
-excerpt: Extract data that your main fields, configs, or document types miss, using a backup at the field, config, or portfolio level.
+excerpt: >-
+  Extract data that your main fields, configs, or document types miss, using a
+  backup at the field, config, or portfolio level.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Extract data that your main fields, configs, or document types miss, using a backup at the field, config, or portfolio level.
+  description: >-
+    Extract data that your main fields, configs, or document types miss, using a
+    backup at the field, config, or portfolio level.
   robots: index
 next:
   description: ''
@@ -13,7 +17,7 @@ next:
 Sensible supports fallbacks at the following levels:
 
 1. **Fields**: In a config, if a field fails to extract data, a fallback field with the same ID extracts the same data using a different method.
-2. **Configs**: In a document type, capture the long tail of document variations with a fallback LLM-based config.
+2. **Configs**: In a document type, use deterministic configs for higher-volume layouts, and capture the long tail of document variations with a fallback LLM-based config.
 3. **Portfolios**: In portfolio files that contain known and unknown document types, extract information from the unknown document types using a fallback LLM-based document type.
 
 ```mermaid
