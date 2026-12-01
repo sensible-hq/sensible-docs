@@ -75,6 +75,8 @@ To extract from a portfolio, take the following steps:
 
 The extraction response includes document extractions and their page ranges in the portfolio.
 
+### Fallback document type for unidentified document segments in a portfolio
+
 If a portfolio contains documents that none of your document types recognize, Sensible leaves their pages out of the output by default. To extract those pages instead, name a catch-all document type in the API request's Fallback Type parameter:
 
 - In fingerprint mode, Sensible extracts each run of consecutive unmatched pages as one document of the fallback type, and skips runs of blank pages. If no fingerprint matches, Sensible extracts the whole file as one document of the fallback type.
