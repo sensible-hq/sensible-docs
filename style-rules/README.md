@@ -54,6 +54,7 @@ python3 scripts/style/rule_map.py coverage       # rule-like sentences in the gu
 python3 scripts/style/skill_rules.py             # skills, templates, and preferences that restate a rule without its marker, or contradict one
 python3 scripts/style/skill_overlap.py           # skill descriptions route each request in skill-requests.yaml to one skill
 python3 scripts/style/skill_checks.py --base origin/v0   # both, on what changed (the CI job)
+python3 scripts/style/new_rule_gate.py           # rules added since origin/v0: registered, tested, settled against every rule and skill
 python3 scripts/style/test_rules.py              # every Vale rule passes its fixture
 python3 -m pytest -q scripts/style/test          # script and hook tests, including the registry check
 python3 scripts/style/check_code_blocks.py       # json fences and /* */ comments in docs/
@@ -101,6 +102,8 @@ So changing a rule means changing the guide, the check, and the registry in the 
 4. Judgment: write `judgment/<id>.yaml` in the same shape as the others.
 5. Add the registry entry, with `stated_in` for every guide, template, or skill that states the rule, and add the markers.
 6. Run `check_registry.py`.
+
+Before you push, run `new_rule_gate.py`. The `new-rule-gate` CI job runs it on every PR that touches a rule carrier, and blocks a new rule with an unsettled pair, a missing fixture or label file, or a skill that restates or contradicts it.
 
 ## Vale behaviors that catch rule authors
 

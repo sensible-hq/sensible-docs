@@ -202,10 +202,11 @@ def ask(first, second):
     return {k: float(resp["answers"][k]["noul"]) for k in QUESTIONS}
 
 
-def jev_findings(by_id, workers=8, cache_path=None, stats=None):
-    """Jev's verdicts on every candidate pair. Answers are reused from cache_path while both rules' text
-    and the questions are unchanged, so only new or reworded pairs cost a call."""
-    pairs = candidate_pairs(by_id)
+def jev_findings(by_id, workers=8, cache_path=None, stats=None, involving=None):
+    """Jev's verdicts on every candidate pair, or only the pairs that include a rule in involving. Answers
+    are reused from cache_path while both rules' text and the questions are unchanged, so only new or
+    reworded pairs cost a call."""
+    pairs = [p for p in candidate_pairs(by_id) if not involving or set(p) & involving]
     jobs = [(a, b) for a, b in pairs] + [(b, a) for a, b in pairs]
     cache = json.loads(cache_path.read_text()) if cache_path and cache_path.exists() else {}
     keys = {j: jev.digest(dict(zip(("state", "questions"), request(by_id[j[0]], by_id[j[1]])))) for j in jobs}
@@ -216,7 +217,8 @@ def jev_findings(by_id, workers=8, cache_path=None, stats=None):
     if cache_path:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         live = {keys[j] for j in jobs}
-        cache_path.write_text(json.dumps({k: v for k, v in cache.items() if k in live}, indent=0, sort_keys=True))
+        kept = cache if involving else {k: v for k, v in cache.items() if k in live}  # a partial run prunes nothing
+        cache_path.write_text(json.dumps(kept, indent=0, sort_keys=True))
     if stats is not None:
         stats.update(pairs=len(pairs), calls=len(todo), cached=len(jobs) - len(todo))
     answers = {j: cache[keys[j]] for j in jobs}
@@ -234,32 +236,8 @@ def jev_findings(by_id, workers=8, cache_path=None, stats=None):
 
 # ---------------------------------------------------------------- report
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--jev", action="store_true", help="also ask Jev about every pair of rules")
-    ap.add_argument("--rules", help="comma-separated rule ids to limit the run to")
-    ap.add_argument("--report", help="write a Markdown report to this file")
-    ap.add_argument("--no-fixtures", action="store_true", help="skip the Vale fixture layer")
-    ap.add_argument("--cache", default=str(CACHE), help="Jev answer cache (default .cache/rule-overlap.json)")
-    ap.add_argument("--involving", help="comma-separated rule ids; report only pairs that include one")
-    args = ap.parse_args(argv)
-
-    by_id = {r["id"]: r for r in load_rules(set(args.rules.split(",")) if args.rules else None)}
-    settled, stale = load_settled(by_id, {r["id"] for r in load_rules()})
-    won = overrides(by_id)
-
-    found = [] if args.no_fixtures else fixture_findings(by_id)
-    found += wording_findings(by_id)
-    stats = {}
-    if args.jev:
-        try:
-            found += jev_findings(by_id, cache_path=Path(args.cache), stats=stats)
-        except jev.JevUnavailable as e:
-            print(f"check_overlap: Jev unavailable, skipped: {e}", file=sys.stderr)
-
-    if args.involving:
-        keep = set(args.involving.split(","))
-        found = [f for f in found if f[0] in keep or f[1] in keep]
+def classify(found, settled, won):
+    """Split findings into open ones, the unreviewed backlog, and a count of settled or overridden ones."""
     open_, backlog, quiet = [], [], 0
     seen = set()
     for a, b, kind, evidence in found:
@@ -276,7 +254,36 @@ def main(argv=None):
             continue
         seen.add((k, kind, evidence))
         open_.append((a, b, kind, evidence))
+    return open_, backlog, quiet
 
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--jev", action="store_true", help="also ask Jev about every pair of rules")
+    ap.add_argument("--rules", help="comma-separated rule ids to limit the run to")
+    ap.add_argument("--report", help="write a Markdown report to this file")
+    ap.add_argument("--no-fixtures", action="store_true", help="skip the Vale fixture layer")
+    ap.add_argument("--cache", default=str(CACHE), help="Jev answer cache (default .cache/rule-overlap.json)")
+    ap.add_argument("--involving", help="comma-separated rule ids; report only pairs that include one")
+    args = ap.parse_args(argv)
+
+    by_id = {r["id"]: r for r in load_rules(set(args.rules.split(",")) if args.rules else None)}
+    settled, stale = load_settled(by_id, {r["id"] for r in load_rules()})
+    won = overrides(by_id)
+
+    keep = set(args.involving.split(",")) if args.involving else None
+    found = [] if args.no_fixtures else fixture_findings(by_id)
+    found += wording_findings(by_id)
+    stats = {}
+    if args.jev:
+        try:
+            found += jev_findings(by_id, cache_path=Path(args.cache), stats=stats, involving=keep)
+        except jev.JevUnavailable as e:
+            print(f"check_overlap: Jev unavailable, skipped: {e}", file=sys.stderr)
+
+    if keep:
+        found = [f for f in found if f[0] in keep or f[1] in keep]
+    open_, backlog, quiet = classify(found, settled, won)
     def listing(items):
         return [f"- **{kind}**: `{a}` / `{b}` (hash {pair_hash(by_id[a], by_id[b])}): {ev}" for a, b, kind, ev in
                 sorted(items, key=lambda f: (f[2] != "contradiction", "contradiction" not in f[2],
