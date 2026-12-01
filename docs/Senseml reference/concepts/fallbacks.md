@@ -13,7 +13,7 @@ next:
 Sensible supports fallbacks at the following levels:
 
 1. **Fields**: In a config, if a field fails to extract data, a fallback field with the same ID extracts the same data using a different method.
-2. **Configs**: In a document type, capture the long tail of document variations with a fallback config.
+2. **Configs**: In a document type, capture the long tail of document variations with a fallback LLM-based config.
 3. **Portfolios**: In portfolio files that contain known and unknown document types, extract information from the unknown document types using a fallback LLM-based document type.
 
 ```mermaid
