@@ -75,7 +75,7 @@ To extract from a portfolio, take the following steps:
 
 The extraction response includes document extractions and their page ranges in the portfolio.
 
-If a portfolio contains documents that none of your document types recognize, Sensible leaves their pages out of the output by default. To extract those pages instead, name a catch-all document type in the API request's `fallback_type` parameter. For an example, see [Fallback example](doc:portfolio#fallback-example).
+If a portfolio contains documents that none of your document types recognize, Sensible leaves their pages out of the output by default. To extract those pages instead, name a catch-all document type in the API request's `fallback_type` parameter. In LLM mode, Sensible also offers the fallback document type to the LLM as a document type to classify pages into, so give it a description that doesn't overlap the other document types' descriptions. For an example, see [Fallback example](doc:portfolio#fallback-example).
 
 # Examples
 
