@@ -39,7 +39,7 @@ To extract from a portfolio, take the following steps:
 
 1. Enable segmentation with one of the following alternatives:
 
-- **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions).
+- **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions). If a document type has more than one config, see [Fingerprints in LLM mode](doc:portfolio#fingerprints-in-llm-mode).
 - **Fingerprint mode**: Ensure every config in each of the portfolio's document types has a [fingerprint](doc:fingerprint#portfolios). Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). In the portfolio extraction response's `errors` array, Sensible lists each document type that has no fingerprints, and if it finds no documents, each config that has no fingerprints. To extract the pages that no fingerprint matches, see [Fallback document type for unidentified document segments in a portfolio](doc:portfolio#fallback-document-type-for-unidentified-document-segments-in-a-portfolio).
 
 2. Create an extraction request with one of the following alternatives:
@@ -83,6 +83,15 @@ If a portfolio contains documents that none of your document types recognize, Se
 - In LLM mode, Sensible extracts each document that the LLM can't assign to any of the portfolio's document types as a document of the fallback type. Sensible also offers the fallback document type to the LLM as a document type to classify pages into, so give it a description that doesn't overlap the other document types' descriptions.
 
 For an example of using a fallback document type in fingerprint mode, see [Fallback example](doc:portfolio#fallback-example).
+
+### Fingerprints in LLM mode
+
+If your portfolios contain one kind of document in several layouts, for example insurance quotes from different insurers, you can write a config for each layout in one document type, such as a layout-based config for a high-volume insurer and an LLM-based config for every other insurer. In an LLM-segmented portfolio, Sensible uses fingerprints to choose the config for each document. After the LLM segments the portfolio and assigns each document a document type, Sensible tests the document using the fingerprints in that document type's configs, as it does for a standalone document. If one or more fingerprints pass, Sensible extracts the document using the configs that pass. If no fingerprint passes, the document type's [Fingerprint Mode](doc:fingerprint-mode) setting determines what Sensible does:
+
+- **Normal mode**: Sensible extracts the document using the document type's configs that have no fingerprint. If every config has a fingerprint, Sensible runs all of them.
+- **Strict mode**: Sensible skips the document, and reports its document type and page range in the extraction response's `errors` array. Sensible also skips every document of a document type that has no fingerprinted configs. Sensible doesn't extract a skipped document using the fallback document type.
+
+Use strict mode when you'd rather skip a document than extract it using a config written for another layout. For an example, see [Fingerprint mode example](doc:portfolio#fingerprint-mode-example).
 
 # Examples
 

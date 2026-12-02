@@ -3,8 +3,8 @@
 Claude Code session name: llm-strict-fingerprint
 Claude Code session ID: e25e16e2-35af-4ad0-a9a8-ec0a3b5b9991
 Engine PR: sensible-hq/sensible#3215
-Docs branch: strict-fingerprints-llm-portfolio (worktree created early, by the previous session)
-Docs PR: <sensible-docs#number, once step 4 opens it>
+Docs branch: strict-fingerprints-llm-portfolio
+Docs PR: sensible-docs#868
 
 Tick an item only when its skill has run and Frances has replied to the report. Under each step, record what it produced. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
 
@@ -21,12 +21,12 @@ Related PRs: sensible-hq/sensible#2812 (context). Preliminary research and hando
 - [x] **3. Comment the example config** (`json5-commenter`)
   - Draft: `drafts/3215-example.md`
   - Frances approved the comments: autonomous run; Claude settled them. Canonical comments from the reference, plus custom comments on the fingerprint and the fingerprint-less config explaining their roles in LLM mode
-- [ ] **4. Write the example page** (`create-docs-example`)
+- [x] **4. Write the example page** (`create-docs-example`)
   - Page: `docs/document extraction/portfolio.md`, new "Fingerprint mode example" section
-  - Docs PR opened:
+  - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/868
 - [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
-  - Pages changed:
-  - Vale and Jev judge results:
+  - Pages changed: `portfolio.md` (new "Fingerprints in LLM mode" section, pointer from the LLM mode step), `fingerprint-mode.md` (excerpt, scope list, Portfolio files section; two pre-existing sentences reworded for the judge), `reference/openapi_extraction.json` (`PortfolioError` and the `errors` array descriptions)
+  - Vale and Jev judge results: Vale clean on changed lines. Jev: no violations on changed lines; left two advisory false positives ("segments" as a verb; the house download table) and one unsure at 0.30 on the scoring sentence
 - [ ] **6. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked:
   - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
