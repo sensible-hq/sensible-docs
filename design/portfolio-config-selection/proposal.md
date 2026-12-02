@@ -4,7 +4,7 @@ Status: draft for Frances's review, then for engineering. Written while document
 
 ## TL;DR
 
-- **The problem:** fingerprints, Fingerprint Mode, and the fallback type each make sense alone, but together they behave differently depending on segmentation mode. The same strict setting fails a standalone request with a 400, reports a skipped portfolio document in `errors`, and silently drops a fallback type's pages. "Fallback" names two unrelated features. The same fingerprint JSON means different things in the two syntaxes.
+- **The problem:** fingerprints, Fingerprint Mode, and the fallback type each make sense alone, but together they behave differently depending on whether a request is standalone or a portfolio, and on how the portfolio is split. The same strict setting fails a standalone request with a 400, reports a skipped portfolio document in `errors`, and silently drops a fallback type's pages. "Fallback" names two unrelated features. The same fingerprint JSON means different things in the two syntaxes.
 - **The proposal:** one three-step model for every mode. Step 1 finds documents. Step 2 chooses configs within each document's type, with one clearly named policy for when no fingerprint matches. Step 3 sends every leftover, whether an unclaimed page or a skipped document, to a catch-all type, or reports it with a reason. Nothing is dropped silently.
 - **First asks for engineering:** report the silent strict-mode fallback drop, warn at publish time when a strict doc type has no fingerprinted configs, and send strict-skipped documents to the fallback type.
 
@@ -18,8 +18,9 @@ This doc lists the difficulties, then proposes one model that covers every case,
 
 | Level | Setting | Values | What it does |
 | --- | --- | --- | --- |
-| Request | `segment_documents_with` | (none), `fingerprints`, `llm` | Standalone extraction, or how to split a portfolio |
-| Request | `fallback_type` | a doc type | Catch-all for pages no doc type claims |
+| Request | endpoint | a doc type in the path, such as `/extract_from_url/{document_type}`; or none, with a `types` list in the body, such as `/extract_from_url` | Standalone extraction, or portfolio extraction |
+| Portfolio request | `segment_documents_with` | `fingerprints` (default), `llm` | How to split the portfolio into documents |
+| Portfolio request | `fallback_type` | a doc type | Catch-all for pages no doc type claims |
 | Doc type | Description | text | What the LLM classifies by, in LLM mode |
 | Doc type | `fingerprint_mode` | `fallback_to_all` (app: "normal"), `strict` | What happens when no config's fingerprint passes |
 | Config | `fingerprint` | standalone syntax or portfolio syntax | Whether a config applies to a document, and, in fingerprint segmentation, where documents start and end |
@@ -96,7 +97,7 @@ flowchart TD
     B --> C["3. Handle the leftovers<br/>pages or documents nothing extracted"]
 ```
 
-**Step 1: find documents.** The output is a list of (page range, doc type), plus any pages no doc type claims. Standalone: one document, the whole file, with the requested doc type. LLM: the LLM decides, from descriptions. Fingerprints: page-typed tests decide. Step 1 never chooses a config.
+**Step 1: find documents.** The output is a list of (page range, doc type), plus any pages no doc type claims. A standalone request skips the split: one document, the whole file, with the doc type in the endpoint path. A portfolio request splits the file with `segment_documents_with`: with `llm`, the LLM decides from descriptions; with `fingerprints`, the default, page-typed tests decide. Step 1 never chooses a config.
 
 **Step 2: choose configs.** The same rule in every mode, standalone included: test each config's fingerprint on the document; run the configs that pass; if none passes, apply the doc type's one policy, `when_no_fingerprint_matches`:
 
