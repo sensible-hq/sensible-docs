@@ -175,6 +175,8 @@ The request's catch-all doc type (today's `fallback_type`, renamed, for example 
 
 Not fixed by renaming: difficulty 4 (a fingerprint switching off unfingerprinted configs) is the policy itself. Two options for engineering: keep it, and show in the app which configs a fingerprint pass will exclude; or add a third policy value that always runs unfingerprinted configs alongside passing ones and lets scoring choose. Difficulty 7 (two syntaxes) needs its own proposal. The smallest step is a publish-time warning when a config's fingerprint syntax doesn't match how its doc type is used.
 
+For the docs topics this would change, and mockups of the parameter tables before and after, see [docs-impact.md](docs-impact.md).
+
 ## Asks for engineering, smallest first
 
 1. **Report the strict-mode fallback drop in `errors`** (difficulty 3). It's the only silent case, and a customer can lose pages without knowing.
