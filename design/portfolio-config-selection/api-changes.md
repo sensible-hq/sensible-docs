@@ -52,6 +52,14 @@ A document type can have hundreds of configs, so the portfolio summary keeps lis
 
 The standalone summary already lists every config, including skipped ones, and keeps doing so. Only its entries for configs that ran get the change 2 fields.
 
+**Why the portfolio summary lacks this today, and what it costs.** It's not a technical limitation. The portfolio computes the same fingerprint results and drops them before the summary is built, in three places on engine `main`:
+
+- In LLM mode, `getLLMPortfolioDocumentRange` calls the same `filterConfigurationsOnFingerprints` as standalone, then keeps only the passing configs' names (`llm-classifier.ts:122-127`). Fingerprint segmentation likewise passes on only `{documentType, configuration}` per document.
+- `extractSubDocument` calls the shared summary builder, `extractionPipelineToOutput`, with `undefined` for the failed configs, where standalone passes them (`multi-extract.ts:134-140`, `extract.ts:618`). Its extractions come from `extractConfiguration` without fingerprint fields attached.
+- Standalone summaries are serialized by `classificationSummaryResponse` (`entity.ts:1182`), which adds the fingerprint counts. Portfolio summaries are returned as the engine's raw object, which is why their score uses `score`, `coverage`, and `fieldsPresent`.
+
+So in LLM mode, change 1 means keeping data the engine already has. In fingerprint segmentation it needs a definition first: the fingerprint that chose the document is a set of portfolio page tests (`first`, `last`, ...), each needing all its matches on one page, with no 50% threshold. "Fingerprints present" would count something different there than in standalone. One option is to report the tests that classified a page, out of the config's tests.
+
 ## Change 2: `selection` and `message` on each config that ran
 
 One value per entry. In a portfolio, every entry in a document's summary gets the same `selection`, since they all ran for the same reason. The counts in `message` are the only report of the configs that didn't run.
@@ -374,7 +382,7 @@ With `bank_statements` set to strict, the same request still returns HTTP 400 wi
 
 ## Open questions for engineering
 
-- **Counts for the message.** Does the engine already know how many configs it skipped and how many have fingerprints, at the point it builds the summary?
+- **Counts in fingerprint segmentation.** In LLM mode the engine has the counts at filter time and drops them (see change 1). What should `fingerprints` and `fingerprintsPresent` mean for a config chosen by portfolio page tests?
 - **Message changes.** `strict_no_fingerprinted_configs` gets a new message for a case that today shares the generic strict message. Is that safe for callers that match on message text?
 - **Debugging skipped configs.** With skipped configs left out, a customer can't see which ones were tested. Is an opt-in verbose summary worth adding later, for example a request flag that lists every config?
 - **Alias on read.** Return `run_configs_missing_fingerprints` when it was written that way, or always the stored canonical value?
