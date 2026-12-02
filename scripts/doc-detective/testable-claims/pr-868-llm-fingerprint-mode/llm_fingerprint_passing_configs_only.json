@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "claim_id": "llm_fingerprint_passing_configs_only",
+  "docs_pr": 868,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Fingerprints in LLM mode",
+  "claim": "In an LLM-segmented portfolio, if one or more configs' fingerprints pass for a document, Sensible extracts the document using only the configs whose fingerprints pass.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "llm_normal",
+      "role": "test",
+      "purpose": "Page 1 passes the anyco fingerprint: only anyco runs, although any_insurer (no fingerprint) is in the doc type.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-02",
+      "engine": {
+        "commit": "29752890e3f2fddbb0199d1cbf54828f328b5fea",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3215 merged 2026-01-20"
+      },
+      "doc_type": "exp_llm_fpm_normal",
+      "extraction_id": "9f7a9ca3-dcca-4559-aef5-0116d4674925",
+      "config": {
+        "path": "files/llm_normal.request.json",
+        "sha256": "4ae1a5d1fa34f06b80dc516a88f7346468acc42b7309db9f2e1131aba7eac6c7"
+      },
+      "document": {
+        "docs_pdf": "portfolio_insurance_quotes.pdf",
+        "sha256": "66e731e0a676f6209347bfa1353ffb3e63a99f96959198a13ae1432ac2eed2d8"
+      },
+      "response": {
+        "path": "files/response_llm_normal.json",
+        "sha256": "5a979ea816f00f1ca11100a0412deed5840a6048ad8d64f5ced9e3143ee6b9e8"
+      },
+      "fields": [
+        {
+          "field": "configs run per document (start page, end page, configs)",
+          "expected": [
+            [
+              0,
+              0,
+              [
+                "anyco"
+              ]
+            ],
+            [
+              1,
+              2,
+              [
+                "any_insurer"
+              ]
+            ]
+          ],
+          "actual": [
+            [
+              0,
+              0,
+              [
+                "anyco"
+              ]
+            ],
+            [
+              1,
+              2,
+              [
+                "any_insurer"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "llm_all_fingerprinted",
+      "role": "control",
+      "purpose": "Pages 2-3 pass no fingerprint: both configs run, so the filtering on page 1 comes from the passing fingerprint.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-02",
+      "engine": {
+        "commit": "29752890e3f2fddbb0199d1cbf54828f328b5fea",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3215 merged 2026-01-20"
+      },
+      "doc_type": "exp_llm_fpm_allfp",
+      "extraction_id": "4b3052dc-688c-4e83-8a57-75a21711c5c9",
+      "config": {
+        "path": "files/llm_all_fingerprinted.request.json",
+        "sha256": "e32396cefb3c76c4189b80a508a73163e6d27119da63f001ceea9b60f48f0932"
+      },
+      "document": {
+        "docs_pdf": "portfolio_insurance_quotes.pdf",
+        "sha256": "66e731e0a676f6209347bfa1353ffb3e63a99f96959198a13ae1432ac2eed2d8"
+      },
+      "response": {
+        "path": "files/response_llm_all_fingerprinted.json",
+        "sha256": "6123f7544bd4591a35eb532e9291b0af89f5b2afd99dbb1fdcb2acf771516e63"
+      },
+      "fields": [
+        {
+          "field": "configs run per document (start page, end page, configs)",
+          "expected": [
+            [
+              0,
+              0,
+              [
+                "anyco"
+              ]
+            ],
+            [
+              1,
+              2,
+              [
+                "any_insurer",
+                "anyco"
+              ]
+            ]
+          ],
+          "actual": [
+            [
+              0,
+              0,
+              [
+                "anyco"
+              ]
+            ],
+            [
+              1,
+              2,
+              [
+                "any_insurer",
+                "anyco"
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's delegation (autonomous pipeline run)",
+    "date": "2026-12-02"
+  }
+}

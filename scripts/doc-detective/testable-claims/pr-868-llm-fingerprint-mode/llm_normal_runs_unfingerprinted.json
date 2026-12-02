@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "claim_id": "llm_normal_runs_unfingerprinted",
+  "docs_pr": 868,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Fingerprints in LLM mode",
+  "claim": "In an LLM-segmented portfolio in normal Fingerprint Mode, if no config's fingerprint passes for a document, Sensible extracts it using the document type's configs that have no fingerprint.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "llm_normal",
+      "role": "test",
+      "purpose": "Normal mode: pages 2-3 fail the anyco fingerprint and are extracted with any_insurer, which has no fingerprint.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-02",
+      "engine": {
+        "commit": "29752890e3f2fddbb0199d1cbf54828f328b5fea",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3215 merged 2026-01-20"
+      },
+      "doc_type": "exp_llm_fpm_normal",
+      "extraction_id": "9f7a9ca3-dcca-4559-aef5-0116d4674925",
+      "config": {
+        "path": "files/llm_normal.request.json",
+        "sha256": "4ae1a5d1fa34f06b80dc516a88f7346468acc42b7309db9f2e1131aba7eac6c7"
+      },
+      "document": {
+        "docs_pdf": "portfolio_insurance_quotes.pdf",
+        "sha256": "66e731e0a676f6209347bfa1353ffb3e63a99f96959198a13ae1432ac2eed2d8"
+      },
+      "response": {
+        "path": "files/response_llm_normal.json",
+        "sha256": "5a979ea816f00f1ca11100a0412deed5840a6048ad8d64f5ced9e3143ee6b9e8"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "exp_llm_fpm_normal",
+              "anyco",
+              0,
+              0
+            ],
+            [
+              "exp_llm_fpm_normal",
+              "any_insurer",
+              1,
+              2
+            ]
+          ],
+          "actual": [
+            [
+              "exp_llm_fpm_normal",
+              "anyco",
+              0,
+              0
+            ],
+            [
+              "exp_llm_fpm_normal",
+              "any_insurer",
+              1,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "llm_strict",
+      "role": "control",
+      "purpose": "The same doc type in strict mode drops pages 2-3, so normal mode is what routes them to any_insurer.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-02",
+      "engine": {
+        "commit": "29752890e3f2fddbb0199d1cbf54828f328b5fea",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3215 merged 2026-01-20"
+      },
+      "doc_type": "exp_llm_fpm_strict",
+      "extraction_id": "33d07558-753f-4d12-a16b-11c0e0881770",
+      "config": {
+        "path": "files/llm_strict.request.json",
+        "sha256": "95f688fbf6b58e11c237fd487d17df3098fa41ba867023217b2c068478ac4b12"
+      },
+      "document": {
+        "docs_pdf": "portfolio_insurance_quotes.pdf",
+        "sha256": "66e731e0a676f6209347bfa1353ffb3e63a99f96959198a13ae1432ac2eed2d8"
+      },
+      "response": {
+        "path": "files/response_llm_strict.json",
+        "sha256": "b0973737455706d566fab859ac7b7cf2243b1ac49bbce9522c77c0a8a12320e7"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "exp_llm_fpm_strict",
+              "anyco",
+              0,
+              0
+            ]
+          ],
+          "actual": [
+            [
+              "exp_llm_fpm_strict",
+              "anyco",
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's delegation (autonomous pipeline run)",
+    "date": "2026-12-02"
+  }
+}

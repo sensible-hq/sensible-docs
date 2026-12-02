@@ -1,0 +1,13 @@
+{
+  "page": "docs/document extraction/portfolio.md",
+  "report": "docs-document-extraction-portfolio.html",
+  "commit": "0747f766c",
+  "uncommitted": true,
+  "tested_at": "2026-12-02 18:29 UTC",
+  "environment": "prod",
+  "overall": "pass",
+  "tests": {
+    "fingerprint_example_portfolio": "pass",
+    "extract_fallback_example_output": "pass"
+  }
+}
