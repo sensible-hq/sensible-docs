@@ -6,7 +6,7 @@
 - **Size and kind:** each prompt and comment has a word count and a kind: correction, new request, question, go-ahead, or unrelated. Code sorts the plain cases, such as "a" or "go ahead", and Jev answers five yes-or-no questions on the rest.
 - **The check:** after each report, Frances says whether it matches how the PR felt. Her answers are the test of the measure, the way the hand-labeled hunks test `classify.py`.
 - **Claim coverage:** the percent of the PR's claims, as `extract-testable-claims` listed them, that an evidence record or a page test checks.
-- **Where:** `scripts/docs_pr_metrics/effort.py`, run by the `effort-report` skill. Records stay on her machine in `~/.claude/docs-effort/`.
+- **Where:** `scripts/docs_pr_metrics/effort.py`, run by the `effort-report` skill, which is step 9 of `pipeline-for-pr`. Records stay on her machine in `~/.claude/docs-effort/`.
 
 Builds on the docs PR metrics (`.claude/sessions/metrics/design.md`), which count committed revisions only. That design names session back-and-forth as the largest thing it can't see. This tool measures it for one PR at a time.
 

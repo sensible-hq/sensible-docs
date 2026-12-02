@@ -18,6 +18,7 @@ Started: 2026-12-02
 - [x] Skill `effort-report`; `close-docs-pr` points to it in its report
 - [x] Design doc
 - [x] PR
+- [x] Step 9 of `pipeline-for-pr`, with its evidence spec; checked against a synthetic checklist
 - [x] Claim coverage per PR; extract-testable-claims always saves the claims list
 - [ ] Rerun #857 after 2026-12-08, when its post-merge window closes, and get Frances's check
 - [ ] After about 5 checks, compare the "more" and "less" answers with what the report counts

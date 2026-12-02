@@ -1,6 +1,6 @@
 ---
 name: effort-report
-description: Report how much effort one docs PR took Frances, as counts and sizes of the prompts she typed, the PR comments she wrote, her hand commits, and her post-merge edits, plus the percent of the PR's claims that tests cover, then save her check of whether the numbers match how it felt. Invoke when she asks for an effort report or effort stats on a docs PR, asks how much effort or back-and-forth a PR took, says she's finished her post-merge edits and wants the numbers, or asks for past effort records. Not for wrapping up a PR she just merged; close-docs-pr does that and then points here.
+description: Report how much effort one docs PR took Frances, as counts and sizes of the prompts she typed, the PR comments she wrote, her hand commits, and her post-merge edits, plus the percent of the PR's claims that tests cover, then save her check of whether the numbers match how it felt. Step 9 of pipeline-for-pr. Invoke when she asks for an effort report or effort stats on a docs PR, asks how much effort or back-and-forth a PR took, says she's finished her post-merge edits and wants the numbers, or asks for past effort records. Not for wrapping up a PR she just merged; close-docs-pr does that and then points here.
 argument-hint: "<docs-pr-number> | list"
 allowed-tools: Bash(python3 scripts/docs_pr_metrics/effort.py:*), Read
 ---
