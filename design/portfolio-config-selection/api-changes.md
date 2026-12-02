@@ -97,7 +97,7 @@ Present only on documents the request's fallback type extracted. The document's 
 
 ## Sample responses
 
-All three use the loan file from the docs scenario, segmented with an LLM. Pages are zero-based. Existing fields are trimmed; new fields are marked `/* new */`. Values such as scores and page ranges are illustrative.
+All three use the loan file from the docs scenario, segmented with an LLM. Pages are zero-based. Existing fields are trimmed to the ones that matter here. New fields and new array entries are marked `/* new */`. Values such as scores and page ranges are illustrative.
 
 | Pages | Document | Doc type: configs |
 | --- | --- | --- |
@@ -109,51 +109,157 @@ All three use the loan file from the docs scenario, segmented with an LLM. Pages
 
 ### Scenario 1: every doc type in normal mode
 
-Everything extracts. The appraisal's summary shows both form configs failed their fingerprints and ran anyway.
+Everything extracts. The appraisal's summary shows that both form configs failed their fingerprints and ran anyway.
 
 ```json
 {
   "segment_documents_with": "llm",
   "documents": [
     {
-      "documentType": "bank_statements", "configuration": "chase", "startPage": 0, "endPage": 5,
-      "output": { "classificationSummary": [
-        { "configuration": "chase", "fingerprints": 3, "fingerprintsPresent": 3, /* new */
-          "score": { "score": 14, "coverage": 1, "fieldsPresent": 14, "penalties": 0 },
-          "selection": "fingerprint_passed", /* new */
-          "message": "This config's fingerprint passed (3 of 3 tests), so Sensible ran it." }, /* new */
-        { "configuration": "wells_fargo", "fingerprints": 3, /* new entry */
-          "selection": "fingerprint_failed",
-          "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it." },
-        { "configuration": "any_bank", /* new entry */
-          "selection": "skipped_another_fingerprint_passed",
-          "message": "This config has no fingerprint, and another config's fingerprint passed, so Sensible skipped it." }
-      ] }
+      "documentType": "bank_statements",
+      "configuration": "chase",
+      "startPage": 0,
+      "endPage": 5,
+      "output": {
+        "classificationSummary": [
+          {
+            "configuration": "chase",
+            "fingerprints": 3,                    /* new */
+            "fingerprintsPresent": 3,             /* new */
+            "score": {
+              "score": 14,
+              "coverage": 1,
+              "fieldsPresent": 14,
+              "penalties": 0
+            },
+            "selection": "fingerprint_passed",    /* new */
+            "message": "This config's fingerprint passed (3 of 3 tests), so Sensible ran it."  /* new */
+          },
+          {                                       /* new entry */
+            "configuration": "wells_fargo",
+            "fingerprints": 3,
+            "selection": "fingerprint_failed",
+            "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."
+          },
+          {                                       /* new entry */
+            "configuration": "any_bank",
+            "selection": "skipped_another_fingerprint_passed",
+            "message": "This config has no fingerprint, and another config's fingerprint passed, so Sensible skipped it."
+          }
+        ]
+      }
     },
     {
-      "documentType": "bank_statements", "configuration": "any_bank", "startPage": 6, "endPage": 9,
-      "output": { "classificationSummary": [
-        { "configuration": "any_bank",
-          "score": { "score": 9, "coverage": 0.9, "fieldsPresent": 9, "penalties": 0 },
-          "selection": "ran_configs_missing_fingerprints", /* new */
-          "message": "No config's fingerprint passed. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran this config, which has no fingerprint." },
-        { "configuration": "chase", "fingerprints": 3, "selection": "fingerprint_failed", "message": "..." }, /* new entry */
-        { "configuration": "wells_fargo", "fingerprints": 3, "selection": "fingerprint_failed", "message": "..." } /* new entry */
-      ] }
+      "documentType": "bank_statements",
+      "configuration": "any_bank",
+      "startPage": 6,
+      "endPage": 9,
+      "output": {
+        "classificationSummary": [
+          {
+            "configuration": "any_bank",
+            "score": {
+              "score": 9,
+              "coverage": 0.9,
+              "fieldsPresent": 9,
+              "penalties": 0
+            },
+            "selection": "ran_configs_missing_fingerprints",   /* new */
+            "message": "No config's fingerprint passed. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran this config, which has no fingerprint."  /* new */
+          },
+          {                                       /* new entry */
+            "configuration": "chase",
+            "fingerprints": 3,
+            "selection": "fingerprint_failed",
+            "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."
+          },
+          {                                       /* new entry */
+            "configuration": "wells_fargo",
+            "fingerprints": 3,
+            "selection": "fingerprint_failed",
+            "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."
+          }
+        ]
+      }
     },
     {
-      "documentType": "appraisals", "configuration": "form_1004", "startPage": 11, "endPage": 38,
-      "output": { "coverage": 0.12, "classificationSummary": [
-        { "configuration": "form_1004", "fingerprints": 4, "fingerprintsPresent": 1,
-          "score": { "score": 3, "coverage": 0.12, "fieldsPresent": 3, "penalties": 0 },
-          "selection": "ran_all_configs", /* new */
-          "message": "No config's fingerprint passed, and every config in appraisals has one. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran all configs, including this one." },
-        { "configuration": "form_1073", "fingerprints": 4,
-          "score": { "score": 1, "coverage": 0.05, "fieldsPresent": 1, "penalties": 0 },
-          "selection": "ran_all_configs", "message": "..." }
-      ] }
+      "documentType": "pay_stubs",
+      "configuration": "any_payroll",
+      "startPage": 10,
+      "endPage": 10,
+      "output": {
+        "classificationSummary": [
+          {
+            "configuration": "any_payroll",
+            "score": {
+              "score": 7,
+              "coverage": 1,
+              "fieldsPresent": 7,
+              "penalties": 0
+            },
+            "selection": "no_fingerprinted_configs",   /* new */
+            "message": "No config in pay_stubs has a fingerprint, so Sensible ran all its configs."  /* new */
+          }
+        ]
+      }
+    },
+    {
+      "documentType": "appraisals",
+      "configuration": "form_1004",
+      "startPage": 11,
+      "endPage": 38,
+      "output": {
+        "coverage": 0.12,
+        "classificationSummary": [
+          {
+            "configuration": "form_1004",
+            "fingerprints": 4,                    /* new */
+            "fingerprintsPresent": 1,             /* new */
+            "score": {
+              "score": 3,
+              "coverage": 0.12,
+              "fieldsPresent": 3,
+              "penalties": 0
+            },
+            "selection": "ran_all_configs",       /* new */
+            "message": "No config's fingerprint passed, and every config in appraisals has one. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran all configs, including this one."  /* new */
+          },
+          {
+            "configuration": "form_1073",
+            "fingerprints": 4,                    /* new */
+            "score": {
+              "score": 1,
+              "coverage": 0.05,
+              "fieldsPresent": 1,
+              "penalties": 0
+            },
+            "selection": "ran_all_configs",       /* new */
+            "message": "No config's fingerprint passed, and every config in appraisals has one. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran all configs, including this one."  /* new */
+          }
+        ]
+      }
+    },
+    {
+      "documentType": "letters_of_explanation",
+      "configuration": "any_letter",
+      "startPage": 39,
+      "endPage": 39,
+      "output": {
+        "classificationSummary": [
+          {
+            "configuration": "any_letter",
+            "score": {
+              "score": 4,
+              "coverage": 1,
+              "fieldsPresent": 4,
+              "penalties": 0
+            },
+            "selection": "no_fingerprinted_configs",   /* new */
+            "message": "No config in letters_of_explanation has a fingerprint, so Sensible ran all its configs."  /* new */
+          }
+        ]
+      }
     }
-    /* pay_stubs and letters_of_explanation: one entry each, "selection": "no_fingerprinted_configs" */
   ],
   "errors": []
 }
@@ -161,19 +267,29 @@ Everything extracts. The appraisal's summary shows both form configs failed thei
 
 ### Scenario 2: doc types failing to extract because of strict mode
 
-`appraisals` is strict. `letters_of_explanation` is also strict, by mistake, and its only config has no fingerprint. No fallback type. The bank statements and pay stub are as in scenario 1.
+`appraisals` is strict. `letters_of_explanation` is also strict, by mistake, and its only config has no fingerprint. No fallback type. The bank statements and the pay stub extract exactly as in scenario 1, so they're left out.
 
 ```json
 {
   "segment_documents_with": "llm",
-  "documents": [ /* bank_statements x2 and pay_stubs, as in scenario 1 */ ],
+  "documents": [
+    /* bank_statements, pages 0-5 and 6-9, and pay_stubs, page 10: as in scenario 1 */
+  ],
   "errors": [
-    { "documentType": "appraisals", "startPage": 11, "endPage": 38,
-      "reason": "strict_no_fingerprint_match", /* new */
-      "error": "No fingerprints match for this PDF and fingerprint_mode is set to strict" },
-    { "documentType": "letters_of_explanation", "startPage": 39, "endPage": 39,
-      "reason": "strict_no_fingerprinted_configs", /* new */
-      "error": "Document type letters_of_explanation has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to run_configs_missing_fingerprints" }
+    {
+      "documentType": "appraisals",
+      "startPage": 11,
+      "endPage": 38,
+      "reason": "strict_no_fingerprint_match",      /* new */
+      "error": "No fingerprints match for this PDF and fingerprint_mode is set to strict"
+    },
+    {
+      "documentType": "letters_of_explanation",
+      "startPage": 39,
+      "endPage": 39,
+      "reason": "strict_no_fingerprinted_configs",  /* new */
+      "error": "Document type letters_of_explanation has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to run_configs_missing_fingerprints"  /* new message */
+    }
   ]
 }
 ```
@@ -189,25 +305,56 @@ The request adds `"fallback_type": "other_documents"`, whose only config, `catch
   "segment_documents_with": "llm",
   "fallback_type": "other_documents",
   "documents": [
-    /* bank_statements x2 and pay_stubs, as in scenario 1 */
+    /* bank_statements, pages 0-5 and 6-9, and pay_stubs, page 10: as in scenario 1 */
     {
-      "documentType": "other_documents", "configuration": "catch_all", "startPage": 11, "endPage": 38,
-      "fallback": { /* new */
+      "documentType": "other_documents",
+      "configuration": "catch_all",
+      "startPage": 11,
+      "endPage": 38,
+      "fallback": {                                 /* new */
         "reason": "strict_no_fingerprint_match",
-        "message": "The LLM assigned pages 11-38 to appraisals, but no config's fingerprint passed and its Fingerprint Mode is strict, so Sensible extracted them with the fallback type other_documents." },
-      "output": { "classificationSummary": [
-        { "configuration": "catch_all",
-          "score": { "score": 6, "coverage": 1, "fieldsPresent": 6, "penalties": 0 },
-          "selection": "no_fingerprinted_configs", /* new */
-          "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs." }
-      ] }
+        "message": "The LLM assigned pages 11-38 to appraisals, but no config's fingerprint passed and its Fingerprint Mode is strict, so Sensible extracted them with the fallback type other_documents."
+      },
+      "output": {
+        "classificationSummary": [
+          {
+            "configuration": "catch_all",
+            "score": {
+              "score": 6,
+              "coverage": 1,
+              "fieldsPresent": 6,
+              "penalties": 0
+            },
+            "selection": "no_fingerprinted_configs",   /* new */
+            "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs."  /* new */
+          }
+        ]
+      }
     },
     {
-      "documentType": "other_documents", "configuration": "catch_all", "startPage": 39, "endPage": 39,
-      "fallback": { /* new */
+      "documentType": "other_documents",
+      "configuration": "catch_all",
+      "startPage": 39,
+      "endPage": 39,
+      "fallback": {                                 /* new */
         "reason": "strict_no_fingerprinted_configs",
-        "message": "The LLM assigned pages 39-39 to letters_of_explanation, which has Fingerprint Mode strict but no config with a fingerprint, so Sensible extracted them with the fallback type other_documents." },
-      "output": { "classificationSummary": [ { "configuration": "catch_all", "selection": "no_fingerprinted_configs", "message": "..." } ] }
+        "message": "The LLM assigned pages 39-39 to letters_of_explanation, which has Fingerprint Mode strict but no config with a fingerprint, so Sensible extracted them with the fallback type other_documents."
+      },
+      "output": {
+        "classificationSummary": [
+          {
+            "configuration": "catch_all",
+            "score": {
+              "score": 3,
+              "coverage": 1,
+              "fieldsPresent": 3,
+              "penalties": 0
+            },
+            "selection": "no_fingerprinted_configs",   /* new */
+            "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs."  /* new */
+          }
+        ]
+      }
     }
   ],
   "errors": []
@@ -218,20 +365,40 @@ Today the same request returns scenario 2's documents and two generic `errors` i
 
 ### Standalone, for comparison
 
-The same `bank_statements` doc type, on the credit union statement alone, through `/extract/bank_statements`:
+The same `bank_statements` doc type, on the credit union statement alone, through `/extract/bank_statements`. Standalone responses use snake_case.
 
 ```json
-"classification_summary": [
-  { "configuration": "any_bank",
-    "score": { "value": 9, "fields_present": 9, "penalties": 0 },
-    "selection": "ran_configs_missing_fingerprints", /* new */
-    "message": "No config's fingerprint passed. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran this config, which has no fingerprint." }, /* new */
-  { "configuration": "chase", "fingerprints": 3, "selection": "fingerprint_failed", "message": "..." },
-  { "configuration": "wells_fargo", "fingerprints": 3, "selection": "fingerprint_failed", "message": "..." }
-]
+{
+  "type": "bank_statements",
+  "configuration": "any_bank",
+  "classification_summary": [
+    {
+      "configuration": "any_bank",
+      "score": {
+        "value": 9,
+        "fields_present": 9,
+        "penalties": 0
+      },
+      "selection": "ran_configs_missing_fingerprints",   /* new */
+      "message": "No config's fingerprint passed. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran this config, which has no fingerprint."  /* new */
+    },
+    {
+      "configuration": "chase",
+      "fingerprints": 3,
+      "selection": "fingerprint_failed",   /* new */
+      "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."  /* new */
+    },
+    {
+      "configuration": "wells_fargo",
+      "fingerprints": 3,
+      "selection": "fingerprint_failed",   /* new */
+      "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."  /* new */
+    }
+  ]
+}
 ```
 
-With `bank_statements` set to strict, the same request still returns HTTP 400, "No fingerprints match for this PDF and fingerprint_mode is set to strict".
+With `bank_statements` set to strict, the same request still returns HTTP 400 with the plain-text body "No fingerprints match for this PDF and fingerprint_mode is set to strict".
 
 ## Open questions for engineering
 
