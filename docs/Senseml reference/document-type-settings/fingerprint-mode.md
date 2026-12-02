@@ -40,3 +40,5 @@ If more than one config runs on a document, you get the extraction from the high
 ## Portfolio files
 
 When Sensible segments a portfolio using fingerprints, it ignores the document type's Fingerprint Mode setting. When an LLM segments a portfolio, Sensible applies the setting to each document in the portfolio. For more information, see [Fingerprints in LLM mode](doc:portfolio#fingerprints-in-llm-mode).
+
+{/* tested claims {"ids": ["fingerprint_segmentation_ignores_mode"]} */}

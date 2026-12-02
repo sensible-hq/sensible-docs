@@ -93,6 +93,8 @@ If your portfolios contain one kind of document in several layouts, for example 
 
 Use strict mode when you'd rather skip a document than extract it using a config written for another layout. For an example, see [Fingerprint mode example](doc:portfolio#fingerprint-mode-example).
 
+{/* tested claims {"ids": ["llm_fingerprint_passing_configs_only", "llm_normal_runs_unfingerprinted", "llm_normal_all_fingerprinted_runs_all", "llm_strict_skips_and_reports", "llm_strict_no_fingerprinted_configs", "llm_strict_skip_not_fallback"]} */}
+
 # Examples
 
 ## LLM example
@@ -819,6 +821,8 @@ If you leave out the Fallback Type parameter, the response contains only the two
 
 The following example shows choosing a config for each document that the LLM segments, using fingerprints. The portfolio contains two insurance quotes: an auto insurance quote from Anyco, and a general liability quote from another insurer. The `insurance_quotes` document type has a layout-based config with a fingerprint for Anyco quotes, and an LLM-based config without a fingerprint for quotes from any other insurer.
 
+{/* tested claims {"ids": ["fingerprint_mode_example_output", "fingerprint_mode_example_strict_output"]} */}
+
 ### Config
 
 **_Document type_**
@@ -839,11 +843,15 @@ The following example shows choosing a config for each document that the LLM seg
 {
   "fields": [
     {
-      "id": "policy_period",
-      "anchor": "policy period", /* an anchor is text that always occurs in the same position relative to your target data. Without an anchor, Sensible wouldn't know which page to search in for your target data. */
+      "id": "policy_number",
+      "anchor": { /* an anchor is text that always occurs in the same position relative to your target data. */
+        "match": {
+          "text": "policy number",
+          "type": "startsWith" /* line must start with the match */
+        }
+      },
       "method": {
-        "id": "label",
-        "position": "right"
+        "id": "box" /* extracts all lines inside a box */
       }
     },
     {
@@ -853,7 +861,7 @@ The following example shows choosing a config for each document that the LLM seg
       "method": {
         "id": "row", /* target data to extract is distributed on same horizontal line as anchor */
         "position": "right", /* default: right. target data is to left or right of anchor. enums: left | right. */
-        "tiebreaker": "second" /* extract the line in the second non-empty cell to the left of the anchor. default: returns all cells. */
+        "tiebreaker": "second" /* the row has a deductible, then a premium. extract the second non-empty cell to the right of the anchor, the premium */
       }
     }
   ],
@@ -942,9 +950,9 @@ The response contains extractions from two documents. The LLM classifies both qu
 
 ```json
 {
-  "policy_period": {
+  "policy_number": {
     "type": "string",
-    "value": "April 14, 2021 - Oct 14, 2021"
+    "value": "123456789"
   },
   "comprehensive_premium": {
     "source": "$150",
