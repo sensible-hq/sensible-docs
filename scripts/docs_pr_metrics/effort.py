@@ -57,6 +57,10 @@ UNRELATED_LEAD = re.compile(r"^(?:\W*(?:ok|okay|hey|so|also)\b)*\W*(?:this is )?
 # "more comments", "added another comment", "left a couple more comments": the comments are counted themselves
 COMMENT_POINTER = re.compile(r"^(?:i )?(?:added|left)? ?(?:another|more|a few|a couple(?: more)?|some|new)? ?comments?$", re.I)
 LEADING_PICK = re.compile(r"^(?:q?\d+[.:]?\s*)?[a-z][.,:]?(?:\s|$)", re.I)
+CLAIMS_DIR = "scripts/doc-detective/testable-claims"
+# A page test claims one thing; a table test claims one thing per row, so its rows count instead.
+TEST_ID = re.compile(r'\{/\*\s*(?:code\s+)?test\s+\{[^}]*"testId":\s*"([^"]+)"')
+ROW_ID = re.compile(r'\{/\*\s*row\s+\{[^}]*"rowId":\s*"([^"]+)"')
 CLAUDE_REPLY = re.compile(r"^(?:Fixed|Done|Addressed|Changed|Removed|Reworded) in [0-9a-f]{7,40}\b")
 CLAUDE_TEMPLATE = re.compile(r"^\*\*Doc-test evidence\*\*")
 
@@ -336,6 +340,46 @@ def post_merge_commits(log: str, pr: int) -> tuple[list[dict], list[dict]]:
     return direct, followups
 
 
+def added_tests(diff: str) -> set[str]:
+    """IDs of the page tests and table-test rows a diff adds, each one claim checked."""
+    out = set()
+    for line in diff.splitlines():
+        if line.startswith("+") and not line.startswith("+++"):
+            out |= set(TEST_ID.findall(line)) | {f"row:{r}" for r in ROW_ID.findall(line)}
+    return out
+
+
+def claim_files(paths: list[str], pr: int) -> tuple[str | None, str | None, list[str]]:
+    """The PR's claims list, its scores, and its evidence records, from a listing of CLAIMS_DIR."""
+    claims = scored = None
+    records = []
+    for p in paths:
+        parts = p.split("/")
+        if len(parts) < 5 or not re.match(rf"pr-{pr}-", parts[3]):
+            continue
+        if parts[4:] == ["claims", f"pr{pr}-claims.json"]:
+            claims = p
+        elif parts[4:] == ["claims", f"pr{pr}-scored.json"]:
+            scored = p
+        elif len(parts) == 5 and p.endswith(".json"):
+            records.append(p)
+    return claims, scored, sorted(records)
+
+
+def coverage(claims: list | None, scored: list | None, records: int, tests: int) -> dict:
+    covered = records + tests
+    out = {"claims": None, "worth_testing": None, "records": records, "page_tests": tests,
+           "covered": covered, "percent": None, "percent_worth_testing": None}
+    if claims is not None:
+        out["claims"] = len(claims)
+        out["percent"] = round(100 * min(covered, len(claims)) / len(claims)) if claims else None
+    if scored is not None:
+        worth = sum(1 for c in scored if c.get("verdict") == "test")
+        out["worth_testing"] = worth
+        out["percent_worth_testing"] = round(100 * min(covered, worth) / worth) if worth else None
+    return out
+
+
 # ---------- adapters ----------
 
 def store_dir() -> Path:
@@ -401,6 +445,20 @@ def branch_edits(git: M.Git, pr: int, merge: str) -> dict:
             "doc_lines": sum(c["doc_lines"] for c in commits)}
 
 
+def claim_coverage(git: M.Git, pr: int, merge: str, post: dict, files: list[str]) -> dict:
+    """Claims from extract-testable-claims, against the evidence records and the page tests that check them.
+
+    Page tests count when the PR adds them, or a commit in the post-merge window adds them to its pages."""
+    listing = git("ls-tree", "-r", "--name-only", "origin/v0", CLAIMS_DIR).splitlines()
+    claims_path, scored_path, records = claim_files(listing, pr)
+    load = (lambda p: json.loads(git("show", f"origin/v0:{p}")) if p else None)
+    tests = added_tests(git.diff(f"{merge}^1", merge))
+    for c in post["direct"] + post["followups"]:
+        tests |= added_tests(git("show", "-U0", "--format=", c["sha"], "--", *files))
+    return {**coverage(load(claims_path), load(scored_path), len(records), len(tests)),
+            "test_ids": sorted(tests), "record_files": records}
+
+
 def post_merge(git: M.Git, pr: int, merge: str, merged_at: datetime, files: list[str]) -> dict:
     if not files:
         return {"direct": [], "followups": [], "until": "", "open": False}
@@ -452,6 +510,7 @@ def render(rec: dict) -> str:
               f"{sum(d['lines'] for d in pm['direct'])} lines |",
               f"| Follow-up PRs on the same pages | {len(pm['followups'])} | "
               f"{sum(d['lines'] for d in pm['followups'])} lines |", ""]
+    lines += [claims_line(rec.get("claims")), ""]
 
     if pt["unrelated"]["count"] or ct["unrelated"]["count"]:
         lines += [f"Left out as unrelated to this PR: {pt['unrelated']['count']} prompt(s) and "
@@ -482,25 +541,40 @@ def render(rec: dict) -> str:
     return "\n".join(lines)
 
 
+def claims_line(cl: dict | None) -> str:
+    if not cl:
+        return "Claim coverage: not measured."
+    tested = f"{cl['covered']} tested ({cl['records']} evidence records, {cl['page_tests']} page tests)"
+    if cl["claims"] is None:
+        return (f"Claim coverage: unknown, because no claims list was saved for this PR; {tested}. "
+                f"extract-testable-claims saves it to {CLAIMS_DIR}/pr-<N>-<feature>/claims/.")
+    out = f"Claim coverage: {cl['percent']}% of {cl['claims']} claims"
+    if cl["worth_testing"] is not None:
+        out += f", {cl['percent_worth_testing']}% of the {cl['worth_testing']} Jev scored worth testing"
+    return f"{out}; {tested}."
+
+
 def _short(text: str, n: int = 100) -> str:
     t = re.sub(r"\s+", " ", text).strip()
     return t if len(t) <= n else t[: n - 1] + "…"
 
 
 def render_list(records: list[dict]) -> str:
-    rows = ["| PR | Merged | Prompts | Words | Corrections | Comments | Post-merge lines | Your check |",
-            "|---|---|---|---|---|---|---|---|"]
+    rows = ["| PR | Merged | Prompts | Words | Corrections | Comments | Post-merge lines | Claims tested | Your check |",
+            "|---|---|---|---|---|---|---|---|---|"]
     for r in sorted(records, key=lambda r: r["merged"]):
         pt, ct = r["prompts"]["tally"], r["comments"]["tally"]
         counted = [k for k in KINDS if k != "unrelated"]
         pm = r["post_merge"]
-        rows.append("| #{} | {} | {} | {} | {} | {} | {} | {} |".format(
+        cl = r.get("claims") or {}
+        tested = f"{cl['percent']}%" if cl.get("percent") is not None else "unknown"
+        rows.append("| #{} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
             r["pr"], r["merged"][:10],
             sum(pt[k]["count"] for k in counted),
             sum(pt[k]["words"] + ct[k]["words"] for k in counted),
             pt["correction"]["count"] + ct["correction"]["count"],
             sum(ct[k]["count"] for k in counted),
-            f"{sum(d['lines'] for d in pm['direct'])}" + (" (open)" if pm["open"] else ""),
+            f"{sum(d['lines'] for d in pm['direct'])}" + (" (open)" if pm["open"] else ""), tested,
             (r.get("verdict") or {}).get("feels", "")))
     return "\n".join(rows) + "\n"
 
@@ -540,6 +614,7 @@ def measure(pr: int, repo: Path) -> dict:
     classify(prompts, info["title"])
     classify(comments, info["title"])
     merged_at = M.ts(info["mergedAt"])
+    post = post_merge(git, pr, merge, merged_at, doc_files)
     return {
         "pr": pr, "title": info["title"], "merged": info["mergedAt"],
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -549,7 +624,8 @@ def measure(pr: int, repo: Path) -> dict:
         "comments": {"tally": tally(comments), "claude_replies_skipped": skipped,
                      "items": [asdict(i) for i in comments]},
         "branch": branch_edits(git, pr, merge),
-        "post_merge": post_merge(git, pr, merge, merged_at, doc_files),
+        "post_merge": post,
+        "claims": claim_coverage(git, pr, merge, post, doc_files),
         "verdict": None,
     }
 

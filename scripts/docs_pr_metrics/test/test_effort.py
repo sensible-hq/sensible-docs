@@ -182,7 +182,7 @@ def test_render_leaves_unrelated_out_of_the_totals():
 
 def test_render_list_shows_the_verdict():
     out = E.render_list([record(verdict={"feels": "more", "note": ""})])
-    assert "| #857 | 2026-12-01 | 1 | 3 | 1 | 0 | 12 (open) | more |" in out
+    assert "| #857 | 2026-12-01 | 1 | 3 | 1 | 0 | 12 (open) | unknown | more |" in out
 
 
 def test_verdict_round_trip(tmp_path, monkeypatch):
@@ -194,3 +194,42 @@ def test_verdict_round_trip(tmp_path, monkeypatch):
     assert json.loads(path.read_text())["verdict"]["feels"] == "less"
     with pytest.raises(SystemExit):
         E.main(["verdict", "857", "fine"])
+
+
+def test_added_tests_counts_page_tests_and_table_rows_but_not_the_table_test():
+    diff = "\n".join([
+        "+++ b/docs/p.md",
+        '+{/* code test {"testId": "extract_example", "description": "x"} */}',
+        '+{/* test {"testId": "ui_tab", "description": "y"} */}',
+        '+{/* table test {"testId": "rows_tests", "table": "t"} */}',
+        '+{/* row {"rowId": "first", "fixture": {"name": "f"}} */}',
+        '+{/* row {"rowId": "second"} */}',
+        '-{/* code test {"testId": "removed_one"} */}',
+        ' {/* code test {"testId": "unchanged_one"} */}',
+    ])
+    assert E.added_tests(diff) == {"extract_example", "ui_tab", "row:first", "row:second"}
+
+
+def test_claim_files_finds_the_prs_lists_and_records_only():
+    d = E.CLAIMS_DIR
+    paths = [f"{d}/pr-857-fallback/claims/pr857-claims.json", f"{d}/pr-857-fallback/claims/pr857-scored.json",
+             f"{d}/pr-857-fallback/fallback_llm_unknown.json", f"{d}/pr-857-fallback/files/response_1.json",
+             f"{d}/pr-857-fallback/README.md", f"{d}/pr-8570-other/x.json", f"{d}/pr-858-batch/y.json"]
+    claims, scored, records = E.claim_files(paths, 857)
+    assert claims.endswith("pr857-claims.json") and scored.endswith("pr857-scored.json")
+    assert records == [f"{d}/pr-857-fallback/fallback_llm_unknown.json"]
+
+
+def test_coverage():
+    scored = [{"verdict": "test"}] * 4 + [{"verdict": "skip"}]
+    cov = E.coverage([{}] * 10, scored, records=2, tests=1)
+    assert (cov["percent"], cov["percent_worth_testing"]) == (30, 75)
+    assert E.coverage([{}] * 2, None, records=3, tests=0)["percent"] == 100     # capped
+    assert E.coverage(None, None, records=1, tests=0)["percent"] is None        # no list saved
+
+
+def test_render_says_when_no_claims_list_was_saved():
+    cov = E.coverage(None, None, records=3, tests=0)
+    assert "unknown, because no claims list was saved" in E.render(record(claims=cov))
+    cov = E.coverage([{}] * 19, [{"verdict": "test"}] * 15, records=5, tests=1)
+    assert "32% of 19 claims, 40% of the 15 Jev scored worth testing" in E.render(record(claims=cov))

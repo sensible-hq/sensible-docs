@@ -5,6 +5,7 @@
 - **What it measures:** how much Frances put into one docs PR, from the first prompt to the edits after merge: the prompts she typed, the PR comments she wrote, her hand commits, and her edits to the same pages on `v0` after the merge.
 - **Size and kind:** each prompt and comment has a word count and a kind: correction, new request, question, go-ahead, or unrelated. Code sorts the plain cases, such as "a" or "go ahead", and Jev answers five yes-or-no questions on the rest.
 - **The check:** after each report, Frances says whether it matches how the PR felt. Her answers are the test of the measure, the way the hand-labeled hunks test `classify.py`.
+- **Claim coverage:** the percent of the PR's claims, as `extract-testable-claims` listed them, that an evidence record or a page test checks.
 - **Where:** `scripts/docs_pr_metrics/effort.py`, run by the `effort-report` skill. Records stay on her machine in `~/.claude/docs-effort/`.
 
 Builds on the docs PR metrics (`.claude/sessions/metrics/design.md`), which count committed revisions only. That design names session back-and-forth as the largest thing it can't see. This tool measures it for one PR at a time.
@@ -51,6 +52,16 @@ Edits Frances makes in the ReadMe editor sync to `v0` as direct commits named `U
 Rules apply top to bottom. Jev sees the PR title, the message, and the last 2,000 characters of Claude's reply before it; for a comment, the diff lines it's attached to. Unrelated items are left out of the totals and counted in a line of their own. The questions are in `QUESTIONS` in `effort.py`. The model is pinned to `jev-1.14.0`, and every response is recorded in `~/.claude/docs-effort/jev-recordings/`, so `--replay` reruns a report without calling the API.
 
 On #857, 47 prompts: 10 corrections, 12 new requests, 10 questions, 10 go-aheads, and 5 unsettled. 2 were left out as unrelated. All 16 comments sorted, 12 of them as corrections.
+
+## Claim coverage
+
+The share of the PR's claims that a test checks. The denominator is the claims list `extract-testable-claims` saves to `scripts/doc-detective/testable-claims/pr-<N>-<feature>/claims/`: every claim split from the docs change, and Jev's scores, where `test` marks the ones worth testing. The report gives both percentages.
+
+A claim counts as tested if it has an evidence record in that folder, or a page test checks it. Page tests count when the PR adds them, or a commit on `v0` adds them to the PR's pages within the 7-day window. Tests often come in a follow-up PR: #825's page test came in #840. A table test counts one claim per row.
+
+Records and tests aren't matched to the claims one by one, so the count can include a test of a claim the list doesn't have. The percentage is capped at 100. Before 2026-12-02 the skill saved the list only for some PRs: #825 has it and #858 doesn't. Without the list, the report says the coverage is unknown and still gives the number tested.
+
+On #857: 6 tested (5 records, 1 page test) of 19 claims is 32%, and 40% of the 15 worth testing. On #825: 4 of 13 is 31%, and 50% of 8.
 
 ## Size
 
