@@ -48,14 +48,14 @@ This doc lists the difficulties, then proposes one model that covers every case,
 
 ## The moving parts today
 
-| Level | Setting | Values | What it does |
-| --- | --- | --- | --- |
-| Request | endpoint | a doc type in the path, such as `/extract_from_url/{document_type}`; or none, with a `types` list in the body, such as `/extract_from_url` | Standalone extraction, or portfolio extraction |
-| Portfolio request | `segment_documents_with` | `fingerprints` (default), `llm` | How to split the portfolio into documents |
-| Portfolio request | `fallback_type` | a doc type | Catch-all for pages no doc type claims |
-| Doc type | Description | text | What the LLM classifies by, in LLM mode |
-| Doc type | `fingerprint_mode` | `fallback_to_all` (app: "normal"), `strict` | What happens when no config's fingerprint passes |
-| Config | `fingerprint` | standalone syntax or portfolio syntax | Whether a config applies to a document, and, in fingerprint segmentation, where documents start and end |
+| Level | Setting | Values | Applies to | What it does |
+| --- | --- | --- | --- | --- |
+| Request | endpoint | a doc type in the path, such as `/extract_from_url/{document_type}`; or none, with a `types` list in the body, such as `/extract_from_url` | Both: it's the choice between them | Standalone extraction, or portfolio extraction |
+| Request | `segment_documents_with` | `fingerprints` (default), `llm` | Portfolio | How to split the portfolio into documents |
+| Request | `fallback_type` | a doc type | Portfolio | Catch-all for pages no doc type claims |
+| Doc type | Description | text | Portfolio, `llm` segmentation only | What the LLM classifies documents by |
+| Doc type | `fingerprint_mode` | `fallback_to_all` (app: "normal"), `strict` | Both, unevenly: standalone; each document in `llm` segmentation; only the fallback type in `fingerprints` segmentation | What happens when no config's fingerprint passes |
+| Config | `fingerprint` | standalone syntax or portfolio syntax | Both: standalone syntax chooses configs (standalone, and per document in `llm` segmentation); portfolio syntax finds page ranges (`fingerprints` segmentation) | Whether a config applies to a document, and, in `fingerprints` segmentation, where documents start and end |
 
 ## Difficulties
 
