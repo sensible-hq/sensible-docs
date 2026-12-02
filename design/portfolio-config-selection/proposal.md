@@ -38,7 +38,13 @@ The following mockup is the Fingerprint Mode page written to cover the current d
 >
 > If you use a config in both standalone and portfolio requests, write its fingerprint in portfolio syntax, **except that in a portfolio an LLM segments, Sensible evaluates it in standalone syntax**: it ignores the Page and Offset parameters, and the config passes when 50% of the matches pass instead of all of them. A flat array `[A, B]` means "A, then B on a later line" in standalone syntax, and "A and B anywhere on the same page" in portfolio syntax. A fingerprint written in standalone syntax in a portfolio that fingerprints segment applies to any page, so the document continues until another document's first page matches.
 
-Under the proposed model, the same page is three sentences. Step 2 runs the configs whose fingerprints pass. If none pass, the document type's policy either runs the configs without fingerprints or skips the document. Skipped documents go to the catch-all type, or into the leftovers list with a reason.
+## The same page under the proposed model: a mockup
+
+The following mockup is the same page written for the model this doc proposes (see [A simpler model](#a-simpler-model)). It uses the proposed names, `when_no_fingerprint_matches` and `catch_all_type`, and it applies to standalone and portfolio requests alike.
+
+> **When no fingerprint matches**
+>
+> For each document, Sensible runs the configs whose fingerprints pass. If none pass, the document type's When No Fingerprint Matches setting either runs the configs without fingerprints (`run_configs_without_fingerprints`) or skips the document (`skip_document`). Sensible extracts a skipped document using the request's catch-all document type if you name one, and otherwise lists it in the response's leftovers, with its page range and the reason.
 
 ## Why this doc exists
 
