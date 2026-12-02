@@ -24,12 +24,12 @@ Related PRs: sensible-hq/sensible#2812 (context). Preliminary research and hando
 - [x] **4. Write the example page** (`create-docs-example`)
   - Page: `docs/document extraction/portfolio.md`, new "Fingerprint mode example" section
   - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/868
-- [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
+- [x] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed: `portfolio.md` (new "Fingerprints in LLM mode" section, pointer from the LLM mode step), `fingerprint-mode.md` (excerpt, scope list, Portfolio files section; two pre-existing sentences reworded for the judge), `reference/openapi_extraction.json` (`PortfolioError` and the `errors` array descriptions)
   - Vale and Jev judge results: Vale clean on changed lines. Jev: no violations on changed lines; left two advisory false positives ("segments" as a verb; the house download table) and one unsure at 0.30 on the scoring sentence
 - [ ] **6. Extract testable claims** (`extract-testable-claims`)
-  - Claims Frances picked:
-  - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
+  - Claims Frances picked: delegated; Claude recorded all 9 (all scored `test`) as record-only, because no code-test kind runs LLM segmentation, multi-config fixtures, or expected `errors` entries
+  - Records: `scripts/doc-detective/testable-claims/pr-868-llm-fingerprint-mode/`
 - [ ] **7. Add tests** (`add-doc-tests`)
   - Tests added, or why not:
 - [ ] **8. Hand off for merge**

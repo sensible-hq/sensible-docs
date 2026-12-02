@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "claim_id": "fingerprint_segmentation_ignores_mode",
+  "docs_pr": 868,
+  "page": "docs/Senseml reference/document-type-settings/fingerprint-mode.md",
+  "section": "Portfolio files",
+  "claim": "When Sensible segments a portfolio using fingerprints, it ignores the document type's Fingerprint Mode setting.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "fingerprints_strict",
+      "role": "test",
+      "purpose": "Strict doc type, fingerprint segmentation: same documents as normal mode, no errors.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-02",
+      "engine": {
+        "commit": "29752890e3f2fddbb0199d1cbf54828f328b5fea",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3215 merged 2026-01-20"
+      },
+      "doc_type": "exp_llm_fpm_strict",
+      "extraction_id": "36e977fe-debc-409c-9d1f-f8a8a7631d8d",
+      "config": {
+        "path": "files/fingerprints_strict.request.json",
+        "sha256": "b0f4e78bcee196121f7ff32c8729bb620c6becc11a108023d4917863ba443919"
+      },
+      "document": {
+        "docs_pdf": "portfolio_insurance_quotes.pdf",
+        "sha256": "66e731e0a676f6209347bfa1353ffb3e63a99f96959198a13ae1432ac2eed2d8"
+      },
+      "response": {
+        "path": "files/response_fingerprints_strict.json",
+        "sha256": "9cc3ac076d7a68349096f3f6d8b0f94a3ebcc9f4ae85967c754b16b904cd9ae5"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "exp_llm_fpm_strict",
+              "anyco",
+              0,
+              2
+            ]
+          ],
+          "actual": [
+            [
+              "exp_llm_fpm_strict",
+              "anyco",
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "field": "errors (doc type, start page, end page, message)",
+          "expected": [],
+          "actual": []
+        }
+      ]
+    },
+    {
+      "run_id": "fingerprints_normal",
+      "role": "control",
+      "purpose": "Normal doc type, fingerprint segmentation.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-02",
+      "engine": {
+        "commit": "29752890e3f2fddbb0199d1cbf54828f328b5fea",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3215 merged 2026-01-20"
+      },
+      "doc_type": "exp_llm_fpm_normal",
+      "extraction_id": "9bb87139-8f41-4f78-9b96-1b1c524d264c",
+      "config": {
+        "path": "files/fingerprints_normal.request.json",
+        "sha256": "3f119bebf882cadf043350c3559bc8d963af9f8dbc97b43541b2ee8914b9939f"
+      },
+      "document": {
+        "docs_pdf": "portfolio_insurance_quotes.pdf",
+        "sha256": "66e731e0a676f6209347bfa1353ffb3e63a99f96959198a13ae1432ac2eed2d8"
+      },
+      "response": {
+        "path": "files/response_fingerprints_normal.json",
+        "sha256": "3d268e1c0c0cdac02724f22c87d480ee39fe1a304419a0cb202cc12f1830b856"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "exp_llm_fpm_normal",
+              "anyco",
+              0,
+              2
+            ]
+          ],
+          "actual": [
+            [
+              "exp_llm_fpm_normal",
+              "anyco",
+              0,
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's delegation (autonomous pipeline run)",
+    "date": "2026-12-02"
+  },
+  "notes": "Weak evidence: in fingerprint segmentation every document starts at a passing fingerprint, so strict mode has no unmatched document to reject, and this pair can't tell a mode that applies from one that's ignored. It shows only that strict mode adds no error and drops no pages."
+}

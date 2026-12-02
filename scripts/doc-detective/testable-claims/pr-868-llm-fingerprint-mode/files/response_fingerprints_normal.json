@@ -1,0 +1,33 @@
+{
+  "id": "9bb87139-8f41-4f78-9b96-1b1c524d264c",
+  "status": "COMPLETE",
+  "types": [
+    "exp_llm_fpm_normal"
+  ],
+  "segment_documents_with": "fingerprints",
+  "errors": [],
+  "page_count": 3,
+  "documents": [
+    {
+      "documentType": "exp_llm_fpm_normal",
+      "configuration": "anyco",
+      "startPage": 0,
+      "endPage": 2,
+      "parsedDocument": {
+        "policy_number": {
+          "type": "string",
+          "value": "123456789"
+        },
+        "comprehensive_premium": {
+          "source": "$150",
+          "value": 150,
+          "unit": "$",
+          "type": "currency"
+        }
+      },
+      "configsRun": [
+        "anyco"
+      ]
+    }
+  ]
+}
