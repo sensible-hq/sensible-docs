@@ -9,6 +9,7 @@ on:
       - 'scripts/style/**'
       - 'scripts/pipeline/**'
       - 'scripts/docs_pr_metrics/**'
+      - 'scripts/bot/**'
       - '.claude/hooks/pipeline_evidence_gate.py'
       - 'style-rules/**'
       - '.github/styles/**'
@@ -28,6 +29,7 @@ on:
       - 'scripts/style/**'
       - 'scripts/pipeline/**'
       - 'scripts/docs_pr_metrics/**'
+      - 'scripts/bot/**'
       - '.claude/hooks/pipeline_evidence_gate.py'
       - 'style-rules/**'
       - '.github/styles/**'
@@ -51,6 +53,7 @@ jobs:
           - scripts/style/test
           - scripts/pipeline/test
           - scripts/docs_pr_metrics/test
+          - scripts/bot/test
 
     steps:
       - name: Checkout repository
