@@ -1376,16 +1376,22 @@
         "description": "A custom schema that you define using a [postprocessor](doc:postprocessors). For example, define this output when your app consumes a pre-existing schema and you don't want to use   Sensible's `parsed_document` schema."
       },
       "ReviewStatuses": {
-        "type": "string",
-        "nullable": true,
-        "enum": [
+        "type": "array",
+        "description": "The review status for each document in the portfolio, in order of their page ranges in the portfolio.  For more information, see [Human review](doc:human-review). Specify a webhook in the extraction request so that you can get a push notification when  a review status in the reviewStatuses array changes to `APPROVED` or `REJECTED` for extractions that returned `NEEDS_REVIEW`.",
+        "items": {
+          "type": "string",
+          "nullable": true,
+          "enum": [
+            "NEEDS_REVIEW",
+            "APPROVED",
+            null,
+            "REJECTED"
+          ]
+        },
+        "example": [
           "NEEDS_REVIEW",
-          "APPROVED",
-          null,
-          "REJECTED"
-        ],
-        "example": "NEEDS_REVIEW",
-        "description": "The review status for each document in the portfolio, in order of their page ranges in the portfolio.  For more information, see [Human review](doc:human-review). Specify a webhook in the extraction request so that you can get a push notification when  a review status in the reviewStatuses array changes to `APPROVED` or `REJECTED` for extractions that returned `NEEDS_REVIEW`."
+          null
+        ]
       },
       "ReviewStatus": {
         "type": "string",
@@ -1631,6 +1637,9 @@
           "segment_documents_with": {
             "$ref": "#/components/schemas/SegmentDocumentsWith"
           },
+          "fallback_type": {
+            "$ref": "#/components/schemas/PortfolioFallbackTypeResponse"
+          },
           "reviewStatuses": {
             "$ref": "#/components/schemas/ReviewStatuses"
           },
@@ -1715,6 +1724,9 @@
           },
           "segment_documents_with": {
             "$ref": "#/components/schemas/SegmentDocumentsWith"
+          },
+          "fallback_type": {
+            "$ref": "#/components/schemas/PortfolioFallbackTypeResponse"
           },
           "webhook": {
             "$ref": "#/components/schemas/Webhook"
@@ -2719,6 +2731,11 @@
         "type": "string",
         "example": "other_documents",
         "description": "If your portfolios contain unknown document types mixed with known document types, use this parameter to define a catch-all fallback document type that extracts from the unknown types using an LLM-based config. The fallback runs on pages that the portfolio's other document types don't match. You must specify the fallback in the Types parameter. For more information, see [Multi-document extraction](doc:portfolio)."
+      },
+      "PortfolioFallbackTypeResponse": {
+        "type": "string",
+        "example": "other_documents",
+        "description": "The fallback document type that the extraction request named in its Fallback Type parameter. Absent if the request named none. For more information, see [Multi-document extraction](doc:portfolio)."
       },
       "PortfolioError": {
         "type": "object",
