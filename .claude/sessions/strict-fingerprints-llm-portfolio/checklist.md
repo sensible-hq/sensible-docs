@@ -30,8 +30,8 @@ Related PRs: sensible-hq/sensible#2812 (context). Preliminary research and hando
 - [x] **6. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked: delegated; Claude recorded all 9 (all scored `test`) as record-only, because no code-test kind runs LLM segmentation, multi-config fixtures, or expected `errors` entries
   - Records: `scripts/doc-detective/testable-claims/pr-868-llm-fingerprint-mode/`
-- [ ] **7. Add tests** (`add-doc-tests`)
+- [x] **7. Add tests** (`add-doc-tests`)
   - Tests added, or why not: no new markup; all 9 claims are record-only (no code-test kind runs LLM segmentation). Added the `tested claims` comments, and re-ran the page's 2 existing code tests after the edits: both pass (report `scripts/doc-detective/reports/docs-document-extraction-portfolio.html`)
 - [ ] **8. Hand off for merge**
-  - Frances merged the docs PR:
-  - `close-docs-pr` ran:
+  - Frances merged the docs PR: not yet; handed off for review 2026-12-02
+  - `close-docs-pr` ran: not yet; runs after Frances merges
