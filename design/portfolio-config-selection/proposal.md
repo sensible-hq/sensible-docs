@@ -40,7 +40,7 @@ The following mockup is the Fingerprint Mode page written to cover the current d
 
 ## The same page under the proposed model: a mockup
 
-The following mockup is the same page written for the model this doc proposes (see [A simpler model](#a-simpler-model)). It uses the proposed names, `when_no_fingerprint_matches` and `catch_all_type`, and it applies to standalone and portfolio requests alike.
+The following mockup is the same page written for the model this doc proposes. It uses the proposed names, `when_no_fingerprint_matches` and `catch_all_type`. Nothing in it varies by request kind: it holds for standalone requests and for portfolios split either way. The one difference, that a standalone request has no catch-all type, falls out of the last sentence (see the table in [A simpler model](#a-simpler-model)).
 
 > **When no fingerprint matches**
 >
@@ -127,7 +127,7 @@ That's why Fingerprint Mode can't apply to matched documents in fingerprint mode
 
 ## A simpler model
 
-One pipeline, the same three steps in every mode. Each step has one job and one place to configure it.
+One pipeline, the same three steps for every request: standalone, portfolio split by `llm`, and portfolio split by `fingerprints`. Each step has one job and one place to configure it. Only step 1 varies by request kind. Steps 2 and 3 follow the same rule in all three, as the table below shows.
 
 ```mermaid
 flowchart TD
@@ -135,14 +135,24 @@ flowchart TD
     B --> C["3. Handle the leftovers<br/>pages or documents nothing extracted"]
 ```
 
+| Step | Standalone | Portfolio, `llm` | Portfolio, `fingerprints` |
+| --- | --- | --- | --- |
+| 1. Find documents | **Varies.** No split: the whole file is one document, of the doc type in the endpoint path | **Varies.** The LLM assigns page ranges and doc types from descriptions | **Varies.** Portfolio-syntax page tests (`first`, `last`, ...) assign page ranges and doc types |
+| 2. Choose configs | **Same.** Test each config's fingerprint on the document. Run the ones that pass. If none pass, apply `when_no_fingerprint_matches` | **Same** | **Same.** The config whose page tests found the document passes by definition, so it runs. The step also runs, unchanged, on documents the catch-all type picks up |
+| 3. Handle leftovers | **Same rule, fewer cases.** No pages can go unclaimed, and there's no catch-all type, so a skipped document is reported in the response instead of failing the request with a 400 | **Same.** Unclaimed documents and skipped documents go to the catch-all type, or are reported | **Same.** Unclaimed page runs and skipped documents go to the catch-all type, or are reported |
+
+What changes from today, by request kind:
+
+- **Standalone:** strict mode's 400 becomes a reported skip.
+- **Portfolio, `llm`:** step 2 is already today's behavior. A skipped document now reaches the catch-all type.
+- **Portfolio, `fingerprints`:** step 1 stops choosing the config, which moves the config choice into step 2. The catch-all type's policy now applies the same way as any doc type's policy, so a catch-all that skips reports its pages instead of dropping them silently.
+
 **Step 1: find documents.** The output is a list of (page range, doc type), plus any pages no doc type claims. A standalone request skips the split: one document, the whole file, with the doc type in the endpoint path. A portfolio request splits the file with `segment_documents_with`: with `llm`, the LLM decides from descriptions; with `fingerprints`, the default, page-typed tests decide. Step 1 never chooses a config.
 
 **Step 2: choose configs.** The same rule in every mode, standalone included: test each config's fingerprint on the document; run the configs that pass; if none passes, apply the doc type's one policy, `when_no_fingerprint_matches`:
 
 - `run_configs_without_fingerprints` (today's `fallback_to_all`, renamed to say what it does)
 - `skip_document`
-
-In fingerprint segmentation, step 2 re-checks the configs whose fingerprints segmented the document, so the rule really is the same everywhere.
 
 **Step 3: handle leftovers.** Two kinds of leftover, treated the same way:
 
