@@ -103,6 +103,7 @@ Added only to documents the request's fallback type extracted. The document's ow
 | --- | --- | --- | --- |
 | `unclaimed_pages` | No document type claimed the pages: no fingerprint matched them, or the LLM didn't assign them to any other document type. | Doesn't apply | Fingerprint segmentation: "No fingerprint matched pages {start}-{end}, so Sensible extracted them with the fallback type {fallback}." LLM segmentation: "The LLM didn't assign pages {start}-{end} to any other document type, so Sensible extracted them with the fallback type {fallback}." |
 | `strict_no_fingerprint_match` | Change 6: the document's type skipped it in strict mode, and the fallback type picked it up. | `strict`, on the document's original type | "The LLM assigned pages {start}-{end} to {doc type}, but no config's fingerprint passed and its Fingerprint Mode is strict, so Sensible extracted them with the fallback type {fallback}." |
+| `strict_no_fingerprinted_configs` | Change 6: the document's type is strict and has no fingerprinted configs, so it skipped the document, and the fallback type picked it up. | `strict`, on the document's original type | "The LLM assigned pages {start}-{end} to {doc type}, which has Fingerprint Mode strict but no config with a fingerprint, so Sensible extracted them with the fallback type {fallback}." |
 
 ### `errors[].reason`
 
@@ -117,6 +118,173 @@ One new field on each `errors` item (`PortfolioError`). `documentType`, `error`,
 | `config_has_no_fingerprints` | Fingerprint segmentation found no documents at all, and this config has no fingerprint. | Doesn't apply | Unchanged: "Configuration {config} has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
 
 The standalone 400 in strict mode keeps its message, "No fingerprints match for this PDF and fingerprint_mode is set to strict". It isn't an `errors` item.
+
+## What the API returns today
+
+Checked on 2026-12-02 against production, docs test account, to make sure none of these fields already exist. The full responses from `GET /documents/{id}` were searched for every key.
+
+| Run | Request | What came back |
+| --- | --- | --- |
+| `9f7a9ca3` | LLM portfolio, normal mode | Documents with `configuration` and `output.classificationSummary` (the configs that ran, with scores). No field says why those configs ran. `errors: []` |
+| `33d07558` | LLM portfolio, strict mode | `errors` items have only `documentType`, `startPage`, `endPage`, `error`. No reason code |
+| `3b7a52df` | LLM portfolio, strict doc type with no fingerprinted configs | The same generic message as above, once per document. Nothing says the doc type can never extract |
+| `142f3f70` | LLM portfolio, strict, with `fallback_type` | The skipped document is in `errors`; the fallback type extracted nothing |
+| `4ecee0ff` | Fingerprint portfolio, strict fallback type | `errors: []`, and the unmatched pages are missing from `documents`: the silent drop |
+| `a4dc5deb` | Fingerprint portfolio, normal fallback type | Fallback documents look like any other document. No field says they came from the fallback |
+| `191c79b9` | Standalone, normal mode | 200. `configuration` and `classification_summary`, snake_case at the top level. No selection reason |
+| (none) | Standalone, strict mode | HTTP 400 with a plain-text body: "No fingerprints match for this PDF and fingerprint_mode is set to strict" |
+
+So `configSelection`, `fallback`, and `errors[].reason` would all be new. On standalone responses the new field would be `config_selection`, to match that response's snake_case.
+
+## Mockup: sample responses
+
+All three use the loan file from the [docs scenario](../../docs/document%20extraction/portfolio.md): a 40-page scanned portfolio, segmented with an LLM. Pages are zero-based, as in the API.
+
+| Pages | Document | Doc type and configs |
+| --- | --- | --- |
+| 0-5 | Chase checking statement | `bank_statements`: `chase` and `wells_fargo` (layout, fingerprinted), `any_bank` (LLM, no fingerprint) |
+| 6-9 | Credit union statement | `bank_statements` |
+| 10 | Pay stub | `pay_stubs`: `any_payroll` (LLM, no fingerprint) |
+| 11-38 | Narrative appraisal of a mixed-use building | `appraisals`: `form_1004`, `form_1073` (layout, fingerprinted) |
+| 39 | Letter of explanation from the borrower | `letters_of_explanation`: `any_letter` (LLM, no fingerprint) |
+
+Existing fields are trimmed to the ones that matter here. New fields are marked `/* new */`.
+
+### Scenario 1: every doc type in normal mode
+
+Everything extracts. The appraisal "succeeds" with both form configs, which is the quiet failure strict mode exists to prevent, and `configSelection` is what makes it visible.
+
+```json
+{
+  "status": "COMPLETE",
+  "segment_documents_with": "llm",
+  "documents": [
+    {
+      "documentType": "bank_statements", "configuration": "chase", "startPage": 0, "endPage": 5,
+      "configSelection": { /* new */
+        "by": "fingerprint_passed",
+        "message": "The fingerprints of chase passed, so Sensible ran only those configs."
+      }
+    },
+    {
+      "documentType": "bank_statements", "configuration": "any_bank", "startPage": 6, "endPage": 9,
+      "configSelection": { /* new */
+        "by": "ran_configs_missing_fingerprints",
+        "message": "No config's fingerprint passed. bank_statements's Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran the configs without fingerprints: any_bank."
+      }
+    },
+    {
+      "documentType": "pay_stubs", "configuration": "any_payroll", "startPage": 10, "endPage": 10,
+      "configSelection": { /* new */
+        "by": "no_fingerprinted_configs",
+        "message": "No config in pay_stubs has a fingerprint, so Sensible ran all its configs."
+      }
+    },
+    {
+      "documentType": "appraisals", "configuration": "form_1004", "startPage": 11, "endPage": 38,
+      "output": { "coverage": 0.12 },
+      "configSelection": { /* new */
+        "by": "ran_all_configs",
+        "message": "No config's fingerprint passed, and every config in appraisals has one. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran all its configs."
+      }
+    },
+    {
+      "documentType": "letters_of_explanation", "configuration": "any_letter", "startPage": 39, "endPage": 39,
+      "configSelection": { /* new */
+        "by": "no_fingerprinted_configs",
+        "message": "No config in letters_of_explanation has a fingerprint, so Sensible ran all its configs."
+      }
+    }
+  ],
+  "errors": []
+}
+```
+
+### Scenario 2: doc types failing to extract because of strict mode
+
+The lender sets `appraisals` to strict, to stop the scenario 1 failure. Someone also set `letters_of_explanation` to strict by mistake; its only config has no fingerprint, so it can never extract. No fallback type. Two documents are missing from `documents`, and `errors` says why, with a different reason for each.
+
+```json
+{
+  "status": "COMPLETE",
+  "segment_documents_with": "llm",
+  "documents": [
+    { "documentType": "bank_statements", "configuration": "chase", "startPage": 0, "endPage": 5,
+      "configSelection": { "by": "fingerprint_passed", "message": "..." } },
+    { "documentType": "bank_statements", "configuration": "any_bank", "startPage": 6, "endPage": 9,
+      "configSelection": { "by": "ran_configs_missing_fingerprints", "message": "..." } },
+    { "documentType": "pay_stubs", "configuration": "any_payroll", "startPage": 10, "endPage": 10,
+      "configSelection": { "by": "no_fingerprinted_configs", "message": "..." } }
+  ],
+  "errors": [
+    {
+      "documentType": "appraisals",
+      "startPage": 11,
+      "endPage": 38,
+      "reason": "strict_no_fingerprint_match", /* new */
+      "error": "No fingerprints match for this PDF and fingerprint_mode is set to strict"
+    },
+    {
+      "documentType": "letters_of_explanation",
+      "startPage": 39,
+      "endPage": 39,
+      "reason": "strict_no_fingerprinted_configs", /* new */
+      "error": "Document type letters_of_explanation has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to run_configs_missing_fingerprints"
+    }
+  ]
+}
+```
+
+Today, both `errors` items would have the first item's generic message and no `reason` (run `3b7a52df`), so the letters mistake looks the same as a real mismatch.
+
+### Scenario 3: the same, with a fallback type (change 6)
+
+The request adds `"fallback_type": "other_documents"`, whose only config, `catch_all`, is LLM-based. The skipped documents now go to the fallback type, and `errors` is empty. `fallback` says why each one went there. `configSelection` describes the fallback type's own choice.
+
+```json
+{
+  "status": "COMPLETE",
+  "segment_documents_with": "llm",
+  "fallback_type": "other_documents",
+  "documents": [
+    { "documentType": "bank_statements", "configuration": "chase", "startPage": 0, "endPage": 5, "configSelection": { "by": "fingerprint_passed", "message": "..." } },
+    { "documentType": "bank_statements", "configuration": "any_bank", "startPage": 6, "endPage": 9, "configSelection": { "by": "ran_configs_missing_fingerprints", "message": "..." } },
+    { "documentType": "pay_stubs", "configuration": "any_payroll", "startPage": 10, "endPage": 10, "configSelection": { "by": "no_fingerprinted_configs", "message": "..." } },
+    {
+      "documentType": "other_documents", "configuration": "catch_all", "startPage": 11, "endPage": 38,
+      "fallback": { /* new */
+        "reason": "strict_no_fingerprint_match",
+        "message": "The LLM assigned pages 11-38 to appraisals, but no config's fingerprint passed and its Fingerprint Mode is strict, so Sensible extracted them with the fallback type other_documents."
+      },
+      "configSelection": { /* new */
+        "by": "no_fingerprinted_configs",
+        "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs."
+      }
+    },
+    {
+      "documentType": "other_documents", "configuration": "catch_all", "startPage": 39, "endPage": 39,
+      "fallback": { /* new */
+        "reason": "strict_no_fingerprinted_configs",
+        "message": "The LLM assigned pages 39-39 to letters_of_explanation, which has Fingerprint Mode strict but no config with a fingerprint, so Sensible extracted them with the fallback type other_documents."
+      },
+      "configSelection": { "by": "no_fingerprinted_configs", "message": "..." }
+    }
+  ],
+  "errors": []
+}
+```
+
+Today, the same request returns scenario 2's documents and two generic `errors` items, and `other_documents` extracts nothing (run `142f3f70`).
+
+The fourth strict reason, `strict_fallback_type_skipped`, only occurs in fingerprint segmentation, so it can't appear in this LLM-segmented file. Its item looks like this:
+
+```json
+{ "documentType": "other_documents", "startPage": 0, "endPage": 0,
+  "reason": "strict_fallback_type_skipped", /* new */
+  "error": "Fallback type other_documents has fingerprint_mode set to strict and no config's fingerprint passed for pages 0-0, so Sensible didn't extract them" }
+```
+
+Today that item doesn't exist: the pages are dropped with `errors: []` (run `4ecee0ff`).
 
 ## Docs impact
 
