@@ -2,6 +2,12 @@
 
 Status: draft for Frances's review, then for engineering. Written while documenting sensible-hq/sensible#3215 (sensible-hq/sensible-docs#868).
 
+## TL;DR
+
+- **The problem:** fingerprints, Fingerprint Mode, and the fallback type each make sense alone, but together they behave differently depending on segmentation mode. The same strict setting fails a standalone request with a 400, reports a skipped portfolio document in `errors`, and silently drops a fallback type's pages. "Fallback" names two unrelated features. The same fingerprint JSON means different things in the two syntaxes.
+- **The proposal:** one three-step model for every mode. Step 1 finds documents. Step 2 chooses configs within each document's type, with one clearly named policy for when no fingerprint matches. Step 3 sends every leftover, whether an unclaimed page or a skipped document, to a catch-all type, or reports it with a reason. Nothing is dropped silently.
+- **First asks for engineering:** report the silent strict-mode fallback drop, warn at publish time when a strict doc type has no fingerprinted configs, and send strict-skipped documents to the fallback type.
+
 ## Why this doc exists
 
 Documenting one engine PR, strict Fingerprint Mode in LLM-segmented portfolios, took a section of prose, nine tested claims, and one erratum. Each rule makes sense locally. Together they don't add up to a model a customer can hold in their head. Customer B's history shows the cost: customer success recommended strict mode to fix a config-choice problem, and strict mode silently dropped whole documents instead. That led to sensible#3215.
