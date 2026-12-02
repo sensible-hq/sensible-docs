@@ -20,7 +20,7 @@ Unchanged: the standalone strict-mode 400 and its message. The field names `fing
 
 Live runs on 2026-12-02. The doc type has `anyco` (layout, fingerprinted) and `any_insurer` (LLM, no fingerprint).
 
-**Standalone** (`classification_summary`). Every config is listed. A config that ran has a `score`; a skipped config doesn't. `fingerprints_present` is left out when no test passed.
+**Standalone** (`classification_summary`). Every config is listed. A config that ran has a `score`; a skipped config doesn't. `fingerprints_present` is left out when nothing matched. Despite their names, `fingerprints` is the number of matches in the config's Tests parameter, and `fingerprints_present` is the number of lines those matches were found on, so it can exceed `fingerprints` (see change 1).
 
 ```json
 "classification_summary": [
@@ -47,10 +47,16 @@ A document type can have hundreds of configs, so the portfolio summary keeps lis
 | :-- | :---- | :---------- |
 | configuration | string | Unchanged. |
 | score | object | Unchanged. |
-| fingerprints | integer | New in portfolios. The number of tests in this config's fingerprint. Absent if the config has no fingerprint. |
-| fingerprintsPresent | integer | New in portfolios. The number of those tests that passed. Absent if none passed, matching the standalone field. |
+| fingerprintMatches | integer | New. The number of matches in this config's fingerprint, that is, the elements of its Tests parameter. Absent if the config has no fingerprint. |
+| fingerprintMatchesFound | integer | New. The number of those matches that Sensible found in the document. The config passes when this is 50% or more of `fingerprintMatches`. Absent if the config has no fingerprint. |
 
 The standalone summary already lists every config, including skipped ones, and keeps doing so. Only its entries for configs that ran get the change 2 fields.
+
+**Why new names instead of the standalone `fingerprints` and `fingerprints_present`.** A fingerprint is the whole set of matches, so "fingerprints" is the wrong unit, and the standalone counts don't measure what their names suggest. `fingerprints_present` counts every line a found match occurs on, not the matches found: a config with 3 matches, 2 of them found, and one of those on 2 lines, returned `"fingerprints": 3, "fingerprints_present": 5` (run `4d9112b3`; engine `fingerprints.ts:70-72` counts `fingerprintSuccesses.flat()`). The standalone fields can't be renamed, so:
+
+- Portfolios get the new, correctly named fields above.
+- Standalone summaries could gain `fingerprint_matches` and `fingerprint_matches_found` beside the old fields, which stay as they are.
+- The spec's descriptions of the old fields are corrected to say what they count.
 
 **Why the portfolio summary lacks this today, and what it costs.** It's not a technical limitation. The portfolio computes the same fingerprint results and drops them before the summary is built, in three places on engine `main`:
 
@@ -66,7 +72,7 @@ One value per entry. In a portfolio, every entry in a document's summary gets th
 
 | `selection` | Fingerprint Mode | Applies to | `message` |
 | --- | --- | --- | --- |
-| `fingerprint_passed` | Either | Standalone, LLM portfolios, fallback type | "This config's fingerprint passed ({present} of {fingerprints} tests). Sensible ran the {ran} configs whose fingerprints passed, and skipped the other {skipped} configs in {doc type}." |
+| `fingerprint_passed` | Either | Standalone, LLM portfolios, fallback type | "This config's fingerprint passed ({found} of {total} matches). Sensible ran the {ran} configs whose fingerprints passed, and skipped the other {skipped} configs in {doc type}." |
 | `ran_configs_missing_fingerprints` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "None of the {fingerprinted} fingerprinted configs in {doc type} passed. Fingerprint Mode is fallback_to_all, so Sensible ran the {ran} configs without fingerprints, including this one." |
 | `ran_all_configs` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "None of the {ran} configs in {doc type} passed its fingerprint, and every config has one. Fingerprint Mode is fallback_to_all, so Sensible ran all of them." |
 | `no_fingerprinted_configs` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "No config in {doc type} has a fingerprint, so Sensible ran all its configs ({ran})." |
@@ -131,8 +137,8 @@ Everything extracts. The appraisal's summary shows that both form configs failed
         "classificationSummary": [
           {
             "configuration": "chase",
-            "fingerprints": 3,                    /* new */
-            "fingerprintsPresent": 3,             /* new */
+            "fingerprintMatches": 3,              /* new */
+            "fingerprintMatchesFound": 3,         /* new */
             "score": {
               "score": 14,
               "coverage": 1,
@@ -140,7 +146,7 @@ Everything extracts. The appraisal's summary shows that both form configs failed
               "penalties": 0
             },
             "selection": "fingerprint_passed",    /* new */
-            "message": "This config's fingerprint passed (3 of 3 tests). Sensible ran the 1 config whose fingerprint passed, and skipped the other 2 configs in bank_statements."  /* new */
+            "message": "This config's fingerprint passed (3 of 3 matches). Sensible ran the 1 config whose fingerprint passed, and skipped the other 2 configs in bank_statements."  /* new */
           }
         ]
       }
@@ -197,8 +203,8 @@ Everything extracts. The appraisal's summary shows that both form configs failed
         "classificationSummary": [
           {
             "configuration": "form_1004",
-            "fingerprints": 4,                    /* new */
-            "fingerprintsPresent": 1,             /* new */
+            "fingerprintMatches": 4,              /* new */
+            "fingerprintMatchesFound": 1,         /* new */
             "score": {
               "score": 3,
               "coverage": 0.12,
@@ -210,7 +216,8 @@ Everything extracts. The appraisal's summary shows that both form configs failed
           },
           {
             "configuration": "form_1073",
-            "fingerprints": 4,                    /* new */
+            "fingerprintMatches": 4,              /* new */
+            "fingerprintMatchesFound": 0,         /* new */
             "score": {
               "score": 1,
               "coverage": 0.05,
@@ -382,7 +389,7 @@ With `bank_statements` set to strict, the same request still returns HTTP 400 wi
 
 ## Open questions for engineering
 
-- **Counts in fingerprint segmentation.** In LLM mode the engine has the counts at filter time and drops them (see change 1). What should `fingerprints` and `fingerprintsPresent` mean for a config chosen by portfolio page tests?
+- **Counts in fingerprint segmentation.** In LLM mode the engine has the counts at filter time and drops them (see change 1). What should `fingerprintMatches` and `fingerprintMatchesFound` mean for a config chosen by portfolio page tests, where each test holds several matches?
 - **Message changes.** `strict_no_fingerprinted_configs` gets a new message for a case that today shares the generic strict message. Is that safe for callers that match on message text?
 - **Debugging skipped configs.** With skipped configs left out, a customer can't see which ones were tested. Is an opt-in verbose summary worth adding later, for example a request flag that lists every config?
 - **Alias on read.** Return `run_configs_missing_fingerprints` when it was written that way, or always the stored canonical value?
