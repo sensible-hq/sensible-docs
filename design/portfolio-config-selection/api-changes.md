@@ -46,6 +46,7 @@ A document type can have hundreds of configs, so the portfolio summary keeps lis
 | key | value | description |
 | :-- | :---- | :---------- |
 | configuration | string | Unchanged. |
+| documentType | string | New. The config's document type. Needed in fingerprint segmentation, where one document's candidates can come from more than one document type (see the example below). |
 | score | object | Unchanged. |
 | fingerprintMatches | integer | New. The number of matches in this config's fingerprint, that is, the elements of its Tests parameter. Absent if the config has no fingerprint. |
 | fingerprintMatchesFound | integer | New. The number of those matches that Sensible found in the document. The config passes when this is 50% or more of `fingerprintMatches`. Absent if the config has no fingerprint. |
@@ -57,6 +58,118 @@ The standalone summary already lists every config, including skipped ones, and k
 - Portfolios get the new, correctly named fields above.
 - Standalone summaries could gain `fingerprint_matches` and `fingerprint_matches_found` beside the old fields, which stay as they are.
 - The spec's descriptions of the old fields are corrected to say what they count.
+
+### Example: a fingerprint-segmented portfolio
+
+Run `a4dc5deb` (2026-12-02), on `assets/pdfs/portfolio_fallback.pdf`: an invoice, a car insurance quote, a bank statement, and a loss run, one page each. The request segments with fingerprints and names three doc types, renamed here for readability:
+
+| Doc type | Configs | Fingerprint |
+| --- | --- | --- |
+| `auto_insurance_quotes` | `anyco_quote` | Portfolio syntax: a `first` test and a `last` test |
+| `loss_run_reports` | `acme` | Portfolio syntax: a `first` test and a `last` test |
+| `insurance_quotes`, the fallback type | `anyco` | Standalone syntax, 2 matches, which segmentation treats as `"page": "any"` |
+| | `any_insurer` | None |
+
+**Today.** Configs only, no doc types, no fingerprint data:
+
+```json
+"documents": [
+  {
+    "documentType": "insurance_quotes",
+    "configuration": "any_insurer",
+    "startPage": 0,
+    "endPage": 0,
+    "output": {
+      "classificationSummary": [
+        {
+          "configuration": "any_insurer",
+          "score": { "score": 0, "coverage": 0, "fieldsPresent": 0, "penalties": 0 }
+        }
+      ]
+    }
+  },
+  {
+    "documentType": "auto_insurance_quotes",
+    "configuration": "anyco_quote",
+    "startPage": 1,
+    "endPage": 1,
+    "output": {
+      "classificationSummary": [
+        {
+          "configuration": "anyco",
+          "score": { "score": 2, "coverage": 1, "fieldsPresent": 2, "penalties": 0 }
+        },
+        {
+          "configuration": "anyco_quote",
+          "score": { "score": 5, "coverage": 1, "fieldsPresent": 5, "penalties": 0 }
+        }
+      ]
+    }
+  }
+  /* pages 2 and 3: the bank statement (fallback, any_insurer) and the loss run (acme), alike */
+]
+```
+
+The page 1 summary lists two configs from two doc types: `anyco_quote` from `auto_insurance_quotes`, and `anyco` from the fallback type, whose `"page": "any"` fingerprint also matched the quote. Nothing in the summary says that `anyco` belongs to a different doc type, or why either config ran. The higher score won, so the document is an `auto_insurance_quotes` document.
+
+**Proposed.**
+
+```json
+"documents": [
+  {
+    "documentType": "insurance_quotes",
+    "configuration": "any_insurer",
+    "startPage": 0,
+    "endPage": 0,
+    "fallback": {                                                /* new, change 4 */
+      "reason": "unclaimed_pages",
+      "message": "No fingerprint matched pages 0-0, so Sensible extracted them with the fallback type insurance_quotes."
+    },
+    "output": {
+      "classificationSummary": [
+        {
+          "configuration": "any_insurer",
+          "documentType": "insurance_quotes",                    /* new */
+          "score": { "score": 0, "coverage": 0, "fieldsPresent": 0, "penalties": 0 },
+          "selection": "ran_configs_missing_fingerprints",       /* new */
+          "message": "None of the 1 fingerprinted configs in insurance_quotes passed. Fingerprint Mode is fallback_to_all, so Sensible ran the 1 config without a fingerprint, including this one."  /* new */
+        }
+      ]
+    }
+  },
+  {
+    "documentType": "auto_insurance_quotes",
+    "configuration": "anyco_quote",
+    "startPage": 1,
+    "endPage": 1,
+    "output": {
+      "classificationSummary": [
+        {
+          "configuration": "anyco",
+          "documentType": "insurance_quotes",                    /* new */
+          "fingerprintMatches": 2,                               /* new */
+          "fingerprintMatchesFound": 2,                          /* new */
+          "score": { "score": 2, "coverage": 1, "fieldsPresent": 2, "penalties": 0 },
+          "selection": "segmentation_fingerprint",               /* new */
+          "message": "Fingerprint segmentation found pages 1-1 with this config's fingerprint (2 of 2 matches)."  /* new */
+        },
+        {
+          "configuration": "anyco_quote",
+          "documentType": "auto_insurance_quotes",               /* new */
+          "fingerprintMatches": 2,                               /* new */
+          "fingerprintMatchesFound": 2,                          /* new */
+          "score": { "score": 5, "coverage": 1, "fieldsPresent": 5, "penalties": 0 },
+          "selection": "segmentation_fingerprint",               /* new */
+          "message": "Fingerprint segmentation found pages 1-1 with this config's fingerprint (2 of 2 matches)."  /* new */
+        }
+      ]
+    }
+  }
+  /* page 2, the bank statement: like page 0. Page 3, the loss run: one acme entry, "segmentation_fingerprint", 2 of 2 matches */
+]
+```
+
+In fingerprint segmentation, `fingerprintMatches` counts the elements of the Tests parameter, as everywhere else. In portfolio syntax each element is a page test, such as `first` or `last`, holding its own Match objects. `fingerprintMatchesFound` counts the tests that classified a page of this document, which is the definition the open question asks engineering to confirm.
 
 **Why the portfolio summary lacks this today, and what it costs.** It's not a technical limitation. The portfolio computes the same fingerprint results and drops them before the summary is built, in three places on engine `main`:
 
@@ -76,7 +189,7 @@ One value per entry. In a portfolio, every entry in a document's summary gets th
 | `ran_configs_missing_fingerprints` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "None of the {fingerprinted} fingerprinted configs in {doc type} passed. Fingerprint Mode is fallback_to_all, so Sensible ran the {ran} configs without fingerprints, including this one." |
 | `ran_all_configs` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "None of the {ran} configs in {doc type} passed its fingerprint, and every config has one. Fingerprint Mode is fallback_to_all, so Sensible ran all of them." |
 | `no_fingerprinted_configs` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "No config in {doc type} has a fingerprint, so Sensible ran all its configs ({ran})." |
-| `segmentation_fingerprint` | Doesn't apply | Fingerprint-segmented portfolios | "Fingerprint segmentation found pages {start}-{end} with this config's fingerprint." |
+| `segmentation_fingerprint` | Doesn't apply | Fingerprint-segmented portfolios | "Fingerprint segmentation found pages {start}-{end} with this config's fingerprint ({found} of {total} matches)." |
 
 **Why strict mode has no value here.** When strict mode acts, the document type extracts nothing, so there's no summary to put it in. Strict mode shows up in `fallback.reason` (change 4) or `errors[].reason` (change 3). In standalone, it's the unchanged 400.
 
@@ -91,6 +204,10 @@ One value per entry. In a portfolio, every entry in a document's summary gets th
 | `strict_fallback_type_skipped` | Change 7: the fallback type is strict, and none of its configs' fingerprints passed on pages it would have extracted. | `strict`, on the fallback type | New: "Fallback type {fallback} has fingerprint_mode set to strict and no config's fingerprint passed for pages {start}-{end}, so Sensible didn't extract them" |
 | `doc_type_has_no_fingerprints` | Fingerprint segmentation: no config in the document type has a fingerprint, so it can't claim any page. Not reported for the fallback type. | Doesn't apply | Unchanged: "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
 | `config_has_no_fingerprints` | Fingerprint segmentation found no documents, and this config has no fingerprint. | Doesn't apply | Unchanged: "Configuration {config} has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
+
+`reason` is broad on purpose: `errors` holds anything that affects the portfolio as a whole, not only fingerprint problems, so the values name causes, not features. The spec should say that Sensible may add values, and that a client should treat an unknown value as a generic error and show `error`. A candidate for a later value: in LLM segmentation, if the LLM returns a document type that isn't in the request and there's no fallback type, the engine drops the segment silently today (`llm-classifier.ts`, the `if (!docTypes[doctypeName])` branch; not tested). That could be `unknown_document_type`.
+
+`reason` differs from the `type` field on per-document errors (`documents[].output.errors[]`, schema `ExtractionError`). `type` is a coarse category (`configuration`, `invalid`, `unexpected`); `reason` is a specific cause. The docs should say so once.
 
 ## Change 4: `fallback` on documents the fallback type extracted
 
