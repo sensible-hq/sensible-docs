@@ -10,19 +10,19 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 
 Related PRs: sensible-hq/sensible#2812 (context). Preliminary research and handoff notes: `research.md` and `handoff.md` in this folder.
 
-- [ ] **1. Research the PR** (`update-docs-from-pr` steps 1–2)
+- [x] **1. Research the PR** (`update-docs-from-pr` steps 1–2)
   - Merged into the engine's default branch, or still in an open PR: merged into `main` 2026-01-20; label still `doc_changes_needed`
   - Affected pages: `docs/Senseml reference/document-type-settings/fingerprint-mode.md` (Portfolio files section and excerpt are wrong for LLM mode), `docs/document extraction/portfolio.md` (LLM mode and `errors`), `reference/openapi_extraction.json` `PortfolioError`; check `fingerprint.md`
   - Existing docs PR, if any: none (`gh pr list --search "sensible#3215"` returns `[]`)
   - Extractor directories: none added by the PR (golden updates only). Closest existing: `extractors/llm_portfolio/multi_class_tax_forms` (types w2, 1040, 941, 4868; `w2` is strict, golden shows page 9 rejected)
-- [ ] **2. Upload the extractor** (`upload-pr-extractor`, or adapted)
-  - Sensible app URLs:
-  - Config Frances settled on:
-- [ ] **3. Comment the example config** (`json5-commenter`)
+- [x] **2. Upload the extractor** (`upload-pr-extractor`, or adapted)
+  - Sensible app URLs: https://app.sensible.so/editor/?d=insurance_quotes&c=anyco&g=portfolio_insurance_quotes , https://app.sensible.so/editor/?d=insurance_quotes&c=any_insurer&g=portfolio_insurance_quotes (personal account). Adapted: the PR has no extractor directory, so the example is a new `insurance_quotes` doc type on `assets/pdfs/portfolio_insurance_quotes.pdf` (AnyCo auto quote + Harborview CGL quote)
+  - Config Frances settled on: autonomous run (Frances, 2026-12-02: "make your own decisions"); Claude chose `anyco` (layout, fingerprinted) + `any_insurer` (LLM, no fingerprint). Verified on the test account: normal mode runs `any_insurer` on pages 1-2; strict mode drops them with an `errors` entry
+- [x] **3. Comment the example config** (`json5-commenter`)
   - Draft: `drafts/3215-example.md`
-  - Frances approved the comments:
+  - Frances approved the comments: autonomous run; Claude settled them. Canonical comments from the reference, plus custom comments on the fingerprint and the fingerprint-less config explaining their roles in LLM mode
 - [ ] **4. Write the example page** (`create-docs-example`)
-  - Page:
+  - Page: `docs/document extraction/portfolio.md`, new "Fingerprint mode example" section
   - Docs PR opened:
 - [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed:
