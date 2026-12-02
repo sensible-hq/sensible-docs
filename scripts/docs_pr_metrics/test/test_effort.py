@@ -1,0 +1,235 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import effort as E  # noqa: E402
+
+
+def user(text, ts="2026-12-01T10:00:00Z", origin="human", **extra):
+    rec = {"type": "user", "timestamp": ts, "message": {"role": "user", "content": text}, **extra}
+    if origin:
+        rec["origin"] = {"kind": origin}
+    return rec
+
+
+def reply(text, tools=()):
+    content = [{"type": "text", "text": text}] + [{"type": "tool_use", "name": "Bash", "input": t} for t in tools]
+    return {"type": "assistant", "message": {"content": content}}
+
+
+def link(pr, ts, repo=E.M.DOCS_REPO):
+    return {"type": "pr-link", "prNumber": pr, "prRepository": repo, "timestamp": ts}
+
+
+@pytest.mark.parametrize("rec, expected", [
+    (user("fix the intro"), "fix the intro"),
+    (user([{"type": "text", "text": "see this"}, {"type": "image"}]), "see this"),
+    (user("<command-name>/close-docs-pr</command-name>\n<command-args>857</command-args>"), "/close-docs-pr 857"),
+    (user("Stop hook feedback: missing evidence", origin=None, isMeta=True), None),
+    (user("Your usage limit has reset. Continue.", origin="auto-continuation"), None),
+    (user("<task-notification>done</task-notification>", origin="task-notification"), None),
+    (user([{"type": "tool_result", "content": "ok"}], origin=None), None),
+    (user("[Request interrupted by user]"), None),
+    (reply("hello"), None),
+])
+def test_typed_prompt_keeps_only_what_frances_typed(rec, expected):
+    assert E.typed_prompt(rec) == expected
+
+
+def test_shell_command():
+    assert E.shell_command(user("<bash-input> ls -la</bash-input>", origin=None)) == "ls -la"
+    assert E.shell_command(user("ls -la")) is None
+
+
+def test_pr_links_ignores_other_repos_and_repeats():
+    recs = [link(857, "t1"), link(857, "t2"), link(3523, "t3", "sensible-hq/sensible"), link(867, "t4"), link(857, "t5")]
+    assert E.pr_links(recs) == [("t1", 857), ("t4", 867), ("t5", 857)]
+
+
+@pytest.mark.parametrize("ts, expected", [
+    ("2026-12-01T09:00:00Z", 857),   # before the first link: the session's first PR
+    ("2026-12-01T11:00:00Z", 857),
+    ("2026-12-01T13:00:00Z", 867),
+])
+def test_owner(ts, expected):
+    links = [("2026-12-01T10:00:00Z", 857), ("2026-12-01T12:00:00Z", 867)]
+    assert E.owner(ts, links) == expected
+
+
+def test_session_prompts_split_at_links_and_carry_the_previous_reply():
+    recs = [
+        user("start the pipeline", ts="2026-12-01T09:00:00Z"),
+        reply("Draft is up. Q1: a or b?"),
+        link(857, "2026-12-01T09:30:00Z"),
+        user("a", ts="2026-12-01T10:00:00Z"),
+        user("<bash-input>git status</bash-input>", ts="2026-12-01T10:05:00Z", origin=None),
+        link(867, "2026-12-01T12:00:00Z"),
+        user("now the follow-up", ts="2026-12-01T13:00:00Z"),
+    ]
+    items, shell = E.session_prompts(recs, "s1", 857, linked=True)
+    assert [i.text for i in items] == ["start the pipeline", "a"]
+    assert items[1].context.endswith("Q1: a or b?")
+    assert shell == ["git status"]
+    items, _ = E.session_prompts(recs, "s1", 867, linked=True)
+    assert [i.text for i in items] == ["now the follow-up"]
+
+
+def test_session_named_only_in_a_checklist_counts_whole():
+    recs = [user("one"), user("two"), link(900, "2026-12-01T00:00:00Z")]
+    items, _ = E.session_prompts(recs, "s1", 857, linked=False)
+    assert [i.text for i in items] == ["one", "two"]
+
+
+def test_tool_strings_reaches_nested_inputs():
+    rec = {"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "input": {"command": "gh api x", "body": {"text": "Nested body"}}}]}}
+    assert set(E.tool_strings(rec)) == {"gh api x", "Nested body"}
+
+
+@pytest.mark.parametrize("body, expected", [
+    ("Fixed in be2b86998: removed the line.", True),
+    ("**Doc-test evidence**\n\n- page: report", True),
+    ("It lists both, depending on the case (checked in the engine code)", True),   # text Claude sent
+    ("this sounds inaccurate, does it list document types or configs?", False),
+    ("Fixed it myself", False),
+])
+def test_claude_posted(body, expected):
+    posted = [E.norm('gh api repos/x/pulls/1/comments/2/replies -f body="It lists both, depending on the case '
+                     '(checked in the engine code) and more"')]
+    assert E.claude_posted(body, posted) is expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("a", "go_ahead"),
+    ("Q3 b", "go_ahead"),
+    ("1. a 2. c", "go_ahead"),
+    ("go ahead!", "go_ahead"),
+    ("ok go ahead", "go_ahead"),
+    ("more comments", "go_ahead"),
+    ("added another comment", "go_ahead"),
+    ("ok unrelated: I'm collecting instances", "unrelated"),
+    ("hey this is unrelated but disable the bot", "unrelated"),
+    ("a but follow the pipeline skill", None),           # a pick with a condition goes to Jev
+    ("add the example to the portfolio page", None),
+    ("this is wrong", None),
+])
+def test_precheck(text, expected):
+    assert E.precheck(text) == expected
+
+
+def answers(**kw):
+    return {k: kw.get(k, 0.0) for k in E.QUESTIONS}
+
+
+@pytest.mark.parametrize("a, expected", [
+    (answers(unrelated=0.9, corrects=0.9), "unrelated"),
+    (answers(corrects=0.8, asks_new_work=0.9), "correction"),
+    (answers(asks_new_work=0.8, asks_question=0.8), "new_request"),
+    (answers(asks_question=0.9), "question"),
+    (answers(approves=0.9), "go_ahead"),
+    (answers(corrects=0.6, asks_question=0.6), "unsettled"),
+])
+def test_decide(a, expected):
+    assert E.decide(a) == expected
+
+
+def test_classify_falls_back_to_go_ahead_for_a_pick_with_a_condition(monkeypatch):
+    def fake(state, questions, model):
+        return {"answers": {k: {"noul": 0.4} for k in questions}}
+    monkeypatch.setattr(E.jev, "call", fake)
+    items = [E.Item("prompt", "", "a but follow the skill", 5, "s"),
+             E.Item("prompt", "", "maybe reword this", 3, "s")]
+    E.classify(items, "PR")
+    assert [(i.kind, i.decided_by) for i in items] == [("go_ahead", "jev+code"), ("unsettled", "jev")]
+
+
+def test_post_merge_commits_splits_direct_edits_from_follow_up_prs():
+    log = ("\x1eaaa111111\x1f2026-12-01T23:44:07Z\x1fUpdated \"Fallbacks\" in docs\x1f\n8\t4\tdocs/f.md\n"
+           "\x1ebbb222222\x1f2026-12-02T00:04:35Z\x1fFallback follow-ups (#867)\x1f\n40\t3\tdocs/f.md\n"
+           "\x1eccc333333\x1f2026-12-02T01:00:00Z\x1fbinary only\x1f\n-\t-\tdocs/img.png\n")
+    direct, followups = E.post_merge_commits(log, 857)
+    assert direct == [{"sha": "aaa111111", "date": "2026-12-01T23:44:07Z",
+                       "subject": 'Updated "Fallbacks" in docs', "lines": 12}]
+    assert [(f["pr"], f["lines"]) for f in followups] == [(867, 43)]
+
+
+def record(**over):
+    items = [{"source": "prompt", "ts": "2026-11-18T10:00:00Z", "text": "fix the intro", "words": 3,
+              "where": "s1", "context": "", "kind": "correction", "decided_by": "jev", "answers": {}},
+             {"source": "prompt", "ts": "2026-11-18T11:00:00Z", "text": "turn off the bot", "words": 4,
+              "where": "s1", "context": "", "kind": "unrelated", "decided_by": "code", "answers": {}}]
+    rec = {"pr": 857, "title": "Fallbacks", "merged": "2026-12-01T23:41:27Z", "sessions": [{"id": "s1"}],
+           "prompts": {"tally": E.tally([E.Item(**i) for i in items]), "shell": 1, "items": items},
+           "comments": {"tally": E.tally([]), "claude_replies_skipped": 2, "items": []},
+           "branch": {"commits": 5, "hand_commits": 1, "hand_doc_lines": 2, "doc_lines": 100},
+           "post_merge": {"direct": [{"sha": "a", "date": "2026-12-01", "subject": "Updated", "lines": 12}],
+                          "followups": [], "until": "2026-12-08", "open": True},
+           "verdict": None}
+    rec.update(over)
+    return rec
+
+
+def test_render_leaves_unrelated_out_of_the_totals():
+    out = E.render(record())
+    assert "| Prompts in Claude Code | 1 | 3 words |" in out
+    assert "1 prompt(s)" in out and "Claude's replies" in out
+    assert "First prompt or comment 2026-11-18" in out
+    assert "open until 2026-12-08" in out
+
+
+def test_render_list_shows_the_verdict():
+    out = E.render_list([record(verdict={"feels": "more", "note": ""})])
+    assert "| #857 | 2026-12-01 | 1 | 3 | 1 | 0 | 12 (open) | unknown | more |" in out
+
+
+def test_verdict_round_trip(tmp_path, monkeypatch):
+    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path))
+    path = E.record_path(857)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(record()))
+    assert E.main(["verdict", "857", "less", "the comments were quick"]) == 0
+    assert json.loads(path.read_text())["verdict"]["feels"] == "less"
+    with pytest.raises(SystemExit):
+        E.main(["verdict", "857", "fine"])
+
+
+def test_added_tests_counts_page_tests_and_table_rows_but_not_the_table_test():
+    diff = "\n".join([
+        "+++ b/docs/p.md",
+        '+{/* code test {"testId": "extract_example", "description": "x"} */}',
+        '+{/* test {"testId": "ui_tab", "description": "y"} */}',
+        '+{/* table test {"testId": "rows_tests", "table": "t"} */}',
+        '+{/* row {"rowId": "first", "fixture": {"name": "f"}} */}',
+        '+{/* row {"rowId": "second"} */}',
+        '-{/* code test {"testId": "removed_one"} */}',
+        ' {/* code test {"testId": "unchanged_one"} */}',
+    ])
+    assert E.added_tests(diff) == {"extract_example", "ui_tab", "row:first", "row:second"}
+
+
+def test_claim_files_finds_the_prs_lists_and_records_only():
+    d = E.CLAIMS_DIR
+    paths = [f"{d}/pr-857-fallback/claims/pr857-claims.json", f"{d}/pr-857-fallback/claims/pr857-scored.json",
+             f"{d}/pr-857-fallback/fallback_llm_unknown.json", f"{d}/pr-857-fallback/files/response_1.json",
+             f"{d}/pr-857-fallback/README.md", f"{d}/pr-8570-other/x.json", f"{d}/pr-858-batch/y.json"]
+    claims, scored, records = E.claim_files(paths, 857)
+    assert claims.endswith("pr857-claims.json") and scored.endswith("pr857-scored.json")
+    assert records == [f"{d}/pr-857-fallback/fallback_llm_unknown.json"]
+
+
+def test_coverage():
+    scored = [{"verdict": "test"}] * 4 + [{"verdict": "skip"}]
+    cov = E.coverage([{}] * 10, scored, records=2, tests=1)
+    assert (cov["percent"], cov["percent_worth_testing"]) == (30, 75)
+    assert E.coverage([{}] * 2, None, records=3, tests=0)["percent"] == 100     # capped
+    assert E.coverage(None, None, records=1, tests=0)["percent"] is None        # no list saved
+
+
+def test_render_says_when_no_claims_list_was_saved():
+    cov = E.coverage(None, None, records=3, tests=0)
+    assert "unknown, because no claims list was saved" in E.render(record(claims=cov))
+    cov = E.coverage([{}] * 19, [{"verdict": "test"}] * 15, records=5, tests=1)
+    assert "32% of 19 claims, 40% of the 15 Jev scored worth testing" in E.render(record(claims=cov))

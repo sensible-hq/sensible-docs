@@ -1,0 +1,80 @@
+# Effort report: design
+
+## TL;DR
+
+- **What it measures:** how much Frances put into one docs PR, from the first prompt to the edits after merge: the prompts she typed, the PR comments she wrote, her hand commits, and her edits to the same pages on `v0` after the merge.
+- **Size and kind:** each prompt and comment has a word count and a kind: correction, new request, question, go-ahead, or unrelated. Code sorts the plain cases, such as "a" or "go ahead", and Jev answers five yes-or-no questions on the rest.
+- **The check:** after each report, Frances says whether it matches how the PR felt. Her answers are the test of the measure, the way the hand-labeled hunks test `classify.py`.
+- **Claim coverage:** the percent of the PR's claims, as `extract-testable-claims` listed them, that an evidence record or a page test checks.
+- **Where:** `scripts/docs_pr_metrics/effort.py`, run by the `effort-report` skill, which is step 9 of `pipeline-for-pr`. Records stay on her machine in `~/.claude/docs-effort/`.
+
+Builds on the docs PR metrics (`.claude/sessions/metrics/design.md`), which count committed revisions only. That design names session back-and-forth as the largest thing it can't see. This tool measures it for one PR at a time.
+
+## Sources
+
+| Source | How it's found | Counted as |
+|---|---|---|
+| Prompts | Transcripts in `~/.claude/projects/*/`, user turns with `origin.kind == "human"` | count, words, kind |
+| Shell commands | `<bash-input>` turns in the same sessions | count |
+| PR comments | Inline comments, review bodies, and general comments by the PR's author account | count, words, kind |
+| Hand commits | Commits on the PR branch without a Claude co-author trailer (`metrics.Git.commits`) | commits, doc lines |
+| Post-merge edits | First-parent commits on `v0` within 7 days of the merge that touch the PR's doc files | commits, lines |
+| Follow-up PRs | Squash merges in the same window that touch those files | listed as candidates, with lines |
+
+### Which session turns belong to the PR
+
+Claude Code writes a `pr-link` record into a session whenever the session's current PR changes. A session that links the PR counts, and its turns split at each link: a turn belongs to the latest PR linked at or before it, and turns before the first link belong to the first PR linked. A session that recorded no link but whose ID appears in a checklist or `.claude-session` file in the PR counts whole.
+
+Only turns Frances typed count. Hook feedback, skill text, task notifications, auto-continue after a usage limit, and tool results all arrive as user turns, but their `origin` isn't `human`. An interrupt with no text isn't counted.
+
+### Comments Claude posted under her account
+
+Claude replies to review comments with her GitHub token, so every comment has her login. A comment counts as Claude's when it starts with a known reply form ("Fixed in <sha>", "**Doc-test evidence**"), or when its first 80 characters appear in a string Claude sent in a tool call in one of the PR's sessions. On #857 this separated 16 comments she wrote from 16 Claude replies.
+
+### Post-merge edits
+
+Edits Frances makes in the ReadMe editor sync to `v0` as direct commits named `Updated "<page>" in docs`. Any direct commit in the window counts. Squash merges of other PRs are listed as follow-up candidates rather than counted, because a later PR on the same page can be unrelated work.
+
+## Kinds
+
+| Kind | Decided by | Rule |
+|---|---|---|
+| go-ahead | code | A plain approval ("go ahead", "ok", "yes please"), option picks ("a", "Q3 b", "1. a 2. c"), or a pointer to comments counted elsewhere ("more comments"). |
+| unrelated | code | The message opens by saying it's unrelated. |
+| unrelated | Jev | `unrelated` ≥ 0.7. |
+| correction | Jev | `corrects` ≥ 0.7. |
+| new request | Jev | `asks_new_work` ≥ 0.7. |
+| question | Jev | `asks_question` ≥ 0.7. |
+| go-ahead | Jev | `approves` ≥ 0.7. |
+| go-ahead | Jev and code | Otherwise unsettled, opens with an option pick ("a, but follow the skill"), and `corrects` < 0.5. |
+| unsettled | Jev | Every other combination. Still counted in the totals, and listed in the report. |
+
+Rules apply top to bottom. Jev sees the PR title, the message, and the last 2,000 characters of Claude's reply before it; for a comment, the diff lines it's attached to. Unrelated items are left out of the totals and counted in a line of their own. The questions are in `QUESTIONS` in `effort.py`. The model is pinned to `jev-1.14.0`, and every response is recorded in `~/.claude/docs-effort/jev-recordings/`, so `--replay` reruns a report without calling the API.
+
+On #857, 47 prompts: 10 corrections, 12 new requests, 10 questions, 10 go-aheads, and 5 unsettled. 2 were left out as unrelated. All 16 comments sorted, 12 of them as corrections.
+
+## Claim coverage
+
+The share of the PR's claims that a test checks. The denominator is the claims list `extract-testable-claims` saves to `scripts/doc-detective/testable-claims/pr-<N>-<feature>/claims/`: every claim split from the docs change, and Jev's scores, where `test` marks the ones worth testing. The report gives both percentages.
+
+A claim counts as tested if it has an evidence record in that folder, or a page test checks it. Page tests count when the PR adds them, or a commit on `v0` adds them to the PR's pages within the 7-day window. Tests often come in a follow-up PR: #825's page test came in #840. A table test counts one claim per row.
+
+Records and tests aren't matched to the claims one by one, so the count can include a test of a claim the list doesn't have. The percentage is capped at 100. Before 2026-12-02 the skill saved the list only for some PRs: #825 has it and #858 doesn't. Without the list, the report says the coverage is unknown and still gives the number tested.
+
+On #857: 6 tested (5 records, 1 page test) of 19 claims is 32%, and 40% of the 15 worth testing. On #825: 4 of 13 is 31%, and 50% of 8.
+
+## Size
+
+Words, counted as runs of non-space characters. Words are a stand-in for effort. A 5-word correction can take longer to work out than a 100-word request, which is the reason for the kind column and for Frances's check.
+
+## Storage
+
+One JSON record per PR in `~/.claude/docs-effort/records/pr-<N>.json`: the tallies, each item with its text and Jev's answers, the sessions used, and her check. The records quote her prompts, and this repo is public, so they stay out of it. The measure is local in any case, because transcripts exist only on the machine that ran the session. A rerun replaces the record and keeps her earlier check.
+
+## Not counted
+
+- Time: reading drafts, testing in the app, and thinking between prompts.
+- Sessions on another machine, and transcripts older than the retention period (365 days, `cleanupPeriodDays`).
+- Prompts in a session that never linked the PR and isn't named in a committed checklist.
+- Effort on the follow-up PRs themselves, which get their own report.
+- Edits after the 7-day window.

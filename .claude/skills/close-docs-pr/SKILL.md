@@ -145,3 +145,4 @@ Give Frances one short summary covering:
 - **Source PR labels:** before and after, for each engine and app PR.
 - **Worktree:** removed, the branch deleted, and v0 pulled.
 - **Anything skipped or needing a decision:** for example, an unexpected label, several candidate issues, or leftover test configs in the Sensible account.
+- **Effort report:** one line saying that once she's done with post-merge edits, `/effort-report <N>` shows how much effort the PR took.

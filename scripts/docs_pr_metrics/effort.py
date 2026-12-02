@@ -1,0 +1,678 @@
+#!/usr/bin/env python3
+"""Measure how much Frances put into one docs PR, from the first prompt to the last post-merge edit.
+
+Four sources, each counted with its size:
+- Prompts she typed in the Claude Code sessions that worked on the PR, sorted by kind
+  (correction, new request, question, go-ahead, unrelated) by code where it can tell and Jev otherwise.
+- Comments she wrote on the PR. Claude posts its replies through her GitHub account, so a comment
+  whose text appears in a session's tool calls is Claude's and isn't counted.
+- Commits on the PR branch that Claude didn't co-author.
+- Edits to the PR's doc pages on v0 within POST_MERGE_DAYS of the merge: direct commits, such as
+  ReadMe editor syncs, and follow-up PRs, listed as candidates.
+
+Records and Jev recordings live in $DOCS_EFFORT_DIR (default ~/.claude/docs-effort), outside the
+repo, because they quote prompts from local transcripts and the repo is public.
+
+Design: .claude/sessions/effort-report/design.md
+
+Usage:
+  effort.py report <pr> [--replay]       measure, save the record, print the report
+  effort.py verdict <pr> <feels> [note]  save Frances's check: about-right, more, or less effort than shown
+  effort.py list                         one row per saved record
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from dataclasses import dataclass, asdict, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Iterable
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[0] / "style"))
+import metrics as M  # noqa: E402
+import jev  # noqa: E402
+
+MODEL = "jev-1.14.0"        # pinned, as in classify.py
+YES = 0.7
+POST_MERGE_DAYS = 7
+CONTEXT_CHARS = 2000        # how much of Claude's previous reply Jev sees with a prompt
+KINDS = ["correction", "new_request", "question", "go_ahead", "unrelated", "unsettled"]
+FEELS = ["about-right", "more", "less"]
+
+UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
+# "a", "q3 b", "1. a 2. c", "Q7 a, Q8 z keep it": answers to a question round
+OPTION_PICK = re.compile(r"^(?:q?\d+[.:]?\s*)?[a-z]\b(?:[\s,;]+(?:q?\d+[.:]?\s*)?[a-z]\b)*[.!]?$", re.I)
+GO_AHEAD = {"go ahead", "go", "yes", "yes please", "ok", "okay", "sounds good", "do it", "continue",
+            "proceed", "next", "lgtm", "ship it", "yep", "y", "sure", "great", "thanks", "ok go ahead",
+            "ok thanks", "ok continue", "yes go ahead", "go for it"}
+# "ok unrelated: ...", "hey this is unrelated but ..."
+UNRELATED_LEAD = re.compile(r"^(?:\W*(?:ok|okay|hey|so|also)\b)*\W*(?:this is )?unrelated\b", re.I)
+# "more comments", "added another comment", "left a couple more comments": the comments are counted themselves
+COMMENT_POINTER = re.compile(r"^(?:i )?(?:added|left)? ?(?:another|more|a few|a couple(?: more)?|some|new)? ?comments?$", re.I)
+LEADING_PICK = re.compile(r"^(?:q?\d+[.:]?\s*)?[a-z][.,:]?(?:\s|$)", re.I)
+CLAIMS_DIR = "scripts/doc-detective/testable-claims"
+# A page test claims one thing; a table test claims one thing per row, so its rows count instead.
+TEST_ID = re.compile(r'\{/\*\s*(?:code\s+)?test\s+\{[^}]*"testId":\s*"([^"]+)"')
+ROW_ID = re.compile(r'\{/\*\s*row\s+\{[^}]*"rowId":\s*"([^"]+)"')
+CLAUDE_REPLY = re.compile(r"^(?:Fixed|Done|Addressed|Changed|Removed|Reworded) in [0-9a-f]{7,40}\b")
+CLAUDE_TEMPLATE = re.compile(r"^\*\*Doc-test evidence\*\*")
+
+QUESTIONS = {
+    "unrelated": {
+        "type": "noul",
+        "instructions": "Is `message` about something other than the documentation work described in `pr`?",
+        "criteria": {
+            "true": "The message is about a different task: another feature, tooling unrelated to these pages, "
+                    "the author's environment, or a side errand.",
+            "false": "The message is about writing, reviewing, testing, or publishing the docs in `pr`, including "
+                     "examples, tests, and skills used to produce them.",
+        },
+    },
+    "corrects": {
+        "type": "noul",
+        "instructions": "Does `message` tell the assistant that something it wrote or did is wrong, unclear, "
+                        "too long, badly worded, or not what the author wants?",
+        "criteria": {
+            "true": "The message points out a mistake, rejects or changes something already written or done, "
+                    "tells the assistant to undo, cut, reword, or fix it, or states a fact that contradicts "
+                    "what the assistant wrote.",
+            "false": "The message accepts the work so far, asks a question, or asks for something new without "
+                     "faulting what exists.",
+        },
+    },
+    "asks_new_work": {
+        "type": "noul",
+        "instructions": "Does `message` ask for work that `previous_reply` didn't already propose or do?",
+        "criteria": {
+            "true": "The message starts a task, widens the scope, or adds a requirement of its own.",
+            "false": "The message only approves, picks from offered options, asks a question, or corrects "
+                     "existing work.",
+        },
+    },
+    "asks_question": {
+        "type": "noul",
+        "instructions": "Is `message` mainly a question the author wants answered rather than an instruction?",
+        "criteria": {
+            "true": "The author wants information: a status, an explanation, an opinion, or a link or diff "
+                    "to look at.",
+            "false": "The author wants something done, approves, or corrects.",
+        },
+    },
+    "approves": {
+        "type": "noul",
+        "instructions": "Does `message` only approve, acknowledge, pick an option `previous_reply` offered, "
+                        "or tell the assistant to continue?",
+        "criteria": {
+            "true": "Nothing in the message changes what the assistant would have done next.",
+            "false": "The message adds a correction, a request, a question, or a condition.",
+        },
+    },
+}
+
+
+# ---------- pure logic ----------
+
+@dataclass
+class Item:
+    """One thing Frances typed: a prompt in a session or a comment on the PR."""
+    source: str                 # "prompt" or "comment"
+    ts: str
+    text: str
+    words: int
+    where: str                  # session ID, or the comment's file and line
+    context: str = ""           # Claude's previous reply, or the diff line a comment is on
+    kind: str = ""
+    decided_by: str = ""
+    answers: dict = field(default_factory=dict)
+
+
+def words(text: str) -> int:
+    return len(re.findall(r"\S+", text))
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    out = []
+    for line in path.read_text(errors="replace").splitlines():
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue            # a session still being written can end mid-line
+    return out
+
+
+def _text(content) -> str:
+    if isinstance(content, str):
+        return content
+    return "\n".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
+
+
+def typed_prompt(rec: dict) -> str | None:
+    """The text Frances typed, or None for every turn she didn't: hooks, skills, tool results, auto-continue."""
+    if rec.get("type") != "user":
+        return None
+    origin = rec.get("origin")
+    if not (isinstance(origin, dict) and origin.get("kind") == "human"):
+        return None
+    text = _text(rec.get("message", {}).get("content", "")).strip()
+    m = re.search(r"<command-name>(/[^<]+)</command-name>", text)
+    if m:
+        args = re.search(r"<command-args>(.*?)</command-args>", text, re.S)
+        text = f"{m.group(1)} {args.group(1).strip() if args else ''}".strip()
+    if not text or text.startswith("[Request interrupted"):
+        return None
+    return text
+
+
+def shell_command(rec: dict) -> str | None:
+    if rec.get("type") != "user":
+        return None
+    m = re.search(r"<bash-input>(.*?)</bash-input>", _text(rec.get("message", {}).get("content", "")), re.S)
+    return m.group(1).strip() if m else None
+
+
+def assistant_text(rec: dict) -> str:
+    if rec.get("type") != "assistant":
+        return ""
+    return _text(rec.get("message", {}).get("content", []))
+
+
+def tool_strings(rec: dict) -> list[str]:
+    """Every string in the assistant's tool calls: commands, file contents, API bodies."""
+    out: list[str] = []
+
+    def walk(v):
+        if isinstance(v, str):
+            out.append(v)
+        elif isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+
+    if rec.get("type") == "assistant":
+        for c in rec.get("message", {}).get("content", []):
+            if isinstance(c, dict) and c.get("type") == "tool_use":
+                walk(c.get("input"))
+    return out
+
+
+def norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def pr_links(records: Iterable[dict], repo: str = M.DOCS_REPO) -> list[tuple[str, int]]:
+    """(timestamp, PR number) for each change in the PR a session points at, in order."""
+    out: list[tuple[str, int]] = []
+    for r in records:
+        if r.get("type") == "pr-link" and r.get("prRepository") == repo and r.get("timestamp"):
+            if not out or out[-1][1] != r["prNumber"]:
+                out.append((r["timestamp"], r["prNumber"]))
+    return out
+
+
+def owner(ts: str, links: list[tuple[str, int]]) -> int | None:
+    """The PR a turn at `ts` worked on: the latest link at or before it, else the session's first link."""
+    if not links:
+        return None
+    current = links[0][1]
+    for when, pr in links:
+        if when <= ts:
+            current = pr
+    return current
+
+
+def session_prompts(records: list[dict], session: str, pr: int, linked: bool) -> tuple[list[Item], list[str]]:
+    """Prompts and shell commands in one session that belong to `pr`.
+
+    A session linked to PRs splits at each link; one named only in a checklist counts whole."""
+    links = pr_links(records)
+    items, shell = [], []
+    last_reply = ""
+    for r in records:
+        if r.get("type") == "assistant":
+            t = assistant_text(r)
+            if t:
+                last_reply = t
+            continue
+        ts = r.get("timestamp", "")
+        belongs = owner(ts, links) == pr if (linked and links) else True
+        text = typed_prompt(r)
+        if text is not None:
+            if belongs:
+                items.append(Item("prompt", ts, text, words(text), session, last_reply[-CONTEXT_CHARS:]))
+            continue
+        cmd = shell_command(r)
+        if cmd is not None and belongs:
+            shell.append(cmd)
+    return items, shell
+
+
+def claude_posted(body: str, posted: list[str]) -> bool:
+    """Whether a comment under Frances's account is one Claude wrote: a known reply form, or text it sent."""
+    if CLAUDE_REPLY.match(body.strip()) or CLAUDE_TEMPLATE.match(body.strip()):
+        return True
+    head = norm(body)[:80]
+    return bool(head) and any(head in p for p in posted)
+
+
+def precheck(text: str) -> str | None:
+    t = norm(text).rstrip(".!")
+    if t in GO_AHEAD or OPTION_PICK.match(t) or COMMENT_POINTER.match(t):
+        return "go_ahead"
+    if UNRELATED_LEAD.match(t):
+        return "unrelated"
+    return None
+
+
+def decide(a: dict[str, float]) -> str:
+    if a["unrelated"] >= YES:
+        return "unrelated"
+    if a["corrects"] >= YES:
+        return "correction"
+    if a["asks_new_work"] >= YES:
+        return "new_request"
+    if a["asks_question"] >= YES:
+        return "question"
+    if a["approves"] >= YES:
+        return "go_ahead"
+    return "unsettled"
+
+
+def state_for(item: Item, pr_title: str) -> dict:
+    if item.source == "prompt":
+        about = ("One message the author typed to an AI assistant while producing developer documentation. "
+                 "`previous_reply` is the end of the assistant's reply just before it.")
+        return {"pr": pr_title, "about": about, "previous_reply": item.context, "message": item.text}
+    about = ("One review comment the author left on a pull request of developer documentation drafted by an AI "
+             "assistant. `previous_reply` is the diff the comment is attached to.")
+    return {"pr": pr_title, "about": about, "previous_reply": item.context, "message": item.text}
+
+
+def classify(items: list[Item], pr_title: str) -> None:
+    for it in items:
+        pre = precheck(it.text)
+        if pre:
+            it.kind, it.decided_by = pre, "code"
+            continue
+        resp = jev.call(json.dumps(state_for(it, pr_title), ensure_ascii=False), QUESTIONS, model=MODEL)
+        it.answers = {k: round(resp["answers"][k]["noul"], 3) for k in QUESTIONS}
+        it.kind, it.decided_by = decide(it.answers), "jev"
+        if it.kind == "unsettled" and LEADING_PICK.match(norm(it.text)) and it.answers["corrects"] < 0.5:
+            it.kind, it.decided_by = "go_ahead", "jev+code"    # "a, but ...": an option pick with a condition
+
+
+def tally(items: list[Item]) -> dict[str, dict[str, int]]:
+    out = {k: {"count": 0, "words": 0} for k in KINDS}
+    for it in items:
+        out[it.kind]["count"] += 1
+        out[it.kind]["words"] += it.words
+    return out
+
+
+def post_merge_commits(log: str, pr: int) -> tuple[list[dict], list[dict]]:
+    """Split `git log` records after the merge into direct edits and follow-up PRs.
+
+    Each record is "\\x1e<sha>\\x1f<iso date>\\x1f<subject>\\x1f" followed by --numstat rows."""
+    direct, followups = [], []
+    for rec in log.split("\x1e")[1:]:
+        sha, date, subject, stat = rec.split("\x1f")
+        lines = 0
+        for row in stat.strip().splitlines():
+            a, d, _ = row.split("\t", 2)
+            if a != "-":
+                lines += int(a) + int(d)
+        if not lines:
+            continue
+        m = re.search(r"\(#(\d+)\)$", subject.strip())
+        entry = {"sha": sha[:9], "date": date, "subject": subject.strip(), "lines": lines}
+        if m and int(m.group(1)) != pr:
+            followups.append({**entry, "pr": int(m.group(1))})
+        elif not m:
+            direct.append(entry)
+    return direct, followups
+
+
+def added_tests(diff: str) -> set[str]:
+    """IDs of the page tests and table-test rows a diff adds, each one claim checked."""
+    out = set()
+    for line in diff.splitlines():
+        if line.startswith("+") and not line.startswith("+++"):
+            out |= set(TEST_ID.findall(line)) | {f"row:{r}" for r in ROW_ID.findall(line)}
+    return out
+
+
+def claim_files(paths: list[str], pr: int) -> tuple[str | None, str | None, list[str]]:
+    """The PR's claims list, its scores, and its evidence records, from a listing of CLAIMS_DIR."""
+    claims = scored = None
+    records = []
+    for p in paths:
+        parts = p.split("/")
+        if len(parts) < 5 or not re.match(rf"pr-{pr}-", parts[3]):
+            continue
+        if parts[4:] == ["claims", f"pr{pr}-claims.json"]:
+            claims = p
+        elif parts[4:] == ["claims", f"pr{pr}-scored.json"]:
+            scored = p
+        elif len(parts) == 5 and p.endswith(".json"):
+            records.append(p)
+    return claims, scored, sorted(records)
+
+
+def coverage(claims: list | None, scored: list | None, records: int, tests: int) -> dict:
+    covered = records + tests
+    out = {"claims": None, "worth_testing": None, "records": records, "page_tests": tests,
+           "covered": covered, "percent": None, "percent_worth_testing": None}
+    if claims is not None:
+        out["claims"] = len(claims)
+        out["percent"] = round(100 * min(covered, len(claims)) / len(claims)) if claims else None
+    if scored is not None:
+        worth = sum(1 for c in scored if c.get("verdict") == "test")
+        out["worth_testing"] = worth
+        out["percent_worth_testing"] = round(100 * min(covered, worth) / worth) if worth else None
+    return out
+
+
+# ---------- adapters ----------
+
+def store_dir() -> Path:
+    return Path(os.environ.get("DOCS_EFFORT_DIR", Path.home() / ".claude" / "docs-effort"))
+
+
+def projects_dir() -> Path:
+    return Path(os.environ.get("CLAUDE_PROJECTS_DIR", Path.home() / ".claude" / "projects"))
+
+
+def find_sessions(pr: int, named: set[str]) -> dict[str, tuple[Path, bool]]:
+    """Session ID -> (transcript, linked). Linked sessions recorded a pr-link to `pr`."""
+    out: dict[str, tuple[Path, bool]] = {}
+    needle = f'"prNumber":{pr},'
+    for f in projects_dir().glob("*/*.jsonl"):
+        sid = f.stem
+        text = f.read_text(errors="replace")
+        if needle in text.replace(" ", "") and f'"{M.DOCS_REPO}"' in text:
+            out[sid] = (f, True)
+        elif sid in named:
+            out.setdefault(sid, (f, False))
+    return out
+
+
+def gh_list(path: str) -> list[dict]:
+    out = M.run(["gh", "api", "--paginate", f"{path}?per_page=100", "--jq", ".[]"])
+    return [json.loads(line) for line in out.splitlines() if line.strip()]
+
+
+def collect_comments(pr: int, login: str, posted: list[str]) -> tuple[list[Item], int]:
+    items, skipped = [], 0
+    base = f"repos/{M.DOCS_REPO}"
+    inline = gh_list(f"{base}/pulls/{pr}/comments")
+    general = gh_list(f"{base}/issues/{pr}/comments")
+    reviews = gh_list(f"{base}/pulls/{pr}/reviews")
+    for c in inline:
+        if c["user"]["login"] != login or not c["body"].strip():
+            continue
+        if claude_posted(c["body"], posted):
+            skipped += 1
+            continue
+        hunk = "\n".join(c.get("diff_hunk", "").splitlines()[-6:])
+        items.append(Item("comment", c["created_at"], c["body"], words(c["body"]),
+                          f"{c['path']}:{c.get('line') or c.get('original_line')}", hunk))
+    for c in general + reviews:
+        body = (c.get("body") or "").strip()
+        if c["user"]["login"] != login or not body:
+            continue
+        if claude_posted(body, posted):
+            skipped += 1
+            continue
+        items.append(Item("comment", c.get("created_at") or c.get("submitted_at", ""), body, words(body), "PR"))
+    return items, skipped
+
+
+def branch_edits(git: M.Git, pr: int, merge: str) -> dict:
+    head = git.fetch_pr(pr)
+    base = git.merge_base(head, f"{merge}^1")
+    commits = git.commits(base, head)
+    human = [c for c in commits if not c["claude"]]
+    return {"commits": len(commits), "hand_commits": len(human),
+            "hand_doc_lines": sum(c["doc_lines"] for c in human),
+            "doc_lines": sum(c["doc_lines"] for c in commits)}
+
+
+def claim_coverage(git: M.Git, pr: int, merge: str, post: dict, files: list[str]) -> dict:
+    """Claims from extract-testable-claims, against the evidence records and the page tests that check them.
+
+    Page tests count when the PR adds them, or a commit in the post-merge window adds them to its pages."""
+    listing = git("ls-tree", "-r", "--name-only", "origin/v0", CLAIMS_DIR).splitlines()
+    claims_path, scored_path, records = claim_files(listing, pr)
+    load = (lambda p: json.loads(git("show", f"origin/v0:{p}")) if p else None)
+    tests = added_tests(git.diff(f"{merge}^1", merge))
+    for c in post["direct"] + post["followups"]:
+        tests |= added_tests(git("show", "-U0", "--format=", c["sha"], "--", *files))
+    return {**coverage(load(claims_path), load(scored_path), len(records), len(tests)),
+            "test_ids": sorted(tests), "record_files": records}
+
+
+def post_merge(git: M.Git, pr: int, merge: str, merged_at: datetime, files: list[str]) -> dict:
+    if not files:
+        return {"direct": [], "followups": [], "until": "", "open": False}
+    until = merged_at + timedelta(days=POST_MERGE_DAYS)
+    git("fetch", "-q", "origin", "v0")
+    log = git("log", "--first-parent", "--reverse", f"--until={until.isoformat()}",
+              "--format=%x1e%H%x1f%cI%x1f%s%x1f", "--numstat", f"{merge}..origin/v0", "--", *files)
+    direct, followups = post_merge_commits(log, pr)
+    return {"direct": direct, "followups": followups, "until": until.date().isoformat(),
+            "open": datetime.now(timezone.utc) < until}
+
+
+# ---------- report ----------
+
+def render(rec: dict) -> str:
+    p = rec["prompts"]
+    c = rec["comments"]
+    pm = rec["post_merge"]
+    b = rec["branch"]
+    lines = [f"# Effort for #{rec['pr']}: {rec['title']}", ""]
+    window = (f"post-merge window open until {pm['until']}, so rerun after that for the final count"
+              if pm["open"] else f"post-merge window closed {pm['until']}")
+    stamps = sorted(i["ts"] for i in p["items"] + c["items"] if i["ts"])
+    start = f"First prompt or comment {stamps[0][:10]}, merged" if stamps else "Merged"
+    lines += [f"{start} {rec['merged'][:10]}. {len(rec['sessions'])} session(s); {window}.", ""]
+
+    def count(kind_tally, kind):
+        t = kind_tally[kind]
+        return f"{t['count']} | {t['words']} words"
+
+    pt, ct = p["tally"], c["tally"]
+    counted = [k for k in KINDS if k != "unrelated"]
+    p_n = sum(pt[k]["count"] for k in counted)
+    p_w = sum(pt[k]["words"] for k in counted)
+    c_n = sum(ct[k]["count"] for k in counted)
+    c_w = sum(ct[k]["words"] for k in counted)
+    lines += ["| What you did | Count | Size |", "|---|---|---|",
+              f"| Prompts in Claude Code | {p_n} | {p_w} words |"]
+    for k in counted:
+        if pt[k]["count"]:
+            lines.append(f"| ↳ {k.replace('_', ' ')} | {count(pt, k)} |")
+    lines.append(f"| PR comments | {c_n} | {c_w} words |")
+    for k in counted:
+        if ct[k]["count"]:
+            lines.append(f"| ↳ {k.replace('_', ' ')} | {count(ct, k)} |")
+    lines += [f"| Shell commands you ran in sessions | {p['shell']} | |",
+              f"| Hand commits on the branch | {b['hand_commits']} of {b['commits']} | {b['hand_doc_lines']} doc lines |",
+              f"| Post-merge edits straight to v0 | {len(pm['direct'])} | "
+              f"{sum(d['lines'] for d in pm['direct'])} lines |",
+              f"| Follow-up PRs on the same pages | {len(pm['followups'])} | "
+              f"{sum(d['lines'] for d in pm['followups'])} lines |", ""]
+    lines += [claims_line(rec.get("claims")), ""]
+
+    if pt["unrelated"]["count"] or ct["unrelated"]["count"]:
+        lines += [f"Left out as unrelated to this PR: {pt['unrelated']['count']} prompt(s) and "
+                  f"{ct['unrelated']['count']} comment(s).", ""]
+    if c["claude_replies_skipped"]:
+        lines += [f"Left out as Claude's replies posted under your account: {c['claude_replies_skipped']} comment(s).", ""]
+    for d in pm["direct"]:
+        lines.append(f"- Post-merge: {d['date'][:10]} {d['sha']} {d['subject']} ({d['lines']} lines)")
+    for d in pm["followups"]:
+        lines.append(f"- Follow-up candidate: #{d['pr']} {d['subject']} ({d['lines']} lines on these pages)")
+    if pm["direct"] or pm["followups"]:
+        lines.append("")
+
+    unsettled = [i for i in p["items"] + c["items"] if i["kind"] == "unsettled"]
+    if unsettled:
+        lines += ["Not sorted into a kind, still counted in the totals:", ""]
+        lines += [f"- {i['words']} words, {i['source']}: {_short(i['text'])}" for i in unsettled]
+        lines.append("")
+    biggest = sorted(p["items"] + c["items"], key=lambda i: -i["words"])[:5]
+    if biggest:
+        lines += ["Largest things you typed:", ""]
+        for i in biggest:
+            lines.append(f"- {i['words']} words, {i['source']}, {i['kind'].replace('_', ' ')}: {_short(i['text'])}")
+        lines.append("")
+    if rec.get("verdict"):
+        v = rec["verdict"]
+        lines += [f"Your check: {v['feels']}" + (f" ({v['note']})" if v.get("note") else ""), ""]
+    return "\n".join(lines)
+
+
+def claims_line(cl: dict | None) -> str:
+    if not cl:
+        return "Claim coverage: not measured."
+    tested = f"{cl['covered']} tested ({cl['records']} evidence records, {cl['page_tests']} page tests)"
+    if cl["claims"] is None:
+        return (f"Claim coverage: unknown, because no claims list was saved for this PR; {tested}. "
+                f"extract-testable-claims saves it to {CLAIMS_DIR}/pr-<N>-<feature>/claims/.")
+    out = f"Claim coverage: {cl['percent']}% of {cl['claims']} claims"
+    if cl["worth_testing"] is not None:
+        out += f", {cl['percent_worth_testing']}% of the {cl['worth_testing']} Jev scored worth testing"
+    return f"{out}; {tested}."
+
+
+def _short(text: str, n: int = 100) -> str:
+    t = re.sub(r"\s+", " ", text).strip()
+    return t if len(t) <= n else t[: n - 1] + "…"
+
+
+def render_list(records: list[dict]) -> str:
+    rows = ["| PR | Merged | Prompts | Words | Corrections | Comments | Post-merge lines | Claims tested | Your check |",
+            "|---|---|---|---|---|---|---|---|---|"]
+    for r in sorted(records, key=lambda r: r["merged"]):
+        pt, ct = r["prompts"]["tally"], r["comments"]["tally"]
+        counted = [k for k in KINDS if k != "unrelated"]
+        pm = r["post_merge"]
+        cl = r.get("claims") or {}
+        tested = f"{cl['percent']}%" if cl.get("percent") is not None else "unknown"
+        rows.append("| #{} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            r["pr"], r["merged"][:10],
+            sum(pt[k]["count"] for k in counted),
+            sum(pt[k]["words"] + ct[k]["words"] for k in counted),
+            pt["correction"]["count"] + ct["correction"]["count"],
+            sum(ct[k]["count"] for k in counted),
+            f"{sum(d['lines'] for d in pm['direct'])}" + (" (open)" if pm["open"] else ""), tested,
+            (r.get("verdict") or {}).get("feels", "")))
+    return "\n".join(rows) + "\n"
+
+
+# ---------- commands ----------
+
+def measure(pr: int, repo: Path) -> dict:
+    git = M.Git(repo)
+    info = json.loads(M.run(["gh", "pr", "view", str(pr), "-R", M.DOCS_REPO, "--json",
+                             "number,title,mergedAt,mergeCommit,files,author"]))
+    if not info.get("mergedAt"):
+        raise SystemExit(f"#{pr} isn't merged")
+    merge = info["mergeCommit"]["oid"]
+    files = [f["path"] for f in info["files"]]
+    doc_files = [f for f in files if M.is_doc_file(f)]
+
+    named: set[str] = set()
+    for f in files:
+        if f.endswith("checklist.md") or f.endswith(".claude-session"):
+            try:
+                named |= set(UUID.findall(git("show", f"{merge}:{f}")))
+            except Exception:
+                pass
+    sessions = find_sessions(pr, named)
+
+    prompts: list[Item] = []
+    shell: list[str] = []
+    posted: list[str] = []
+    for sid, (path, linked) in sorted(sessions.items()):
+        records = read_jsonl(path)
+        its, sh = session_prompts(records, sid, pr, linked)
+        prompts += its
+        shell += sh
+        posted += [norm(s) for r in records for s in tool_strings(r)]
+    comments, skipped = collect_comments(pr, info["author"]["login"], posted)
+
+    classify(prompts, info["title"])
+    classify(comments, info["title"])
+    merged_at = M.ts(info["mergedAt"])
+    post = post_merge(git, pr, merge, merged_at, doc_files)
+    return {
+        "pr": pr, "title": info["title"], "merged": info["mergedAt"],
+        "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "model": MODEL,
+        "sessions": [{"id": s, "linked": l, "transcript": str(p)} for s, (p, l) in sorted(sessions.items())],
+        "prompts": {"tally": tally(prompts), "shell": len(shell), "items": [asdict(i) for i in prompts]},
+        "comments": {"tally": tally(comments), "claude_replies_skipped": skipped,
+                     "items": [asdict(i) for i in comments]},
+        "branch": branch_edits(git, pr, merge),
+        "post_merge": post,
+        "claims": claim_coverage(git, pr, merge, post, doc_files),
+        "verdict": None,
+    }
+
+
+def record_path(pr: int) -> Path:
+    return store_dir() / "records" / f"pr-{pr}.json"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("report")
+    r.add_argument("pr", type=int)
+    r.add_argument("--replay", action="store_true", help="answer only from recorded Jev responses")
+    r.add_argument("--repo", type=Path, default=HERE.parents[1])
+    v = sub.add_parser("verdict")
+    v.add_argument("pr", type=int)
+    v.add_argument("feels", choices=FEELS)
+    v.add_argument("note", nargs="?", default="")
+    sub.add_parser("list")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "list":
+        recs = [json.loads(p.read_text()) for p in sorted((store_dir() / "records").glob("pr-*.json"))]
+        print(render_list(recs) if recs else "No records yet.", end="")
+        return 0
+
+    path = record_path(args.pr)
+    if args.cmd == "verdict":
+        rec = json.loads(path.read_text())
+        rec["verdict"] = {"feels": args.feels, "note": args.note,
+                          "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
+        print(f"saved: #{args.pr} felt {args.feels}")
+        return 0
+
+    recordings = str(store_dir() / "jev-recordings")
+    os.environ["JEV_REPLAY" if args.replay else "JEV_RECORD"] = recordings
+    rec = measure(args.pr, args.repo)
+    if path.exists():
+        rec["verdict"] = json.loads(path.read_text()).get("verdict")   # a rerun keeps her earlier check
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
+    print(render(rec), end="")
+    print(f"\nRecord: {path}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
