@@ -6,7 +6,7 @@ Status: draft for Frances's review, then for engineering. This is only the API s
 
 | # | Change | Where | Compatibility |
 | --- | --- | --- | --- |
-| 1 | Add fingerprint counts to the portfolio classification summary's entries, which list only the configs that ran | `documents[].output.classificationSummary` | Additive: new fields, no new entries |
+| 1 | Add the doc type and fingerprint match counts to the portfolio classification summary's entries, which list only the configs that ran | `documents[].output.classificationSummary` | Additive: new fields, no new entries |
 | 2 | Add `selection` and `message` to each summary entry for a config that ran, saying why it ran, in which Fingerprint Mode, and how many configs were skipped | Standalone `classification_summary`, portfolio `classificationSummary` | Additive |
 | 3 | Add `reason` to each portfolio `errors` item | `errors[]` | Additive. Two cases get new `error` messages (see the table) |
 | 4 | Add `fallback`, with `reason` and `message`, to documents the fallback type extracted | `documents[]` | Additive |
