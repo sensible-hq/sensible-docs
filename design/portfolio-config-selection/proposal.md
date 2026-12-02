@@ -1,6 +1,6 @@
 # Fingerprints, Fingerprint Mode, and fallbacks: what's hard to explain, and a simpler model
 
-Status: draft for Frances's review, then for engineering. Written while documenting sensible-hq/sensible#3215 (sensible-hq/sensible-docs#868).
+Status: superseded by [proposal-compatible.md](proposal-compatible.md), which keeps backward compatibility. This doc still holds the full list of difficulties and the current-design mockup. Written while documenting sensible-hq/sensible#3215 (sensible-hq/sensible-docs#868).
 
 ## TL;DR
 
