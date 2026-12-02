@@ -6,8 +6,8 @@ Status: draft for Frances's review, then for engineering. This is only the API s
 
 | # | Change | Where | Compatibility |
 | --- | --- | --- | --- |
-| 1 | List every config in the portfolio classification summary, with fingerprint counts, like the standalone summary already does | `documents[].output.classificationSummary` | Additive: new array items and fields |
-| 2 | Add `selection` and `message` to each classification summary entry, saying why the config ran or was skipped, and in which Fingerprint Mode | Standalone `classification_summary`, portfolio `classificationSummary` | Additive |
+| 1 | Add fingerprint counts to the portfolio classification summary's entries, which list only the configs that ran | `documents[].output.classificationSummary` | Additive: new fields, no new entries |
+| 2 | Add `selection` and `message` to each summary entry for a config that ran, saying why it ran, in which Fingerprint Mode, and how many configs were skipped | Standalone `classification_summary`, portfolio `classificationSummary` | Additive |
 | 3 | Add `reason` to each portfolio `errors` item | `errors[]` | Additive. Two cases get new `error` messages (see the table) |
 | 4 | Add `fallback`, with `reason` and `message`, to documents the fallback type extracted | `documents[]` | Additive |
 | 5 | Accept `run_configs_missing_fingerprints` as an alias of `fallback_to_all` | Document type `schema.fingerprint_mode` | Additive. Reads return the stored value |
@@ -39,31 +39,30 @@ Live runs on 2026-12-02. The doc type has `anyco` (layout, fingerprinted) and `a
 ]
 ```
 
-## Change 1: portfolio summary parity
+## Change 1: fingerprint counts on the configs that ran
 
-Each portfolio summary lists every config in the document's type, as the standalone summary does:
+A document type can have hundreds of configs, so the portfolio summary keeps listing only the configs that ran, as it does today. Skipped configs aren't listed. Their number is in the `message` of change 2.
 
 | key | value | description |
 | :-- | :---- | :---------- |
 | configuration | string | Unchanged. |
+| score | object | Unchanged. |
 | fingerprints | integer | New in portfolios. The number of tests in this config's fingerprint. Absent if the config has no fingerprint. |
 | fingerprintsPresent | integer | New in portfolios. The number of those tests that passed. Absent if none passed, matching the standalone field. |
-| score | object | Unchanged. Absent if the config didn't run. |
 
-Field names follow each response's existing case: `fingerprints_present` in standalone responses, `fingerprintsPresent` in portfolio responses.
+The standalone summary already lists every config, including skipped ones, and keeps doing so. Only its entries for configs that ran get the change 2 fields.
 
-## Change 2: `selection` and `message` on each summary entry
+## Change 2: `selection` and `message` on each config that ran
 
-| `selection` | Config ran? | Fingerprint Mode | Applies to | `message` |
-| --- | --- | --- | --- | --- |
-| `fingerprint_passed` | Yes | Either | Standalone, LLM portfolios, fallback type | "This config's fingerprint passed ({present} of {fingerprints} tests), so Sensible ran it." |
-| `fingerprint_failed` | No | Either | Standalone, LLM portfolios, fallback type | "This config's fingerprint didn't pass ({present} of {fingerprints} tests), so Sensible skipped it." |
-| `skipped_another_fingerprint_passed` | No | Either | Standalone, LLM portfolios, fallback type | "This config has no fingerprint, and another config's fingerprint passed, so Sensible skipped it." |
-| `ran_configs_missing_fingerprints` | Yes | `run_configs_missing_fingerprints` (`fallback_to_all`) | Standalone, LLM portfolios, fallback type | "No config's fingerprint passed. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran this config, which has no fingerprint." |
-| `ran_all_configs` | Yes | `run_configs_missing_fingerprints` (`fallback_to_all`) | Standalone, LLM portfolios, fallback type | "No config's fingerprint passed, and every config in {doc type} has one. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran all configs, including this one." |
-| `no_fingerprinted_configs` | Yes | `run_configs_missing_fingerprints` (`fallback_to_all`) | Standalone, LLM portfolios, fallback type | "No config in {doc type} has a fingerprint, so Sensible ran all its configs." |
-| `segmentation_fingerprint` | Yes | Doesn't apply | Fingerprint-segmented portfolios | "Fingerprint segmentation found pages {start}-{end} with this config's fingerprint." |
-| `segmentation_no_match` | No | Doesn't apply | Fingerprint-segmented portfolios | "Fingerprint segmentation didn't match this config's fingerprint to pages {start}-{end}." |
+One value per entry. In a portfolio, every entry in a document's summary gets the same `selection`, since they all ran for the same reason. The counts in `message` are the only report of the configs that didn't run.
+
+| `selection` | Fingerprint Mode | Applies to | `message` |
+| --- | --- | --- | --- |
+| `fingerprint_passed` | Either | Standalone, LLM portfolios, fallback type | "This config's fingerprint passed ({present} of {fingerprints} tests). Sensible ran the {ran} configs whose fingerprints passed, and skipped the other {skipped} configs in {doc type}." |
+| `ran_configs_missing_fingerprints` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "None of the {fingerprinted} fingerprinted configs in {doc type} passed. Fingerprint Mode is fallback_to_all, so Sensible ran the {ran} configs without fingerprints, including this one." |
+| `ran_all_configs` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "None of the {ran} configs in {doc type} passed its fingerprint, and every config has one. Fingerprint Mode is fallback_to_all, so Sensible ran all of them." |
+| `no_fingerprinted_configs` | `fallback_to_all` | Standalone, LLM portfolios, fallback type | "No config in {doc type} has a fingerprint, so Sensible ran all its configs ({ran})." |
+| `segmentation_fingerprint` | Doesn't apply | Fingerprint-segmented portfolios | "Fingerprint segmentation found pages {start}-{end} with this config's fingerprint." |
 
 **Why strict mode has no value here.** When strict mode acts, the document type extracts nothing, so there's no summary to put it in. Strict mode shows up in `fallback.reason` (change 4) or `errors[].reason` (change 3). In standalone, it's the unchanged 400.
 
@@ -74,7 +73,7 @@ Field names follow each response's existing case: `fingerprints_present` in stan
 | `reason` | When | Fingerprint Mode | `error` message |
 | --- | --- | --- | --- |
 | `strict_no_fingerprint_match` | LLM segmentation: no config's fingerprint passed for a document, and the request named no fallback type. | `strict` | Unchanged: "No fingerprints match for this PDF and fingerprint_mode is set to strict" |
-| `strict_no_fingerprinted_configs` | The document's type is strict and has no fingerprinted configs, so it skips every document. Today this case reports the message above. | `strict` | New: "Document type {doc type} has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to run_configs_missing_fingerprints" |
+| `strict_no_fingerprinted_configs` | The document's type is strict and has no fingerprinted configs, so it skips every document. Today this case reports the message above. | `strict` | New: "Document type {doc type} has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to fallback_to_all" |
 | `strict_fallback_type_skipped` | Change 7: the fallback type is strict, and none of its configs' fingerprints passed on pages it would have extracted. | `strict`, on the fallback type | New: "Fallback type {fallback} has fingerprint_mode set to strict and no config's fingerprint passed for pages {start}-{end}, so Sensible didn't extract them" |
 | `doc_type_has_no_fingerprints` | Fingerprint segmentation: no config in the document type has a fingerprint, so it can't claim any page. Not reported for the fallback type. | Doesn't apply | Unchanged: "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
 | `config_has_no_fingerprints` | Fingerprint segmentation found no documents, and this config has no fingerprint. | Doesn't apply | Unchanged: "Configuration {config} has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
@@ -97,7 +96,7 @@ Present only on documents the request's fallback type extracted. The document's 
 
 ## Sample responses
 
-All three use the loan file from the docs scenario, segmented with an LLM. Pages are zero-based. Existing fields are trimmed to the ones that matter here. New fields and new array entries are marked `/* new */`. Values such as scores and page ranges are illustrative.
+All three use the loan file from the docs scenario, segmented with an LLM. Pages are zero-based. Existing fields are trimmed to the ones that matter here. New fields are marked `/* new */`. Summaries list only the configs that ran, as today. Values such as scores and page ranges are illustrative.
 
 | Pages | Document | Doc type: configs |
 | --- | --- | --- |
@@ -107,9 +106,9 @@ All three use the loan file from the docs scenario, segmented with an LLM. Pages
 | 11-38 | Narrative appraisal | `appraisals`: `form_1004`, `form_1073` (layout, fingerprinted) |
 | 39 | Borrower's letter | `letters_of_explanation`: `any_letter` (LLM, no fingerprint) |
 
-### Scenario 1: every doc type in normal mode
+### Scenario 1: every doc type in `fallback_to_all` mode
 
-Everything extracts. The appraisal's summary shows that both form configs failed their fingerprints and ran anyway.
+Everything extracts. The appraisal's summary shows that both form configs failed their fingerprints and ran anyway. The Chase statement's summary lists only `chase`, and its message says the other 2 configs were skipped.
 
 ```json
 {
@@ -133,18 +132,7 @@ Everything extracts. The appraisal's summary shows that both form configs failed
               "penalties": 0
             },
             "selection": "fingerprint_passed",    /* new */
-            "message": "This config's fingerprint passed (3 of 3 tests), so Sensible ran it."  /* new */
-          },
-          {                                       /* new entry */
-            "configuration": "wells_fargo",
-            "fingerprints": 3,
-            "selection": "fingerprint_failed",
-            "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."
-          },
-          {                                       /* new entry */
-            "configuration": "any_bank",
-            "selection": "skipped_another_fingerprint_passed",
-            "message": "This config has no fingerprint, and another config's fingerprint passed, so Sensible skipped it."
+            "message": "This config's fingerprint passed (3 of 3 tests). Sensible ran the 1 config whose fingerprint passed, and skipped the other 2 configs in bank_statements."  /* new */
           }
         ]
       }
@@ -165,19 +153,7 @@ Everything extracts. The appraisal's summary shows that both form configs failed
               "penalties": 0
             },
             "selection": "ran_configs_missing_fingerprints",   /* new */
-            "message": "No config's fingerprint passed. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran this config, which has no fingerprint."  /* new */
-          },
-          {                                       /* new entry */
-            "configuration": "chase",
-            "fingerprints": 3,
-            "selection": "fingerprint_failed",
-            "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."
-          },
-          {                                       /* new entry */
-            "configuration": "wells_fargo",
-            "fingerprints": 3,
-            "selection": "fingerprint_failed",
-            "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."
+            "message": "None of the 2 fingerprinted configs in bank_statements passed. Fingerprint Mode is fallback_to_all, so Sensible ran the 1 config without a fingerprint, including this one."  /* new */
           }
         ]
       }
@@ -198,7 +174,7 @@ Everything extracts. The appraisal's summary shows that both form configs failed
               "penalties": 0
             },
             "selection": "no_fingerprinted_configs",   /* new */
-            "message": "No config in pay_stubs has a fingerprint, so Sensible ran all its configs."  /* new */
+            "message": "No config in pay_stubs has a fingerprint, so Sensible ran all its configs (1)."  /* new */
           }
         ]
       }
@@ -222,7 +198,7 @@ Everything extracts. The appraisal's summary shows that both form configs failed
               "penalties": 0
             },
             "selection": "ran_all_configs",       /* new */
-            "message": "No config's fingerprint passed, and every config in appraisals has one. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran all configs, including this one."  /* new */
+            "message": "None of the 2 configs in appraisals passed its fingerprint, and every config has one. Fingerprint Mode is fallback_to_all, so Sensible ran all of them."  /* new */
           },
           {
             "configuration": "form_1073",
@@ -234,7 +210,7 @@ Everything extracts. The appraisal's summary shows that both form configs failed
               "penalties": 0
             },
             "selection": "ran_all_configs",       /* new */
-            "message": "No config's fingerprint passed, and every config in appraisals has one. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran all configs, including this one."  /* new */
+            "message": "None of the 2 configs in appraisals passed its fingerprint, and every config has one. Fingerprint Mode is fallback_to_all, so Sensible ran all of them."  /* new */
           }
         ]
       }
@@ -255,7 +231,7 @@ Everything extracts. The appraisal's summary shows that both form configs failed
               "penalties": 0
             },
             "selection": "no_fingerprinted_configs",   /* new */
-            "message": "No config in letters_of_explanation has a fingerprint, so Sensible ran all its configs."  /* new */
+            "message": "No config in letters_of_explanation has a fingerprint, so Sensible ran all its configs (1)."  /* new */
           }
         ]
       }
@@ -288,7 +264,7 @@ Everything extracts. The appraisal's summary shows that both form configs failed
       "startPage": 39,
       "endPage": 39,
       "reason": "strict_no_fingerprinted_configs",  /* new */
-      "error": "Document type letters_of_explanation has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to run_configs_missing_fingerprints"  /* new message */
+      "error": "Document type letters_of_explanation has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to fallback_to_all"  /* new message */
     }
   ]
 }
@@ -326,7 +302,7 @@ The request adds `"fallback_type": "other_documents"`, whose only config, `catch
               "penalties": 0
             },
             "selection": "no_fingerprinted_configs",   /* new */
-            "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs."  /* new */
+            "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs (1)."  /* new */
           }
         ]
       }
@@ -351,7 +327,7 @@ The request adds `"fallback_type": "other_documents"`, whose only config, `catch
               "penalties": 0
             },
             "selection": "no_fingerprinted_configs",   /* new */
-            "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs."  /* new */
+            "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs (1)."  /* new */
           }
         ]
       }
@@ -365,7 +341,7 @@ Today the same request returns scenario 2's documents and two generic `errors` i
 
 ### Standalone, for comparison
 
-The same `bank_statements` doc type, on the credit union statement alone, through `/extract/bank_statements`. Standalone responses use snake_case.
+The same `bank_statements` doc type, on the credit union statement alone, through `/extract/bank_statements`. Standalone responses use snake_case, and already list skipped configs, without a score; those entries are unchanged.
 
 ```json
 {
@@ -380,19 +356,15 @@ The same `bank_statements` doc type, on the credit union statement alone, throug
         "penalties": 0
       },
       "selection": "ran_configs_missing_fingerprints",   /* new */
-      "message": "No config's fingerprint passed. Fingerprint Mode is run_configs_missing_fingerprints, so Sensible ran this config, which has no fingerprint."  /* new */
+      "message": "None of the 2 fingerprinted configs in bank_statements passed. Fingerprint Mode is fallback_to_all, so Sensible ran the 1 config without a fingerprint, including this one."  /* new */
     },
     {
       "configuration": "chase",
-      "fingerprints": 3,
-      "selection": "fingerprint_failed",   /* new */
-      "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."  /* new */
+      "fingerprints": 3
     },
     {
       "configuration": "wells_fargo",
-      "fingerprints": 3,
-      "selection": "fingerprint_failed",   /* new */
-      "message": "This config's fingerprint didn't pass (0 of 3 tests), so Sensible skipped it."  /* new */
+      "fingerprints": 3
     }
   ]
 }
@@ -402,7 +374,7 @@ With `bank_statements` set to strict, the same request still returns HTTP 400 wi
 
 ## Open questions for engineering
 
-- **Cost of parity.** Do LLM-segmented and fingerprint-segmented portfolios already know each skipped config's fingerprint counts, or would parity need extra work?
+- **Counts for the message.** Does the engine already know how many configs it skipped and how many have fingerprints, at the point it builds the summary?
 - **Message changes.** `strict_no_fingerprinted_configs` gets a new message for a case that today shares the generic strict message. Is that safe for callers that match on message text?
-- **Summary size.** Doc types with many configs make every document's summary longer. Is a cap or an opt-in needed?
+- **Debugging skipped configs.** With skipped configs left out, a customer can't see which ones were tested. Is an opt-in verbose summary worth adding later, for example a request flag that lists every config?
 - **Alias on read.** Return `run_configs_missing_fingerprints` when it was written that way, or always the stored canonical value?
