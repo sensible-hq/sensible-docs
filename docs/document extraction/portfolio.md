@@ -86,12 +86,18 @@ For an example of using a fallback document type in fingerprint mode, see [Fallb
 
 ### Fingerprints in LLM mode
 
-A mortgage lender receives each loan file as one scanned portfolio: bank statements, appraisals, pay stubs, and letters from the borrower, in no fixed order. Pay stubs and letters share no text that fingerprints could match, so the lender segments the file with an LLM. Within the `bank_statements` document type, though, the lender writes a layout-based config with a fingerprint for each high-volume bank, and an LLM-based config without a fingerprint for every other bank. In an LLM-segmented portfolio, Sensible uses fingerprints to choose the config for each document. After the LLM segments the portfolio and assigns each document a document type, Sensible tests the document using the fingerprints in that document type's configs, as it does for a standalone document. If one or more fingerprints pass, Sensible extracts the document using the configs that pass. If no fingerprint passes, the document type's [Fingerprint Mode](doc:fingerprint-mode) setting determines what Sensible does:
+A mortgage lender receives each loan file as one scanned portfolio: bank statements, appraisals, pay stubs, and letters from the borrower, in no fixed order. Pay stubs and letters share no text that fingerprints could match, so the lender segments the file with an LLM. Within the `bank_statements` document type, though, the lender writes a layout-based config with a fingerprint for each high-volume bank, and an LLM-based config without a fingerprint for every other bank. In an LLM-segmented portfolio, Sensible uses fingerprints to choose the config for each document. After the LLM segments the portfolio and assigns each document a document type, Sensible tests the document using the fingerprints in that document type's configs, as it does for a standalone document. The document type's [Fingerprint Mode](doc:fingerprint-mode) setting, `fallback_to_all` or `strict`, determines which configs run:
 
-- **Normal mode**: Sensible extracts the document using the document type's configs that have no fingerprint. If every config has a fingerprint, Sensible runs all of them.
-- **Strict mode**: Sensible skips the document, and reports its document type and page range in the extraction response's `errors` array. Sensible also skips every document of a document type that has no fingerprinted configs. Sensible doesn't extract a skipped document using the fallback document type.
+| Fingerprint test results | `fallback_to_all` (default) | `strict` |
+| ------------------------ | --------------------------- | -------- |
+| One or more configs' fingerprints pass | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as `fallback_to_all`. |
+| No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Sensible skips the document, and reports its document type and page range in the extraction response's `errors` array. |
+| No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Sensible skips the document and reports it in `errors`. |
+| No config has a fingerprint | Sensible runs all the configs. | Sensible skips every document of the document type and reports each one in `errors`. |
 
-In the loan file, normal mode suits `bank_statements`: a credit union's statement passes no fingerprint, so the LLM-based config extracts it. Strict mode suits an `appraisals` document type whose only configs are layout-based configs for standard appraisal forms. Sensible skips an appraisal in another format and reports it in `errors`, rather than extracting it using a config written for a different form. For an example, see [Fingerprint mode example](doc:portfolio#fingerprint-mode-example).
+Sensible doesn't extract a document that strict mode skips using the fallback document type.
+
+In the loan file, `fallback_to_all` suits `bank_statements`: a credit union's statement passes no fingerprint, so the LLM-based config extracts it. Strict mode suits an `appraisals` document type whose only configs are layout-based configs for standard appraisal forms. Sensible skips an appraisal in another format and reports it in `errors`, rather than extracting it using a config written for a different form. For an example, see [Fingerprint mode example](doc:portfolio#fingerprint-mode-example).
 
 {/* tested claims {"ids": ["llm_fingerprint_passing_configs_only", "llm_normal_runs_unfingerprinted", "llm_normal_all_fingerprinted_runs_all", "llm_strict_skips_and_reports", "llm_strict_no_fingerprinted_configs", "llm_strict_skip_not_fallback"]} */}
 
@@ -831,7 +837,7 @@ The following example shows choosing a config for each document that the LLM seg
 
 - **Description**: "An insurance quote that lists the coverages, limits, and premiums an insurer offers for a policy"
 
-- **Fingerprint mode**: normal
+- **Fingerprint mode**: `fallback_to_all`
 
 **_Config 1_**
 
@@ -890,7 +896,7 @@ The following example shows choosing a config for each document that the LLM seg
 
 ```json
 {
-  /* no fingerprint: in normal Fingerprint Mode, this config runs on the quotes
+  /* no fingerprint: in fallback_to_all Fingerprint Mode, this config runs on the quotes
      that fail the anyco fingerprint, for example, the general liability quote on pages 2-3 */
   "fields": [
     {
