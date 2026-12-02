@@ -156,6 +156,15 @@ def test_post_merge_commits_splits_direct_edits_from_follow_up_prs():
     assert [(f["pr"], f["lines"]) for f in followups] == [(867, 43)]
 
 
+def test_a_direct_edit_after_a_follow_up_on_the_same_page_belongs_to_the_follow_up():
+    log = ("\x1ea1\x1f2026-11-20T21:00:00Z\x1fTest the example monthly (#840)\x1f\n6\t0\tdocs/ocr.md\n"
+           "\x1ea2\x1f2026-11-20T22:17:00Z\x1fUpdated \"OCR preprocessor\" in docs\x1f\n9\t4\tdocs/ocr.md\n"
+           "\x1ea3\x1f2026-11-20T22:30:00Z\x1fUpdated \"Other\" in docs\x1f\n1\t1\tdocs/other.md\n")
+    direct, followups = E.post_merge_commits(log, 825)
+    assert [d["sha"] for d in direct] == ["a3"]
+    assert [f["pr"] for f in followups] == [840]
+
+
 def record(**over):
     items = [{"source": "prompt", "ts": "2026-11-18T10:00:00Z", "text": "fix the intro", "words": 3,
               "where": "s1", "context": "", "kind": "correction", "decided_by": "jev", "answers": {}},
@@ -233,3 +242,20 @@ def test_render_says_when_no_claims_list_was_saved():
     assert "unknown, because no claims list was saved" in E.render(record(claims=cov))
     cov = E.coverage([{}] * 19, [{"verdict": "test"}] * 15, records=5, tests=1)
     assert "32% of 19 claims, 40% of the 15 Jev scored worth testing" in E.render(record(claims=cov))
+
+
+def test_a_follow_up_that_only_adds_tests_leaves_the_pages_edits_with_this_pr():
+    log = ("\x1ea1\x1f2026-11-20T21:00:00Z\x1fTest the example monthly (#840)\x1f\n6\t0\tdocs/ocr.md\n"
+           "\x1ea2\x1f2026-11-20T22:17:00Z\x1fUpdated \"OCR preprocessor\" in docs\x1f\n9\t4\tdocs/ocr.md\n")
+    direct, followups = E.post_merge_commits(log, 825, tests_only={840})
+    assert [d["sha"] for d in direct] == ["a2"] and [f["pr"] for f in followups] == [840]
+
+
+@pytest.mark.parametrize("diff, expected", [
+    ('+++ b/d.md\n+{/* code test {"testId": "x"} */}\n+\n+{/* code test end */}', True),
+    ('+++ b/d.md\n+{/* inline config */}\n+Some new prose.', False),
+    ('+++ b/d.md\n-Old prose.\n+{/* test end */}', False),
+    ("", False),
+])
+def test_markup_only(diff, expected):
+    assert E.markup_only(diff) is expected

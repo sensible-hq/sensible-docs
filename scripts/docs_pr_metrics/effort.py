@@ -61,6 +61,7 @@ CLAIMS_DIR = "scripts/doc-detective/testable-claims"
 # A page test claims one thing; a table test claims one thing per row, so its rows count instead.
 TEST_ID = re.compile(r'\{/\*\s*(?:code\s+)?test\s+\{[^}]*"testId":\s*"([^"]+)"')
 ROW_ID = re.compile(r'\{/\*\s*row\s+\{[^}]*"rowId":\s*"([^"]+)"')
+MARKUP_LINE = re.compile(r"^\s*\{/\*.*\*/\}\s*$")
 CLAUDE_REPLY = re.compile(r"^(?:Fixed|Done|Addressed|Changed|Removed|Reworded) in [0-9a-f]{7,40}\b")
 CLAUDE_TEMPLATE = re.compile(r"^\*\*Doc-test evidence\*\*")
 
@@ -317,16 +318,20 @@ def tally(items: list[Item]) -> dict[str, dict[str, int]]:
     return out
 
 
-def post_merge_commits(log: str, pr: int) -> tuple[list[dict], list[dict]]:
+def post_merge_commits(log: str, pr: int, tests_only: set[int] = frozenset()) -> tuple[list[dict], list[dict]]:
     """Split `git log` records after the merge into direct edits and follow-up PRs.
 
-    Each record is "\\x1e<sha>\\x1f<iso date>\\x1f<subject>\\x1f" followed by --numstat rows."""
+    Each record is "\\x1e<sha>\\x1f<iso date>\\x1f<subject>\\x1f" followed by --numstat rows, oldest
+    first. A direct edit to a page a follow-up PR changed first belongs to that follow-up's report, unless
+    the follow-up only added test markup: Frances's edits to the prose still follow this PR."""
     direct, followups = [], []
+    taken: set[str] = set()
     for rec in log.split("\x1e")[1:]:
         sha, date, subject, stat = rec.split("\x1f")
-        lines = 0
+        lines, paths = 0, set()
         for row in stat.strip().splitlines():
-            a, d, _ = row.split("\t", 2)
+            a, d, path = row.split("\t", 2)
+            paths.add(path)
             if a != "-":
                 lines += int(a) + int(d)
         if not lines:
@@ -335,9 +340,18 @@ def post_merge_commits(log: str, pr: int) -> tuple[list[dict], list[dict]]:
         entry = {"sha": sha[:9], "date": date, "subject": subject.strip(), "lines": lines}
         if m and int(m.group(1)) != pr:
             followups.append({**entry, "pr": int(m.group(1))})
-        elif not m:
+            if int(m.group(1)) not in tests_only:
+                taken |= paths
+        elif not m and not paths & taken:
             direct.append(entry)
     return direct, followups
+
+
+def markup_only(diff: str) -> bool:
+    """Whether every line a diff adds or removes is MDX comment markup, such as a test, or blank."""
+    changed = [l[1:] for l in diff.splitlines()
+               if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+    return bool(changed) and all(not l.strip() or MARKUP_LINE.match(l) for l in changed)
 
 
 def added_tests(diff: str) -> set[str]:
@@ -404,6 +418,11 @@ def find_sessions(pr: int, named: set[str]) -> dict[str, tuple[Path, bool]]:
     return out
 
 
+def writer_login() -> str:
+    """The GitHub account whose comments count: Frances's, whoever opened the PR."""
+    return os.environ.get("DOCS_EFFORT_LOGIN") or M.run(["gh", "api", "user", "--jq", ".login"]).strip()
+
+
 def gh_list(path: str) -> list[dict]:
     out = M.run(["gh", "api", "--paginate", f"{path}?per_page=100", "--jq", ".[]"])
     return [json.loads(line) for line in out.splitlines() if line.strip()]
@@ -464,9 +483,15 @@ def post_merge(git: M.Git, pr: int, merge: str, merged_at: datetime, files: list
         return {"direct": [], "followups": [], "until": "", "open": False}
     until = merged_at + timedelta(days=POST_MERGE_DAYS)
     git("fetch", "-q", "origin", "v0")
-    log = git("log", "--first-parent", "--reverse", f"--until={until.isoformat()}",
+    # --no-merges: a merge of external/v0 re-delivers squash merges already counted on their own
+    log = git("log", "--no-merges", "--reverse", "--date-order", f"--until={until.isoformat()}",
               "--format=%x1e%H%x1f%cI%x1f%s%x1f", "--numstat", f"{merge}..origin/v0", "--", *files)
-    direct, followups = post_merge_commits(log, pr)
+    _, candidates = post_merge_commits(log, pr)
+    tests_only = {f["pr"] for f in candidates
+                  if markup_only(git("show", "-U0", "--format=", f["sha"], "--", *files))}
+    direct, followups = post_merge_commits(log, pr, tests_only)
+    if markup_only(git.diff(f"{merge}^1", merge)):
+        direct = []     # a tests-only PR: edits to the page's prose belong to the PR that wrote it
     return {"direct": direct, "followups": followups, "until": until.date().isoformat(),
             "open": datetime.now(timezone.utc) < until}
 
@@ -584,7 +609,7 @@ def render_list(records: list[dict]) -> str:
 def measure(pr: int, repo: Path) -> dict:
     git = M.Git(repo)
     info = json.loads(M.run(["gh", "pr", "view", str(pr), "-R", M.DOCS_REPO, "--json",
-                             "number,title,mergedAt,mergeCommit,files,author"]))
+                             "number,title,mergedAt,mergeCommit,files"]))
     if not info.get("mergedAt"):
         raise SystemExit(f"#{pr} isn't merged")
     merge = info["mergeCommit"]["oid"]
@@ -609,7 +634,7 @@ def measure(pr: int, repo: Path) -> dict:
         prompts += its
         shell += sh
         posted += [norm(s) for r in records for s in tool_strings(r)]
-    comments, skipped = collect_comments(pr, info["author"]["login"], posted)
+    comments, skipped = collect_comments(pr, writer_login(), posted)
 
     classify(prompts, info["title"])
     classify(comments, info["title"])

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run gh as the docs bot: `scripts/bot/gh-bot pr create ...`, `scripts/bot/gh-bot api ...`.
+# Fails, rather than falling back to Frances's account, when the bot isn't configured.
+set -euo pipefail
+token=$(python3 "$(dirname "$0")/bot_token.py") || exit $?
+GH_TOKEN="$token" exec gh "$@"
