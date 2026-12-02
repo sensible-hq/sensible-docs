@@ -3,7 +3,7 @@ name: update-existing-doc
 description: 'Given a sensible-hq/sensible PR number, update existing sensible-docs pages to reflect changes to existing features, parameters, or behaviors — then open a PR. Use this skill when the request pairs an engine PR with an existing docs page, or says the PR only affects existing docs (no new pages needed). If the request doesn''t say the PR only changes existing features, use update-docs-from-pr. To restyle a page without a PR, use revise-doc-style.'
 argument-hint: <pr-number> [hints about affected doc areas or related PRs]
 disable-model-invocation: true
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git -C:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(vale:*), Bash(python3 scripts/style/judge.py:*), Read, Glob, Grep, Edit, Write
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash(scripts/bot/gh-bot:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git -C:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(vale:*), Bash(python3 scripts/style/judge.py:*), Read, Glob, Grep, Edit, Write
 ---
 
 Repos and paths come from environment variables in `.claude/settings.json`: `$DOCS_REPO`, `$DOCS_DIR`, `$ENGINE_REPO`, `$APP_REPO`, `$SOURCE_LABELS`. See `.claude/repos.md`.
@@ -79,7 +79,7 @@ cd "$DOCS_DIR-<short-description>"
 git add <files>
 git commit -m "docs: <summary>\n\nBased on sensible-hq/sensible#<pr-number>.\n\n<Co-Authored-By line from this session's attribution instructions>"
 git push -u origin fe_<short_description>_docs
-gh pr create --title "..." --body "..."
+scripts/bot/gh-bot pr create --title "..." --body "..."
 ```
 
 PR body should include:
