@@ -274,3 +274,8 @@ def test_word_change(old, new, expected):
 def test_render_list_normalizes_by_words_changed():
     out = E.render_list([record(size={"pages": 1, "words_added": 1500, "words_removed": 500, "words_changed": 2000})])
     assert "| #857 | 2026-12-01 | 2,000 | 1 | 3 | 0 | 1 | 0.5 |" in out
+
+
+def test_render_gives_the_ratios_for_one_pr():
+    out = E.render(record(size={"pages": 1, "words_added": 1500, "words_removed": 500, "words_changed": 2000}))
+    assert "you typed 0.00 words, and made 0.5 corrections per 1,000 words changed" in out

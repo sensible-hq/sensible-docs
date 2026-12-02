@@ -550,6 +550,13 @@ def render(rec: dict) -> str:
     if size:
         lines += [f"Size of the update: {size['words_changed']:,} words changed on {size['pages']} page(s) "
                   f"({size['words_added']:,} added, {size['words_removed']:,} removed).", ""]
+        counted_kinds = [k for k in KINDS if k != "unrelated"]
+        typed = sum(p["tally"][k]["words"] + c["tally"][k]["words"] for k in counted_kinds)
+        corrections = p["tally"]["correction"]["count"] + c["tally"]["correction"]["count"]
+        if size["words_changed"]:
+            lines += [f"Per word changed: you typed {typed / size['words_changed']:.2f} words, and made "
+                      f"{per_1000(corrections, size['words_changed']):g} corrections per 1,000 words changed. "
+                      "A correction is one prompt or comment, however many fixes it asks for.", ""]
 
     def count(kind_tally, kind):
         t = kind_tally[kind]
