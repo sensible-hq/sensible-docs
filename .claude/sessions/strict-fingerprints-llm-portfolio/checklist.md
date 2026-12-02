@@ -1,7 +1,7 @@
 # Checklist: pipeline for sensible#3215
 
-Claude Code session name: <session-name>
-Claude Code session ID: <session-id>
+Claude Code session name: llm-strict-fingerprint
+Claude Code session ID: e25e16e2-35af-4ad0-a9a8-ec0a3b5b9991
 Engine PR: sensible-hq/sensible#3215
 Docs branch: strict-fingerprints-llm-portfolio (worktree created early, by the previous session)
 Docs PR: <sensible-docs#number, once step 4 opens it>
@@ -11,10 +11,10 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 Related PRs: sensible-hq/sensible#2812 (context). Preliminary research and handoff notes: `research.md` and `handoff.md` in this folder.
 
 - [ ] **1. Research the PR** (`update-docs-from-pr` steps 1–2)
-  - Merged into the engine's default branch, or still in an open PR:
-  - Affected pages:
-  - Existing docs PR, if any:
-  - Extractor directories:
+  - Merged into the engine's default branch, or still in an open PR: merged into `main` 2026-01-20; label still `doc_changes_needed`
+  - Affected pages: `docs/Senseml reference/document-type-settings/fingerprint-mode.md` (Portfolio files section and excerpt are wrong for LLM mode), `docs/document extraction/portfolio.md` (LLM mode and `errors`), `reference/openapi_extraction.json` `PortfolioError`; check `fingerprint.md`
+  - Existing docs PR, if any: none (`gh pr list --search "sensible#3215"` returns `[]`)
+  - Extractor directories: none added by the PR (golden updates only). Closest existing: `extractors/llm_portfolio/multi_class_tax_forms` (types w2, 1040, 941, 4868; `w2` is strict, golden shows page 9 rejected)
 - [ ] **2. Upload the extractor** (`upload-pr-extractor`, or adapted)
   - Sensible app URLs:
   - Config Frances settled on:
