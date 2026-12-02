@@ -1,0 +1,22 @@
+# effort-report checklist
+
+Claude Code session name: effort-report
+Claude Code session ID: ebf917e4-4fcf-45b5-aec7-200c83439a78
+Started: 2026-12-02
+
+## Context
+
+- Goal: measure Frances's effort per docs PR, from the first prompt to post-merge edits, and show it to her after each docs update so she can check it against her experience.
+- Builds on the docs PR metrics (#848, #850), which count committed revisions only.
+- Frances approved the approach and left the design calls to Claude.
+
+## Tasks
+
+- [x] Script `scripts/docs_pr_metrics/effort.py`: prompts, comments, hand commits, post-merge edits
+- [x] Live runs on #857 and #867, questions tuned on #857
+- [x] Tests: `scripts/docs_pr_metrics/test/test_effort.py`, with mutation checks on attribution, the Claude-reply filter, the unrelated exclusion, and the typed-turn filter; `docs_pr_metrics` tests added to the `Test scripts` workflow
+- [x] Skill `effort-report`; `close-docs-pr` points to it in its report
+- [x] Design doc
+- [x] PR
+- [ ] Rerun #857 after 2026-12-08, when its post-merge window closes, and get Frances's check
+- [ ] After about 5 checks, compare the "more" and "less" answers with what the report counts
