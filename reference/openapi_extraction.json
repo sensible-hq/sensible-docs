@@ -1638,9 +1638,7 @@
             "$ref": "#/components/schemas/SegmentDocumentsWith"
           },
           "fallback_type": {
-            "type": "string",
-            "example": "other_documents",
-            "description": "The fallback document type that the extraction request named in its Fallback Type parameter. Absent if the request named none. For more information, see [Multi-document extraction](doc:portfolio)."
+            "$ref": "#/components/schemas/PortfolioFallbackTypeResponse"
           },
           "reviewStatuses": {
             "$ref": "#/components/schemas/ReviewStatuses"
@@ -1728,9 +1726,7 @@
             "$ref": "#/components/schemas/SegmentDocumentsWith"
           },
           "fallback_type": {
-            "type": "string",
-            "example": "other_documents",
-            "description": "The fallback document type that the extraction request named in its Fallback Type parameter. Absent if the request named none. For more information, see [Multi-document extraction](doc:portfolio)."
+            "$ref": "#/components/schemas/PortfolioFallbackTypeResponse"
           },
           "webhook": {
             "$ref": "#/components/schemas/Webhook"
@@ -2735,6 +2731,11 @@
         "type": "string",
         "example": "other_documents",
         "description": "If your portfolios contain unknown document types mixed with known document types, use this parameter to define a catch-all fallback document type that extracts from the unknown types using an LLM-based config. The fallback runs on pages that the portfolio's other document types don't match. You must specify the fallback in the Types parameter. For more information, see [Multi-document extraction](doc:portfolio)."
+      },
+      "PortfolioFallbackTypeResponse": {
+        "type": "string",
+        "example": "other_documents",
+        "description": "The fallback document type that the extraction request named in its Fallback Type parameter. Absent if the request named none. For more information, see [Multi-document extraction](doc:portfolio)."
       },
       "PortfolioError": {
         "type": "object",
