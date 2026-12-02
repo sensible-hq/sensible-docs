@@ -8,6 +8,38 @@ Status: draft for Frances's review, then for engineering. Written while document
 - **The proposal:** one three-step model for every mode. Step 1 finds documents. Step 2 chooses configs within each document's type, with one clearly named policy for when no fingerprint matches. Step 3 sends every leftover, whether an unclaimed page or a skipped document, to a catch-all type, or reports it with a reason. Nothing is dropped silently.
 - **First asks for engineering:** report the silent strict-mode fallback drop, warn at publish time when a strict doc type has no fingerprinted configs, and send strict-skipped documents to the fallback type.
 
+## What the docs have to say today: a mockup
+
+The following mockup is the Fingerprint Mode page written to cover the current design completely. Every sentence is true of the engine as of 2026-12-02, from the runs and code cited below. Exceptions are in bold. The page needs 10 of them to describe one setting.
+
+> **Fingerprint mode**
+>
+> Fingerprint Mode determines what Sensible does when none of a document type's configs' fingerprints pass.
+>
+> If one or more fingerprints pass, Sensible runs only the configs that pass, in either mode. Configs without fingerprints don't run, **even if they'd extract more data**. So adding a fingerprint to one config can stop a different config from running.
+>
+> If no fingerprint passes:
+>
+> - In normal mode, Sensible runs the configs that don't have fingerprints, **unless every config has a fingerprint, in which case it runs all of them**. In the API, normal mode is `fallback_to_all`, **although it doesn't run all configs**.
+> - In strict mode, Sensible doesn't extract the document. What happens next depends on the request:
+>   - In a standalone extraction, the request fails with a 400 error.
+>   - In a portfolio that an LLM segments, **the request succeeds**. Sensible skips the document and lists it in the response's `errors` array, with its page range. **Sensible doesn't extract the skipped document with the fallback document type, even if you name one.**
+>   - In a portfolio that fingerprints segment, Sensible ignores Fingerprint Mode, **except for the fallback document type**. A fallback document type in strict mode extracts nothing, **and Sensible doesn't report the pages it left out**.
+>
+> **Note:** `fallback_to_all` is unrelated to the Fallback Type parameter. A fallback document type in `fallback_to_all` mode falls back to its configs without fingerprints. A fallback document type in strict mode doesn't fall back.
+>
+> If you turn on strict mode for a document type with no fingerprinted configs, Sensible never extracts a document of that type: every standalone request fails, every document an LLM assigns to the type is skipped, and as a fallback type in fingerprint segmentation it drops every unmatched page without an error. Sensible doesn't warn you when you publish.
+>
+> **Configs without fingerprints in portfolios**
+>
+> When fingerprints segment a portfolio, a config without a fingerprint never matches a page. Sensible reports a document type with no fingerprinted configs in `errors`, **and reports each config without a fingerprint only if it finds no documents at all**. **The exception is the fallback document type, whose configs without fingerprints are the ones that run, and which Sensible doesn't report.**
+>
+> **Fingerprint syntax**
+>
+> If you use a config in both standalone and portfolio requests, write its fingerprint in portfolio syntax, **except that in a portfolio an LLM segments, Sensible evaluates it in standalone syntax**: it ignores the Page and Offset parameters, and the config passes when 50% of the matches pass instead of all of them. A flat array `[A, B]` means "A, then B on a later line" in standalone syntax, and "A and B anywhere on the same page" in portfolio syntax. A fingerprint written in standalone syntax in a portfolio that fingerprints segment applies to any page, so the document continues until another document's first page matches.
+
+Under the proposed model, the same page is three sentences. Step 2 runs the configs whose fingerprints pass. If none pass, the document type's policy either runs the configs without fingerprints or skips the document. Skipped documents go to the catch-all type, or into the leftovers list with a reason.
+
 ## Why this doc exists
 
 Documenting one engine PR, strict Fingerprint Mode in LLM-segmented portfolios, took a section of prose, nine tested claims, and one erratum. Each rule makes sense locally. Together they don't add up to a model a customer can hold in their head. Customer B's history shows the cost: customer success recommended strict mode to fix a config-choice problem, and strict mode silently dropped whole documents instead. That led to sensible#3215.
