@@ -79,6 +79,8 @@ The new fields are in the next section.
 
 ## The new fields in detail
 
+**Superseded for the API:** [api-changes.md](api-changes.md) drops `configSelection` and puts the same information in the existing classification summary. The `fallback` and `errors[].reason` tables carry over.
+
 Every value below names the Fingerprint Mode it belongs to, so the mode is visible in the output, not only in the doc type's settings. Messages in `{braces}` are filled in per document. Where a message already exists in the engine, it's kept word for word, because callers may match on it.
 
 ### `configSelection`, on each extracted document
