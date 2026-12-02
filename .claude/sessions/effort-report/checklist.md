@@ -20,5 +20,10 @@ Started: 2026-12-02
 - [x] PR
 - [x] Step 9 of `pipeline-for-pr`, with its evidence spec; checked against a synthetic checklist
 - [x] Claim coverage per PR; extract-testable-claims always saves the claims list
+- [x] Reports on the last two weeks' docs PRs; fixed double-counted ReadMe edits and external/v0 merges
+- [x] Size each PR by published words changed; ratios in both views
+- [x] Docs bot token script and setup steps (`scripts/bot/`)
+- [ ] Frances registers and installs the docs bot app
+- [ ] Switch PR creation and comments in skills to `scripts/bot/gh-bot`
 - [ ] Rerun #857 after 2026-12-08, when its post-merge window closes, and get Frances's check
 - [ ] After about 5 checks, compare the "more" and "less" answers with what the report counts

@@ -63,6 +63,10 @@ Records and tests aren't matched to the claims one by one, so the count can incl
 
 On #857: 6 tested (5 records, 1 page test) of 19 claims is 32%, and 40% of the 15 worth testing. On #825: 4 of 13 is 31%, and 50% of 8.
 
+## Size of the PR
+
+Each record carries the size of the update readers got: words added plus words removed on the PR's doc pages at merge, from a word-level diff, so a reworded word counts once each way and whitespace changes count as nothing. Code blocks count, because examples are published too. The list view divides by it: the words Frances typed per word changed, and corrections per 1,000 words changed. Post-merge edits are measured in words changed the same way.
+
 ## Size
 
 Words, counted as runs of non-space characters. Words are a stand-in for effort. A 5-word correction can take longer to work out than a 100-word request, which is the reason for the kind column and for Frances's check.

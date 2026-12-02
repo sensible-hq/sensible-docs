@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import os
 import re
@@ -61,6 +62,7 @@ CLAIMS_DIR = "scripts/doc-detective/testable-claims"
 # A page test claims one thing; a table test claims one thing per row, so its rows count instead.
 TEST_ID = re.compile(r'\{/\*\s*(?:code\s+)?test\s+\{[^}]*"testId":\s*"([^"]+)"')
 ROW_ID = re.compile(r'\{/\*\s*row\s+\{[^}]*"rowId":\s*"([^"]+)"')
+MARKUP_LINE = re.compile(r"^\s*\{/\*.*\*/\}\s*$")
 CLAUDE_REPLY = re.compile(r"^(?:Fixed|Done|Addressed|Changed|Removed|Reworded) in [0-9a-f]{7,40}\b")
 CLAUDE_TEMPLATE = re.compile(r"^\*\*Doc-test evidence\*\*")
 
@@ -317,16 +319,20 @@ def tally(items: list[Item]) -> dict[str, dict[str, int]]:
     return out
 
 
-def post_merge_commits(log: str, pr: int) -> tuple[list[dict], list[dict]]:
+def post_merge_commits(log: str, pr: int, tests_only: set[int] = frozenset()) -> tuple[list[dict], list[dict]]:
     """Split `git log` records after the merge into direct edits and follow-up PRs.
 
-    Each record is "\\x1e<sha>\\x1f<iso date>\\x1f<subject>\\x1f" followed by --numstat rows."""
+    Each record is "\\x1e<sha>\\x1f<iso date>\\x1f<subject>\\x1f" followed by --numstat rows, oldest
+    first. A direct edit to a page a follow-up PR changed first belongs to that follow-up's report, unless
+    the follow-up only added test markup: Frances's edits to the prose still follow this PR."""
     direct, followups = [], []
+    taken: set[str] = set()
     for rec in log.split("\x1e")[1:]:
         sha, date, subject, stat = rec.split("\x1f")
-        lines = 0
+        lines, paths = 0, set()
         for row in stat.strip().splitlines():
-            a, d, _ = row.split("\t", 2)
+            a, d, path = row.split("\t", 2)
+            paths.add(path)
             if a != "-":
                 lines += int(a) + int(d)
         if not lines:
@@ -335,9 +341,34 @@ def post_merge_commits(log: str, pr: int) -> tuple[list[dict], list[dict]]:
         entry = {"sha": sha[:9], "date": date, "subject": subject.strip(), "lines": lines}
         if m and int(m.group(1)) != pr:
             followups.append({**entry, "pr": int(m.group(1))})
-        elif not m:
+            if int(m.group(1)) not in tests_only:
+                taken |= paths
+        elif not m and not paths & taken:
             direct.append(entry)
     return direct, followups
+
+
+def word_change(old: str, new: str) -> tuple[int, int]:
+    """Words a reader sees added and removed between two versions of a page; a reworded word counts in both."""
+    a, b = re.findall(r"\S+", old), re.findall(r"\S+", new)
+    added = removed = 0
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op in ("replace", "delete"):
+            removed += i2 - i1
+        if op in ("replace", "insert"):
+            added += j2 - j1
+    return added, removed
+
+
+def per_1000(n: int, size: int) -> float | None:
+    return round(1000 * n / size, 1) if size else None
+
+
+def markup_only(diff: str) -> bool:
+    """Whether every line a diff adds or removes is MDX comment markup, such as a test, or blank."""
+    changed = [l[1:] for l in diff.splitlines()
+               if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+    return bool(changed) and all(not l.strip() or MARKUP_LINE.match(l) for l in changed)
 
 
 def added_tests(diff: str) -> set[str]:
@@ -404,6 +435,11 @@ def find_sessions(pr: int, named: set[str]) -> dict[str, tuple[Path, bool]]:
     return out
 
 
+def writer_login() -> str:
+    """The GitHub account whose comments count: Frances's, whoever opened the PR."""
+    return os.environ.get("DOCS_EFFORT_LOGIN") or M.run(["gh", "api", "user", "--jq", ".login"]).strip()
+
+
 def gh_list(path: str) -> list[dict]:
     out = M.run(["gh", "api", "--paginate", f"{path}?per_page=100", "--jq", ".[]"])
     return [json.loads(line) for line in out.splitlines() if line.strip()]
@@ -435,6 +471,23 @@ def collect_comments(pr: int, login: str, posted: list[str]) -> tuple[list[Item]
     return items, skipped
 
 
+def published_size(git: M.Git, merge: str, files: list[str]) -> dict:
+    """The size of the update readers got: words changed on the PR's doc pages at merge."""
+    added = removed = 0
+    for f in files:
+        try:
+            old = git("show", f"{merge}^1:{f}")
+        except Exception:
+            old = ""            # a new page
+        try:
+            new = git("show", f"{merge}:{f}")
+        except Exception:
+            new = ""            # a deleted page
+        a, r = word_change(old, new)
+        added, removed = added + a, removed + r
+    return {"pages": len(files), "words_added": added, "words_removed": removed, "words_changed": added + removed}
+
+
 def branch_edits(git: M.Git, pr: int, merge: str) -> dict:
     head = git.fetch_pr(pr)
     base = git.merge_base(head, f"{merge}^1")
@@ -464,9 +517,18 @@ def post_merge(git: M.Git, pr: int, merge: str, merged_at: datetime, files: list
         return {"direct": [], "followups": [], "until": "", "open": False}
     until = merged_at + timedelta(days=POST_MERGE_DAYS)
     git("fetch", "-q", "origin", "v0")
-    log = git("log", "--first-parent", "--reverse", f"--until={until.isoformat()}",
+    # --no-merges: a merge of external/v0 re-delivers squash merges already counted on their own
+    log = git("log", "--no-merges", "--reverse", "--date-order", f"--until={until.isoformat()}",
               "--format=%x1e%H%x1f%cI%x1f%s%x1f", "--numstat", f"{merge}..origin/v0", "--", *files)
-    direct, followups = post_merge_commits(log, pr)
+    _, candidates = post_merge_commits(log, pr)
+    tests_only = {f["pr"] for f in candidates
+                  if markup_only(git("show", "-U0", "--format=", f["sha"], "--", *files))}
+    direct, followups = post_merge_commits(log, pr, tests_only)
+    if markup_only(git.diff(f"{merge}^1", merge)):
+        direct = []     # a tests-only PR: edits to the page's prose belong to the PR that wrote it
+    for d in direct:
+        touched = set(git("show", "--name-only", "--format=", d["sha"]).splitlines())
+        d["words"] = published_size(git, d["sha"], [f for f in files if f in touched])["words_changed"]
     return {"direct": direct, "followups": followups, "until": until.date().isoformat(),
             "open": datetime.now(timezone.utc) < until}
 
@@ -484,6 +546,17 @@ def render(rec: dict) -> str:
     stamps = sorted(i["ts"] for i in p["items"] + c["items"] if i["ts"])
     start = f"First prompt or comment {stamps[0][:10]}, merged" if stamps else "Merged"
     lines += [f"{start} {rec['merged'][:10]}. {len(rec['sessions'])} session(s); {window}.", ""]
+    size = rec.get("size")
+    if size:
+        lines += [f"Size of the update: {size['words_changed']:,} words changed on {size['pages']} page(s) "
+                  f"({size['words_added']:,} added, {size['words_removed']:,} removed).", ""]
+        counted_kinds = [k for k in KINDS if k != "unrelated"]
+        typed = sum(p["tally"][k]["words"] + c["tally"][k]["words"] for k in counted_kinds)
+        corrections = p["tally"]["correction"]["count"] + c["tally"]["correction"]["count"]
+        if size["words_changed"]:
+            lines += [f"Per word changed: you typed {typed / size['words_changed']:.2f} words, and made "
+                      f"{per_1000(corrections, size['words_changed']):g} corrections per 1,000 words changed. "
+                      "A correction is one prompt or comment, however many fixes it asks for.", ""]
 
     def count(kind_tally, kind):
         t = kind_tally[kind]
@@ -507,7 +580,7 @@ def render(rec: dict) -> str:
     lines += [f"| Shell commands you ran in sessions | {p['shell']} | |",
               f"| Hand commits on the branch | {b['hand_commits']} of {b['commits']} | {b['hand_doc_lines']} doc lines |",
               f"| Post-merge edits straight to v0 | {len(pm['direct'])} | "
-              f"{sum(d['lines'] for d in pm['direct'])} lines |",
+              f"{sum(d.get('words', 0) for d in pm['direct'])} words changed |",
               f"| Follow-up PRs on the same pages | {len(pm['followups'])} | "
               f"{sum(d['lines'] for d in pm['followups'])} lines |", ""]
     lines += [claims_line(rec.get("claims")), ""]
@@ -518,7 +591,7 @@ def render(rec: dict) -> str:
     if c["claude_replies_skipped"]:
         lines += [f"Left out as Claude's replies posted under your account: {c['claude_replies_skipped']} comment(s).", ""]
     for d in pm["direct"]:
-        lines.append(f"- Post-merge: {d['date'][:10]} {d['sha']} {d['subject']} ({d['lines']} lines)")
+        lines.append(f"- Post-merge: {d['date'][:10]} {d['sha']} {d['subject']} ({d.get('words', 0)} words changed)")
     for d in pm["followups"]:
         lines.append(f"- Follow-up candidate: #{d['pr']} {d['subject']} ({d['lines']} lines on these pages)")
     if pm["direct"] or pm["followups"]:
@@ -559,22 +632,30 @@ def _short(text: str, n: int = 100) -> str:
     return t if len(t) <= n else t[: n - 1] + "…"
 
 
+def fmt(v) -> str:
+    return "–" if v is None else f"{v:g}"
+
+
 def render_list(records: list[dict]) -> str:
-    rows = ["| PR | Merged | Prompts | Words | Corrections | Comments | Post-merge lines | Claims tested | Your check |",
-            "|---|---|---|---|---|---|---|---|---|"]
+    rows = ["| PR | Merged | Words changed | Prompts | Words you typed | Typed per word changed | Corrections | "
+            "Per 1,000 changed | Comments | Post-merge words | Claims tested | Your check |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in sorted(records, key=lambda r: r["merged"]):
         pt, ct = r["prompts"]["tally"], r["comments"]["tally"]
         counted = [k for k in KINDS if k != "unrelated"]
         pm = r["post_merge"]
         cl = r.get("claims") or {}
         tested = f"{cl['percent']}%" if cl.get("percent") is not None else "unknown"
-        rows.append("| #{} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
-            r["pr"], r["merged"][:10],
+        size = (r.get("size") or {}).get("words_changed", 0)
+        typed = sum(pt[k]["words"] + ct[k]["words"] for k in counted)
+        corrections = pt["correction"]["count"] + ct["correction"]["count"]
+        rows.append("| #{} | {} | {:,} | {} | {:,} | {} | {} | {} | {} | {} | {} | {} |".format(
+            r["pr"], r["merged"][:10], size,
             sum(pt[k]["count"] for k in counted),
-            sum(pt[k]["words"] + ct[k]["words"] for k in counted),
-            pt["correction"]["count"] + ct["correction"]["count"],
+            typed, fmt(round(typed / size, 2) if size else None),
+            corrections, fmt(per_1000(corrections, size)),
             sum(ct[k]["count"] for k in counted),
-            f"{sum(d['lines'] for d in pm['direct'])}" + (" (open)" if pm["open"] else ""), tested,
+            f"{sum(d.get('words', 0) for d in pm['direct']):,}" + (" (open)" if pm["open"] else ""), tested,
             (r.get("verdict") or {}).get("feels", "")))
     return "\n".join(rows) + "\n"
 
@@ -584,7 +665,7 @@ def render_list(records: list[dict]) -> str:
 def measure(pr: int, repo: Path) -> dict:
     git = M.Git(repo)
     info = json.loads(M.run(["gh", "pr", "view", str(pr), "-R", M.DOCS_REPO, "--json",
-                             "number,title,mergedAt,mergeCommit,files,author"]))
+                             "number,title,mergedAt,mergeCommit,files"]))
     if not info.get("mergedAt"):
         raise SystemExit(f"#{pr} isn't merged")
     merge = info["mergeCommit"]["oid"]
@@ -609,7 +690,7 @@ def measure(pr: int, repo: Path) -> dict:
         prompts += its
         shell += sh
         posted += [norm(s) for r in records for s in tool_strings(r)]
-    comments, skipped = collect_comments(pr, info["author"]["login"], posted)
+    comments, skipped = collect_comments(pr, writer_login(), posted)
 
     classify(prompts, info["title"])
     classify(comments, info["title"])
@@ -624,6 +705,7 @@ def measure(pr: int, repo: Path) -> dict:
         "comments": {"tally": tally(comments), "claude_replies_skipped": skipped,
                      "items": [asdict(i) for i in comments]},
         "branch": branch_edits(git, pr, merge),
+        "size": published_size(git, merge, doc_files),
         "post_merge": post,
         "claims": claim_coverage(git, pr, merge, post, doc_files),
         "verdict": None,

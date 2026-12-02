@@ -156,6 +156,15 @@ def test_post_merge_commits_splits_direct_edits_from_follow_up_prs():
     assert [(f["pr"], f["lines"]) for f in followups] == [(867, 43)]
 
 
+def test_a_direct_edit_after_a_follow_up_on_the_same_page_belongs_to_the_follow_up():
+    log = ("\x1ea1\x1f2026-11-20T21:00:00Z\x1fTest the example monthly (#840)\x1f\n6\t0\tdocs/ocr.md\n"
+           "\x1ea2\x1f2026-11-20T22:17:00Z\x1fUpdated \"OCR preprocessor\" in docs\x1f\n9\t4\tdocs/ocr.md\n"
+           "\x1ea3\x1f2026-11-20T22:30:00Z\x1fUpdated \"Other\" in docs\x1f\n1\t1\tdocs/other.md\n")
+    direct, followups = E.post_merge_commits(log, 825)
+    assert [d["sha"] for d in direct] == ["a3"]
+    assert [f["pr"] for f in followups] == [840]
+
+
 def record(**over):
     items = [{"source": "prompt", "ts": "2026-11-18T10:00:00Z", "text": "fix the intro", "words": 3,
               "where": "s1", "context": "", "kind": "correction", "decided_by": "jev", "answers": {}},
@@ -165,7 +174,7 @@ def record(**over):
            "prompts": {"tally": E.tally([E.Item(**i) for i in items]), "shell": 1, "items": items},
            "comments": {"tally": E.tally([]), "claude_replies_skipped": 2, "items": []},
            "branch": {"commits": 5, "hand_commits": 1, "hand_doc_lines": 2, "doc_lines": 100},
-           "post_merge": {"direct": [{"sha": "a", "date": "2026-12-01", "subject": "Updated", "lines": 12}],
+           "post_merge": {"direct": [{"sha": "a", "date": "2026-12-01", "subject": "Updated", "lines": 12, "words": 30}],
                           "followups": [], "until": "2026-12-08", "open": True},
            "verdict": None}
     rec.update(over)
@@ -182,7 +191,7 @@ def test_render_leaves_unrelated_out_of_the_totals():
 
 def test_render_list_shows_the_verdict():
     out = E.render_list([record(verdict={"feels": "more", "note": ""})])
-    assert "| #857 | 2026-12-01 | 1 | 3 | 1 | 0 | 12 (open) | unknown | more |" in out
+    assert "| #857 | 2026-12-01 | 0 | 1 | 3 | – | 1 | – | 0 | 30 (open) | unknown | more |" in out
 
 
 def test_verdict_round_trip(tmp_path, monkeypatch):
@@ -233,3 +242,40 @@ def test_render_says_when_no_claims_list_was_saved():
     assert "unknown, because no claims list was saved" in E.render(record(claims=cov))
     cov = E.coverage([{}] * 19, [{"verdict": "test"}] * 15, records=5, tests=1)
     assert "32% of 19 claims, 40% of the 15 Jev scored worth testing" in E.render(record(claims=cov))
+
+
+def test_a_follow_up_that_only_adds_tests_leaves_the_pages_edits_with_this_pr():
+    log = ("\x1ea1\x1f2026-11-20T21:00:00Z\x1fTest the example monthly (#840)\x1f\n6\t0\tdocs/ocr.md\n"
+           "\x1ea2\x1f2026-11-20T22:17:00Z\x1fUpdated \"OCR preprocessor\" in docs\x1f\n9\t4\tdocs/ocr.md\n")
+    direct, followups = E.post_merge_commits(log, 825, tests_only={840})
+    assert [d["sha"] for d in direct] == ["a2"] and [f["pr"] for f in followups] == [840]
+
+
+@pytest.mark.parametrize("diff, expected", [
+    ('+++ b/d.md\n+{/* code test {"testId": "x"} */}\n+\n+{/* code test end */}', True),
+    ('+++ b/d.md\n+{/* inline config */}\n+Some new prose.', False),
+    ('+++ b/d.md\n-Old prose.\n+{/* test end */}', False),
+    ("", False),
+])
+def test_markup_only(diff, expected):
+    assert E.markup_only(diff) is expected
+
+
+@pytest.mark.parametrize("old, new, expected", [
+    ("", "one two three", (3, 0)),                      # a new page
+    ("one two three", "one 2 three", (1, 1)),           # a reworded word counts both ways
+    ("a b c d", "a d", (0, 2)),
+    ("same words\nhere", "same   words here", (0, 0)),  # whitespace isn't a change
+])
+def test_word_change(old, new, expected):
+    assert E.word_change(old, new) == expected
+
+
+def test_render_list_normalizes_by_words_changed():
+    out = E.render_list([record(size={"pages": 1, "words_added": 1500, "words_removed": 500, "words_changed": 2000})])
+    assert "| #857 | 2026-12-01 | 2,000 | 1 | 3 | 0 | 1 | 0.5 |" in out
+
+
+def test_render_gives_the_ratios_for_one_pr():
+    out = E.render(record(size={"pages": 1, "words_added": 1500, "words_removed": 500, "words_changed": 2000}))
+    assert "you typed 0.00 words, and made 0.5 corrections per 1,000 words changed" in out
