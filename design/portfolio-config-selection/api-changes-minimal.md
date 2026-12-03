@@ -10,6 +10,7 @@ Status: draft for Frances's review, then for engineering. This is the smallest v
 | 2 | `selection` code and `message` on each classification summary entry for a config that ran | Standalone `classification_summary`, portfolio `classificationSummary` | Additive |
 | 3 | `fallback` object with a `reason` code and `message` on documents the fallback type extracted | Portfolio `documents[]` | Additive |
 | 4 | Send documents that strict mode skips to the fallback type, when the request names one | LLM-segmented portfolios | Behavior change, limited to requests with `fallback_type` (shipped 2026-11-16) |
+| 5 | Report pages that a strict fallback type skips, in `errors` with reason `strict_fallback_type_skipped`, instead of dropping them silently | `errors[]` | Additive: a new item where today there's none |
 
 Each code is for programs to branch on, and each message is for people to read. The docs explain how to read the response, not what each code means.
 
@@ -20,7 +21,6 @@ Each code is for programs to branch on, and each message is for people to read. 
 | Fingerprint match counts | Debug fingerprints in the SenseML editor. The engine already limits per-matcher detail to golden extractions so it stays out of webhook payloads (`extract.ts`) |
 | `documentType` on summary entries | Look the config name up in the request's types |
 | Listing skipped configs in portfolio summaries | Doc types can have hundreds of configs. `selection` says why the listed configs ran |
-| An `errors` entry for pages a strict fallback type drops | The docs teach a page-gap check (below) |
 | A clearer alias for `fallback_to_all` | The docs explain `fallback_to_all` by what it does |
 
 ## What a client can't work out today, and which change fixes it
@@ -28,6 +28,7 @@ Each code is for programs to branch on, and each message is for people to read. 
 - **Why a config ran.** When every config has a fingerprint, "every fingerprint passed" and "none passed, so all ran" leave the same configs in the summary. Change 2.
 - **Why a fallback document is there.** `documentType == fallback_type` covers several cases, and in LLM mode the LLM can also assign pages to the fallback type directly. Change 3.
 - **Which error is which, without matching message text.** Change 1.
+- **That pages were dropped.** A strict fallback type skips pages without any trace in the response, and few clients will think to compare page counts. Change 5.
 
 ## Change 1: `errors[].reason`
 
@@ -39,6 +40,7 @@ The existing `error` field carries the message, so this change adds only the cod
 | `strict_no_fingerprinted_configs` | The document's type has Fingerprint Mode `strict` and no config with a fingerprint, so it can't extract any document | New, replacing the message above for this case: "Document type {doc type} has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to fallback_to_all" |
 | `doc_type_has_no_fingerprints` | Fingerprint segmentation: no config in the doc type has a fingerprint, so it can't claim any page | Unchanged: "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
 | `config_has_no_fingerprints` | Fingerprint segmentation found no documents, and this config has no fingerprint | Unchanged: "Configuration {config} has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
+| `strict_fallback_type_skipped` | Change 5: the fallback type has Fingerprint Mode `strict`, and none of its configs' fingerprints passed on pages it would have extracted | New: "Fallback type {fallback} has fingerprint_mode set to strict and no config's fingerprint passed for pages {start}-{end}, so Sensible didn't extract them" |
 
 `documentType`, `startPage`, and `endPage` are unchanged. Clients should treat an unknown `reason` as a generic error, because Sensible may add values.
 
@@ -73,6 +75,24 @@ After the change, Sensible extracts it with the fallback type's configs, the sam
 
 Fingerprint segmentation is unaffected: strict mode can't skip a document there, because the fingerprint that found the document chose its config.
 
+## Change 5: report pages a strict fallback type skips
+
+Today, a fallback type in strict mode runs no configs on the pages it's given (`fallbackConfigs` returns none, `multi-extract.ts:500`), and the response says nothing: no document, no `errors` item (run `4ecee0ff`). A client only finds out by comparing `page_count` with the documents' page ranges, which most won't think to do.
+
+After the change, each run of pages that the fallback type would have extracted gets an `errors` item:
+
+```json
+{
+  "documentType": "other_documents",
+  "startPage": 0,
+  "endPage": 0,
+  "reason": "strict_fallback_type_skipped",
+  "error": "Fallback type other_documents has fingerprint_mode set to strict and no config's fingerprint passed for pages 0-0, so Sensible didn't extract them"
+}
+```
+
+This applies wherever the fallback type would have run: unclaimed pages in fingerprint segmentation, pages the LLM assigns to a type outside the request, and, with change 4, documents that their own type skipped in strict mode. For that last case, the `errors` item keeps the original type's reason, `strict_no_fingerprint_match` or `strict_no_fingerprinted_configs`, so it names the first cause.
+
 ## Mockup: the docs
 
 ### `portfolio.md`, "Fingerprints in LLM mode"
@@ -97,8 +117,6 @@ The table stays as on the docs PR. The sentence under it changes, and one senten
 > - **Which configs ran on a document, and why:** each entry in the document's `classificationSummary` has a `selection` code and a `message`.
 > - **Why a document went to the fallback type:** the document has a `fallback` object with a `reason` code and a `message`.
 > - **What Sensible couldn't extract:** each item in `errors` has a `reason` code and an `error` message.
->
-> **Check for pages Sensible didn't extract.** A fallback document type in strict mode doesn't report the pages it skips. To find them, compare the response's `page_count` with the documents' page ranges: pages that no document covers and no `errors` item names weren't extracted.
 
 ### `fingerprint-mode.md`
 
@@ -241,4 +259,3 @@ Today the same request returns the first response's `errors` and no fallback doc
 
 - **`assigned_by_llm`.** Is it worth telling apart from `unclaimed_pages`? It's the case where the LLM chose the fallback type itself, which today's response can't distinguish.
 - **Change 4 and early adopters.** Has anyone combined `fallback_type` with a strict doc type since 2026-11-16?
-- **The strict fallback type's silent drop.** Is the docs page-gap check enough, or is that worth one more `errors` reason?
