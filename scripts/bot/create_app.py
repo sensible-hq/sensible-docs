@@ -32,7 +32,9 @@ def manifest(name: str, port: int) -> dict:
         "name": name,
         "url": REPO_URL,
         "description": "Opens docs PRs and posts comments for Claude Code sessions, so Frances can review them.",
-        "public": False,
+        # public lets an account other than the owner install it; a private app installs only on your own
+        # account, so sensible-hq would never be offered. Installing grants nothing to anyone else.
+        "public": True,
         "redirect_url": f"http://localhost:{port}/callback",
         "hook_attributes": {"url": REPO_URL, "active": False},
         "default_permissions": {"contents": "write", "pull_requests": "write", "issues": "write",

@@ -14,7 +14,8 @@ def test_manifest_asks_only_for_repository_permissions():
     # a repo admin can install an app only without organization or Administration permissions
     assert set(m["default_permissions"]) == {"contents", "pull_requests", "issues", "metadata"}
     assert m["redirect_url"] == "http://localhost:8765/callback"
-    assert m["hook_attributes"]["active"] is False and m["public"] is False
+    assert m["hook_attributes"]["active"] is False
+    assert m["public"] is True   # a private app can't be installed on sensible-hq
 
 
 def test_form_page_posts_the_manifest_intact():
