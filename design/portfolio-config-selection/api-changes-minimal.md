@@ -119,7 +119,7 @@ In a fingerprint-segmented portfolio, fingerprints do a different job: their por
 
 > | Situation | Standard (`fallback_to_all`, the default) | Strict (`strict`) |
 > | --- | --- | --- |
-> | A config's fingerprint matches pages | Sensible extracts those pages as one document using that config. If configs from several document types match the same pages, Sensible runs all of them and keeps the extraction with the highest score. | Same as Standard. |
+> | A config's fingerprint matches pages | Sensible extracts those pages as one document using the config whose fingerprint matched. Only if more than one config's fingerprint matches the same pages, from one document type or several, does Sensible run all of them and keep the extraction with the highest score. | Same as Standard. |
 > | A document type has no fingerprinted configs | The document type can't claim any page. Sensible reports it in `errors`. | Same as Standard. |
 > | No fingerprint matches some pages, and the request names no fallback type | Sensible doesn't extract the pages, and doesn't report them. | Same as Standard. |
 > | No fingerprint matches some pages, and the request names a fallback type | The fallback type extracts each run of unmatched pages that has text, using its configs without fingerprints, or all its configs if every one has a fingerprint. | **The fallback type's own setting.** If the fallback type is strict, it extracts nothing, and Sensible reports the pages in `errors` (change 5; today they're dropped without a report). |
