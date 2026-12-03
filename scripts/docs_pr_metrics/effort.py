@@ -494,6 +494,7 @@ def branch_edits(git: M.Git, pr: int, merge: str) -> dict:
     commits = git.commits(base, head)
     human = [c for c in commits if not c["claude"]]
     return {"commits": len(commits), "hand_commits": len(human),
+            "bot_without_trailer": [c["sha"][:9] for c in commits if c.get("mismatch")],
             "hand_doc_lines": sum(c["doc_lines"] for c in human),
             "doc_lines": sum(c["doc_lines"] for c in commits)}
 
@@ -588,6 +589,9 @@ def render(rec: dict) -> str:
     if pt["unrelated"]["count"] or ct["unrelated"]["count"]:
         lines += [f"Left out as unrelated to this PR: {pt['unrelated']['count']} prompt(s) and "
                   f"{ct['unrelated']['count']} comment(s).", ""]
+    if b.get("bot_without_trailer"):
+        lines += [f"Check by hand: {len(b['bot_without_trailer'])} commit(s) authored by the bot without Claude's trailer "
+                  f"({', '.join(b['bot_without_trailer'])}), counted as Claude's.", ""]
     if c["claude_replies_skipped"]:
         lines += [f"Left out as Claude's replies posted under your account: {c['claude_replies_skipped']} comment(s).", ""]
     for d in pm["direct"]:

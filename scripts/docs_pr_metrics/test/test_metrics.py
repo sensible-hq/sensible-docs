@@ -244,3 +244,10 @@ def test_measure_pr_end_to_end(repo, monkeypatch):
     assert m.fixes == 1
     assert m.fix_prs == "#11"
     assert m.fix_window == "open"
+
+
+def test_is_claude_commit_reads_the_trailer_or_the_bot_author():
+    bot = M.BOT_AUTHOR_EMAIL
+    assert M.is_claude_commit("Fix\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", "me@x")
+    assert M.is_claude_commit("Fix, trailer forgotten", bot)
+    assert not M.is_claude_commit("Update portfolio.md", "42477011+fscelliott@users.noreply.github.com")

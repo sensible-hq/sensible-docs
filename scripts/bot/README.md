@@ -6,12 +6,10 @@ Claude opens PRs and posts comments as a GitHub App, so Frances can review its P
 
 ## Setup
 
-1. Register the app under your personal account: GitHub → Settings → Developer settings → GitHub Apps → New GitHub App.
-   - Homepage URL: `https://github.com/sensible-hq/sensible-docs`
-   - Webhook: clear **Active**.
-   - Repository permissions: Contents read and write, Pull requests read and write, Issues read and write. Metadata is read-only by default. No organization permissions and no Administration permission: a repo admin can only install an app without them.
-   - Where can this app be installed: Only on this account. Installing on `sensible-hq` still works, because the installer is a repo admin.
-2. On the app's page, note the App ID, then generate a private key and save it as `~/.config/sensible-docs-bot/private-key.pem` (`chmod 600`).
-3. Write `DOCS_BOT_APP_ID=<id>` to `~/.config/sensible-docs-bot/config`.
-4. Install the app: the app's page → Install App → `sensible-hq` → Only select repositories → `sensible-docs`. If the button reads **Request**, an org owner has restricted installs by repo admins and has to approve it.
-5. Check: `scripts/bot/gh-bot api repos/sensible-hq/sensible-docs --jq .full_name` prints the repo name.
+1. Run `python3 scripts/bot/create_app.py`, open the localhost link it prints, and click **Create GitHub App** on GitHub's page. You can change the name there if `sensible-docs-bot` is taken. The script saves the app's ID and private key to `~/.config/sensible-docs-bot/`, readable only by you, and prints the install link.
+2. Open the install link → `sensible-hq` → **Only select repositories** → `sensible-docs` → **Install**. If the button reads **Request**, an org owner has restricted installs by repo admins and has to approve it.
+3. Check: `scripts/bot/gh-bot api repos/sensible-hq/sensible-docs --jq .full_name` prints `sensible-hq/sensible-docs`.
+
+The app is registered under your personal account, with repository permissions only (contents, pull requests, and issues, read and write), and no webhook. It's public, which only means accounts other than yours, such as `sensible-hq`, can install it: a private app installs only on your own account. A repo admin can install an app only when it asks for no organization permissions and no Administration permission. It can't reach `sensible-hq/sensible` or `sensible-app`, so label changes there stay on your account.
+
+To register it by hand instead: GitHub → Settings → Developer settings → GitHub Apps → New GitHub App, with the same permissions, the webhook off, and **Any account** under "Where can this GitHub App be installed?", then generate a private key, save it as `~/.config/sensible-docs-bot/private-key.pem` (`chmod 600`), and write `DOCS_BOT_APP_ID=<id>` to `~/.config/sensible-docs-bot/config`.

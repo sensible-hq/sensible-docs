@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Run gh as the docs bot: `scripts/bot/gh-bot pr create ...`, `scripts/bot/gh-bot api ...`.
 # Fails, rather than falling back to Frances's account, when the bot isn't configured.
+# The one exception is a test copy of the docs repo ($DOCS_REPO isn't sensible-hq/sensible-docs),
+# where the bot isn't installed, so gh runs as Frances and says so.
 set -euo pipefail
+if [ -n "${DOCS_REPO:-}" ] && [ "$DOCS_REPO" != "${DOCS_BOT_REPO:-sensible-hq/sensible-docs}" ]; then
+  echo "gh-bot: \$DOCS_REPO is $DOCS_REPO, where the docs bot isn't installed; running gh as you" >&2
+  exec gh "$@"
+fi
 token=$(python3 "$(dirname "$0")/bot_token.py") || exit $?
 GH_TOKEN="$token" exec gh "$@"
