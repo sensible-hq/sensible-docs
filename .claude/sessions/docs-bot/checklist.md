@@ -14,6 +14,7 @@ Started: 2026-12-02
 - [x] Token script and `gh-bot` wrapper (#870)
 - [x] `create_app.py`: register the app with GitHub's manifest flow
 - [x] Skills and CLAUDE.md: PRs, comments, and issues in sensible-docs through `gh-bot`
-- [ ] Frances runs `create_app.py` and installs the app on sensible-docs
-- [ ] Check: `gh-bot api repos/sensible-hq/sensible-docs` works, and this branch's PR opens as the bot
+- [x] Frances runs `create_app.py` and installs the app on sensible-docs
+- [x] Check: `gh-bot api repos/sensible-hq/sensible-docs` works, and this branch's PR opens as the bot
+- [x] Claude's commits authored by the bot (settings env); effort report reads the author
 - [ ] Effort report: confirm Claude's comments no longer appear under Frances's login
