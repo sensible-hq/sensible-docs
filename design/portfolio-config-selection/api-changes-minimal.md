@@ -113,6 +113,19 @@ How Sensible chooses configs is the same for a standalone extraction and for eac
 >
 > Each extracted document's classification summary says how Sensible chose its config. For more information, see [Reading a portfolio response](#reading-a-portfolio-response).
 
+### Fingerprint table: fingerprint-segmented portfolios
+
+In a fingerprint-segmented portfolio, fingerprints do a different job: their portfolio-syntax page tests (`first`, `last`, `every`, `any`) find where each document starts and ends, and the fingerprint that finds a document also chooses its config. Fingerprint Mode only matters for the fallback document type. This table shows the minimal proposal, with change 5; today's behavior differs only where noted.
+
+> | Situation | Standard (`fallback_to_all`, the default) | Strict (`strict`) |
+> | --- | --- | --- |
+> | A config's fingerprint matches pages | Sensible extracts those pages as one document using that config. If configs from several document types match the same pages, Sensible runs all of them and keeps the extraction with the highest score. | Same as Standard. |
+> | A document type has no fingerprinted configs | The document type can't claim any page. Sensible reports it in `errors`. | Same as Standard. |
+> | No fingerprint matches some pages, and the request names no fallback type | Sensible doesn't extract the pages, and doesn't report them. | Same as Standard. |
+> | No fingerprint matches some pages, and the request names a fallback type | The fallback type extracts each run of unmatched pages that has text, using its configs without fingerprints, or all its configs if every one has a fingerprint. | **The fallback type's own setting.** If the fallback type is strict, it extracts nothing, and Sensible reports the pages in `errors` (change 5; today they're dropped without a report). |
+>
+> A fallback type's fingerprinted configs also take part in segmentation, like any document type's. If one of their fingerprints matches pages, the fallback type claims those pages as a regular document.
+
 ### `portfolio.md`, new section "Reading a portfolio response"
 
 > ### Reading a portfolio response
