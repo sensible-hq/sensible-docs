@@ -322,13 +322,17 @@ def tally(items: list[Item]) -> dict[str, dict[str, int]]:
 def post_merge_commits(log: str, pr: int, tests_only: set[int] = frozenset()) -> tuple[list[dict], list[dict]]:
     """Split `git log` records after the merge into direct edits and follow-up PRs.
 
-    Each record is "\\x1e<sha>\\x1f<iso date>\\x1f<subject>\\x1f" followed by --numstat rows, oldest
+    Each record is "\\x1e<sha>\\x1f<iso date>\\x1f<subject>\\x1f<author email>\\x1f<body>\\x1f" followed by
+    --numstat rows (author and body optional), oldest
     first. A direct edit to a page a follow-up PR changed first belongs to that follow-up's report, unless
     the follow-up only added test markup: Frances's edits to the prose still follow this PR."""
     direct, followups = [], []
     taken: set[str] = set()
     for rec in log.split("\x1e")[1:]:
-        sha, date, subject, stat = rec.split("\x1f")
+        fields = rec.split("\x1f")
+        sha, date, subject, stat = fields[0], fields[1], fields[2], fields[-1]
+        if len(fields) == 6 and M.is_claude_commit(fields[4], fields[3]):
+            continue            # Claude committed straight to v0: not an edit of Frances's
         lines, paths = 0, set()
         for row in stat.strip().splitlines():
             a, d, path = row.split("\t", 2)
@@ -520,7 +524,7 @@ def post_merge(git: M.Git, pr: int, merge: str, merged_at: datetime, files: list
     git("fetch", "-q", "origin", "v0")
     # --no-merges: a merge of external/v0 re-delivers squash merges already counted on their own
     log = git("log", "--no-merges", "--reverse", "--date-order", f"--until={until.isoformat()}",
-              "--format=%x1e%H%x1f%cI%x1f%s%x1f", "--numstat", f"{merge}..origin/v0", "--", *files)
+              "--format=%x1e%H%x1f%cI%x1f%s%x1f%ae%x1f%b%x1f", "--numstat", f"{merge}..origin/v0", "--", *files)
     _, candidates = post_merge_commits(log, pr)
     tests_only = {f["pr"] for f in candidates
                   if markup_only(git("show", "-U0", "--format=", f["sha"], "--", *files))}
