@@ -95,18 +95,23 @@ This applies wherever the fallback type would have run: unclaimed pages in finge
 
 ## Mockup: the docs
 
-### `portfolio.md`, "Fingerprints in LLM mode"
+### Fingerprint Mode table: standalone documents, and each document in an LLM-segmented portfolio
 
-The table stays as on the docs PR. The sentence under it changes, and one sentence about the new code is added:
+How Sensible chooses configs is the same for a standalone extraction and for each document in an LLM-segmented portfolio. The table also covers the fallback type's pages in a fingerprint-segmented portfolio, where no fingerprint has passed by definition, so only the last three rows apply. Only what happens to a skipped document differs between standalone and portfolio, and the sentences under the table cover that. The table could live on `fingerprint-mode.md`, replacing its standalone table, with `portfolio.md` linking to it.
 
-> | Fingerprint test results | `fallback_to_all` (default) | `strict` |
+> | Fingerprint test results | Standard (`fallback_to_all`, the default) | Strict (`strict`) |
 > | --- | --- | --- |
-> | One or more configs' fingerprints pass | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as `fallback_to_all`. |
-> | No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Sensible skips the document. |
-> | No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Sensible skips the document. |
-> | No config has a fingerprint | Sensible runs all the configs. | Sensible skips every document of the document type. |
+> | One or more configs' fingerprints pass | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as Standard. |
+> | No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Sensible doesn't extract the document. |
+> | No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Sensible doesn't extract the document. |
+> | No config has a fingerprint | Sensible runs all the configs. | Sensible doesn't extract any document of the document type. |
 >
-> If you name a fallback document type, Sensible extracts the documents that strict mode skips using the fallback type. Otherwise, Sensible reports each one in the response's `errors` array. Each extracted document's classification summary says how Sensible chose its config. For more information, see [Reading a portfolio response](#reading-a-portfolio-response).
+> When strict mode doesn't extract a document:
+>
+> - In a standalone extraction, the request fails with a 400 error.
+> - In a portfolio, Sensible extracts the document using the fallback document type, if you name one. Otherwise, Sensible reports it in the response's `errors` array.
+>
+> Each extracted document's classification summary says how Sensible chose its config. For more information, see [Reading a portfolio response](#reading-a-portfolio-response).
 
 ### `portfolio.md`, new section "Reading a portfolio response"
 
