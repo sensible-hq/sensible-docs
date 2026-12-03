@@ -17,7 +17,7 @@ Builds on the docs PR metrics (`.claude/sessions/metrics/design.md`), which coun
 | Prompts | Transcripts in `~/.claude/projects/*/`, user turns with `origin.kind == "human"` | count, words, kind |
 | Shell commands | `<bash-input>` turns in the same sessions | count |
 | PR comments | Inline comments, review bodies, and general comments by the PR's author account | count, words, kind |
-| Hand commits | Commits on the PR branch without a Claude co-author trailer (`metrics.Git.commits`) | commits, doc lines |
+| Hand commits | Commits on the PR branch that the docs bot didn't author and that carry no Claude co-author trailer (`metrics.Git.commits`). From 2026-12-03, Claude Code sessions author commits as the bot. | commits, doc lines |
 | Post-merge edits | First-parent commits on `v0` within 7 days of the merge that touch the PR's doc files | commits, lines |
 | Follow-up PRs | Squash merges in the same window that touch those files | listed as candidates, with lines |
 
@@ -33,7 +33,7 @@ Claude replies to review comments with her GitHub token, so every comment has he
 
 ### Post-merge edits
 
-Edits Frances makes in the ReadMe editor sync to `v0` as direct commits named `Updated "<page>" in docs`. Any direct commit in the window counts. Squash merges of other PRs are listed as follow-up candidates rather than counted, because a later PR on the same page can be unrelated work.
+Edits Frances makes in the ReadMe editor sync to `v0` as direct commits named `Updated "<page>" in docs`. Any direct commit in the window counts, except one Claude made: bot-authored or with Claude's trailer. Squash merges of other PRs are listed as follow-up candidates rather than counted, because a later PR on the same page can be unrelated work.
 
 ## Kinds
 

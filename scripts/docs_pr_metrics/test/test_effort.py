@@ -279,3 +279,12 @@ def test_render_list_normalizes_by_words_changed():
 def test_render_gives_the_ratios_for_one_pr():
     out = E.render(record(size={"pages": 1, "words_added": 1500, "words_removed": 500, "words_changed": 2000}))
     assert "you typed 0.00 words, and made 0.5 corrections per 1,000 words changed" in out
+
+
+def test_claudes_direct_commits_to_v0_are_not_post_merge_edits():
+    bot = E.M.BOT_AUTHOR_EMAIL
+    log = (f"\x1ea1\x1f2026-12-04T10:00:00Z\x1fFix a link\x1f{bot}\x1f\x1f\n1\t1\tdocs/f.md\n"
+           "\x1ea2\x1f2026-12-04T11:00:00Z\x1fFix\x1fme@x\x1fCo-Authored-By: Claude Opus 5.5 <n@a.com>\x1f\n1\t1\tdocs/f.md\n"
+           "\x1ea3\x1f2026-12-04T12:00:00Z\x1fUpdated \"F\" in docs\x1ffrances@sensible.so\x1f\x1f\n2\t2\tdocs/f.md\n")
+    direct, _ = E.post_merge_commits(log, 857)
+    assert [d["sha"] for d in direct] == ["a3"]
