@@ -22,7 +22,7 @@ Project rules for Claude Code. Keep rules here or in the style guides, skills, a
 
 ## Branches and sessions
 
-- Open PRs, post PR and issue comments, reply to review comments, and create or close issues in sensible-docs as the docs bot: `scripts/bot/gh-bot` takes the same arguments as `gh`. Frances reviews the bot's PRs, and her account holds only what she wrote. Pushes and commits stay as they are. Changes to other repos, such as labels on engine PRs, use `gh`, because the bot is installed only on sensible-docs. If `gh-bot` exits 2, the bot isn't set up: stop and say so rather than using `gh`. Setup: `scripts/bot/README.md`.
+- Open PRs, post PR and issue comments, reply to review comments, and create or close issues in sensible-docs as the docs bot: `"$DOCS_DIR/scripts/bot/gh-bot"` takes the same arguments as `gh`. Call it through `$DOCS_DIR`, the main checkout, so it works from any worktree, including ones branched before the bot existed. Frances reviews the bot's PRs, and her account holds only what she wrote. Pushes and commits stay as they are. Changes to other repos, such as labels on engine PRs, use `gh`, because the bot is installed only on sensible-docs. If `gh-bot` exits 2, the bot isn't set up: stop and say so rather than using `gh`. Setup: `scripts/bot/README.md`.
 
 - Create a branch as a sibling worktree: `git pull && git worktree add ../sensible-docs-<slug> -b <slug>`, and add the worktree path to `permissions.additionalDirectories` in `.claude/settings.json`.
 - When the PR is squashed and merged, remove the worktree and branch, pull `v0`, and remove the path from `additionalDirectories`. The `close-docs-pr` skill does this.

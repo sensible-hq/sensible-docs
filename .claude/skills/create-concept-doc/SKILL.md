@@ -3,7 +3,7 @@ name: create-concept-doc
 description: 'Create a new concept topic page in docs/Senseml reference/concepts/ — for explanatory "how it works" topics, not reference pages. Use this skill when you need to document a concept, behavior, or feature overview (not a new method, preprocessor, or config option). If you''re documenting a new method or preprocessor introduced by a PR, use create-new-doc instead. It writes a docs page, not a blog post (blog-short).'
 argument-hint: "<concept-name> — <description of what to cover> [optional: PR #<number> for context]"
 disable-model-invocation: true
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash(scripts/bot/gh-bot:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git -C:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(vale:*), Bash(python3 scripts/style/judge.py:*), Read, Glob, Grep, Edit, Write
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash("$DOCS_DIR/scripts/bot/gh-bot":*), Bash(/home/franc/GitHub/sensible-docs/scripts/bot/gh-bot:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git -C:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(vale:*), Bash(python3 scripts/style/judge.py:*), Read, Glob, Grep, Edit, Write
 ---
 
 Repos and paths come from environment variables in `.claude/settings.json`: `$DOCS_REPO`, `$DOCS_DIR`, `$ENGINE_REPO`, `$APP_REPO`, `$SOURCE_LABELS`. See `.claude/repos.md`.
@@ -72,7 +72,7 @@ git commit -m "docs: add <concept name> concept topic
 
 <Co-Authored-By line from this session's attribution instructions>"
 git push -u origin fe_<short_description>_docs
-scripts/bot/gh-bot pr create --title "docs: add <concept name> concept topic" --body "..."
+"$DOCS_DIR/scripts/bot/gh-bot" pr create --title "docs: add <concept name> concept topic" --body "..."
 ```
 
 PR body should include:

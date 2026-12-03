@@ -2,14 +2,14 @@
 name: close-docs-pr
 description: Wrap up a merged sensible-docs PR. Checks the PR is merged, attaches the doc-test evidence (a link to the rendered HTML test report) to the PR, finds or creates a sensible-docs issue that records the work, closes it, swaps the label on each source PR (engine PRs in sensible-hq/sensible, app PRs in sensible-hq/sensible-app) from doc_changes_needed to docs_done, then cleans up the worktree. Invoke when Frances says she has squashed and merged a docs PR and is done with it ("merged, I'm done", "squashed and merged", "close it out"), or when pipeline-for-pr reaches its last step.
 argument-hint: "[docs-pr-number] (defaults to the PR for the current branch)"
-allowed-tools: Bash(gh pr view:*), Bash(gh api:*), Bash(gh issue create:*), Bash(scripts/bot/gh-bot:*), Bash(git worktree:*), Bash(git branch:*), Bash(git pull:*), Read, Edit
+allowed-tools: Bash(gh pr view:*), Bash(gh api:*), Bash(gh issue create:*), Bash("$DOCS_DIR/scripts/bot/gh-bot":*), Bash(/home/franc/GitHub/sensible-docs/scripts/bot/gh-bot:*), Bash(git worktree:*), Bash(git branch:*), Bash(git pull:*), Read, Edit
 ---
 
 Repos and paths come from environment variables in `.claude/settings.json`: `$DOCS_REPO`, `$DOCS_DIR`, `$ENGINE_REPO`, `$APP_REPO`, `$SOURCE_LABELS`. See `.claude/repos.md`.
 
 You are closing the loop on a docs PR that Frances has already squash-merged. Five outward-facing things happen: a comment with the doc-test evidence goes on the docs PR, an issue is created or closed in `$DOCS_REPO`, labels change on the source PRs in `sensible-hq/sensible` and `sensible-hq/sensible-app`, and the local worktree is deleted. Frances saying "I'm done" is the go-ahead for all of it. Don't ask again, but stop and ask if anything below doesn't match what you expect.
 
-**Write to `$DOCS_REPO` as the docs bot** with `scripts/bot/gh-bot`, so Frances's account holds only what she wrote. Label changes on engine and app PRs (Step 5) stay on `gh`: the bot is installed only on sensible-docs.
+**Write to `$DOCS_REPO` as the docs bot** with `"$DOCS_DIR/scripts/bot/gh-bot"`, so Frances's account holds only what she wrote. Label changes on engine and app PRs (Step 5) stay on `gh`: the bot is installed only on sensible-docs.
 
 **Use `gh api` (REST) for edits.** `gh pr edit` and some other `gh` edit commands fail in these repos with a GraphQL "Projects (classic) is being deprecated" error. `gh issue create` and `gh pr view` work.
 
@@ -61,7 +61,7 @@ The HTML report from the page's doc tests is the evidence that the merge is OK. 
 
 4. **Post one comment on the docs PR,** with a line per tested page:
    ```bash
-   scripts/bot/gh-bot api repos/$DOCS_REPO/issues/<N>/comments -F body=@<scratchpad>/evidence.md
+   "$DOCS_DIR/scripts/bot/gh-bot" api repos/$DOCS_REPO/issues/<N>/comments -F body=@<scratchpad>/evidence.md
    ```
    ```markdown
    **Doc-test evidence**
@@ -88,15 +88,15 @@ If several candidates turn up and it's unclear which one tracks this work, list 
 
 **If an open issue exists:** comment that it's done, then close it:
 ```bash
-scripts/bot/gh-bot api repos/$DOCS_REPO/issues/<issue>/comments -f body="Done in #<N>."
-scripts/bot/gh-bot api -X PATCH repos/$DOCS_REPO/issues/<issue> -f state=closed -f state_reason=completed
+"$DOCS_DIR/scripts/bot/gh-bot" api repos/$DOCS_REPO/issues/<issue>/comments -f body="Done in #<N>."
+"$DOCS_DIR/scripts/bot/gh-bot" api -X PATCH repos/$DOCS_REPO/issues/<issue> -f state=closed -f state_reason=completed
 ```
 
 **If a closed issue exists:** leave it alone and report it.
 
 **If no issue exists:** create one, then close it with the same PATCH as above. Match Frances's issue style: short, informal, and no labels. Write the body to a file in the scratchpad and pass it with `--body-file`:
 ```bash
-scripts/bot/gh-bot issue create --repo "$DOCS_REPO" \
+"$DOCS_DIR/scripts/bot/gh-bot" issue create --repo "$DOCS_REPO" \
   --title "Document <feature> (<repo-name>#<NNNN>)" \
   --body-file <scratchpad>/issue_body.md
 ```
