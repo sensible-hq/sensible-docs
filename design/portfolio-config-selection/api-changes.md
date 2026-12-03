@@ -1,6 +1,6 @@
 # API changes: showing how fingerprints chose each config
 
-Status: draft for Frances's review, then for engineering. This is only the API surface of [proposal-compatible.md](proposal-compatible.md), with one change from it: the per-document `configSelection` object is dropped, and its information goes into the existing classification summary instead.
+Status: draft for Frances's review, then for engineering. For the smallest version, with codes only and the one behavior change, see [api-changes-minimal.md](api-changes-minimal.md). This is only the API surface of [proposal-compatible.md](proposal-compatible.md), with one change from it: the per-document `configSelection` object is dropped, and its information goes into the existing classification summary instead.
 
 ## Summary
 
