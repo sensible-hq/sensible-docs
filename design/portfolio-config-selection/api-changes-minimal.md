@@ -1,23 +1,22 @@
-# Minimal API changes: three codes and one behavior change
+# Minimal API changes: three codes with messages, and one behavior change
 
-Status: draft for Frances's review, then for engineering. This is the smallest version of [api-changes.md](api-changes.md) that still answers what a client can't work out on its own. It's the version a senior engineer who wants to keep the API small could accept: no prose in payloads, no fingerprint counts, no new names for existing values.
+Status: draft for Frances's review, then for engineering. This is the smallest version of [api-changes.md](api-changes.md) that still answers what a client can't work out on its own. It's the version a senior engineer who wants to keep the API small could accept: no fingerprint count fields, no new names for existing values. Each code comes with a message string in the response, so the docs don't have to list and explain the codes.
 
 ## TL;DR
 
 | # | Change | Where | Compatibility |
 | --- | --- | --- | --- |
-| 1 | `reason` code on each portfolio error | `errors[]` | Additive |
-| 2 | `selection` code on each classification summary entry for a config that ran | Standalone `classification_summary`, portfolio `classificationSummary` | Additive |
-| 3 | `fallback` object with a `reason` code on documents the fallback type extracted | Portfolio `documents[]` | Additive |
+| 1 | `reason` code on each portfolio error, explained by the existing `error` message | `errors[]` | Additive. One case gets a new, more specific `error` message |
+| 2 | `selection` code and `message` on each classification summary entry for a config that ran | Standalone `classification_summary`, portfolio `classificationSummary` | Additive |
+| 3 | `fallback` object with a `reason` code and `message` on documents the fallback type extracted | Portfolio `documents[]` | Additive |
 | 4 | Send documents that strict mode skips to the fallback type, when the request names one | LLM-segmented portfolios | Behavior change, limited to requests with `fallback_type` (shipped 2026-11-16) |
 
-Codes only, no messages: the docs explain each code once.
+Each code is for programs to branch on, and each message is for people to read. The docs explain how to read the response, not what each code means.
 
 ## What's left out, and why
 
 | Left out | Instead |
 | --- | --- |
-| `message` text on codes | One docs table per code. Prose in payloads has to be maintained and can't be reworded once clients depend on it |
 | Fingerprint match counts | Debug fingerprints in the SenseML editor. The engine already limits per-matcher detail to golden extractions so it stays out of webhook payloads (`extract.ts`) |
 | `documentType` on summary entries | Look the config name up in the request's types |
 | Listing skipped configs in portfolio summaries | Doc types can have hundreds of configs. `selection` says why the listed configs ran |
@@ -32,24 +31,26 @@ Codes only, no messages: the docs explain each code once.
 
 ## Change 1: `errors[].reason`
 
-| `reason` | Meaning |
-| --- | --- |
-| `strict_no_fingerprint_match` | The document's type has Fingerprint Mode `strict`, no config's fingerprint passed, and nothing else extracted the document |
-| `strict_no_fingerprinted_configs` | The document's type has Fingerprint Mode `strict` and no config with a fingerprint, so it can't extract any document |
-| `doc_type_has_no_fingerprints` | Fingerprint segmentation: no config in the doc type has a fingerprint, so it can't claim any page |
-| `config_has_no_fingerprints` | Fingerprint segmentation found no documents, and this config has no fingerprint |
+The existing `error` field carries the message, so this change adds only the code.
 
-`documentType`, `startPage`, `endPage`, and `error` are unchanged, including the message text. Clients should treat an unknown `reason` as a generic error, because Sensible may add values.
+| `reason` | When | `error` message |
+| --- | --- | --- |
+| `strict_no_fingerprint_match` | The document's type has Fingerprint Mode `strict`, no config's fingerprint passed, and nothing else extracted the document | Unchanged: "No fingerprints match for this PDF and fingerprint_mode is set to strict" |
+| `strict_no_fingerprinted_configs` | The document's type has Fingerprint Mode `strict` and no config with a fingerprint, so it can't extract any document | New, replacing the message above for this case: "Document type {doc type} has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to fallback_to_all" |
+| `doc_type_has_no_fingerprints` | Fingerprint segmentation: no config in the doc type has a fingerprint, so it can't claim any page | Unchanged: "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
+| `config_has_no_fingerprints` | Fingerprint segmentation found no documents, and this config has no fingerprint | Unchanged: "Configuration {config} has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM" |
+
+`documentType`, `startPage`, and `endPage` are unchanged. Clients should treat an unknown `reason` as a generic error, because Sensible may add values.
 
 ## Change 2: `selection` on summary entries for configs that ran
 
-| `selection` | Meaning |
+| `selection` | `message` |
 | --- | --- |
-| `fingerprint_passed` | This config's fingerprint passed. Sensible ran only the configs whose fingerprints passed |
-| `ran_configs_missing_fingerprints` | No fingerprint passed, and Fingerprint Mode is `fallback_to_all`, so Sensible ran the configs without fingerprints |
-| `ran_all_configs` | No fingerprint passed, every config has one, and Fingerprint Mode is `fallback_to_all`, so Sensible ran all of them |
-| `no_fingerprinted_configs` | No config in the doc type has a fingerprint, so Sensible ran all of them |
-| `segmentation_fingerprint` | Fingerprint segmentation found this document with this config's fingerprint |
+| `fingerprint_passed` | "This config's fingerprint passed. Sensible ran the {ran} configs whose fingerprints passed, and skipped the other {skipped} configs in {doc type}." |
+| `ran_configs_missing_fingerprints` | "None of the {fingerprinted} fingerprinted configs in {doc type} passed. Fingerprint Mode is fallback_to_all, so Sensible ran the {ran} configs without fingerprints, including this one." |
+| `ran_all_configs` | "None of the {ran} configs in {doc type} passed its fingerprint, and every config has one. Fingerprint Mode is fallback_to_all, so Sensible ran all of them." |
+| `no_fingerprinted_configs` | "No config in {doc type} has a fingerprint, so Sensible ran all its configs ({ran})." |
+| `segmentation_fingerprint` | "Fingerprint segmentation found pages {start}-{end} with this config's fingerprint." |
 
 Strict mode has no value here, because when it acts the doc type extracts nothing. It appears in change 1 or change 3 instead. Standalone summaries keep listing skipped configs without `selection`, as they do today.
 
@@ -57,12 +58,12 @@ Strict mode has no value here, because when it acts the doc type extracts nothin
 
 Present only on documents the fallback type extracted.
 
-| `reason` | Meaning |
-| --- | --- |
-| `assigned_by_llm` | LLM segmentation: the LLM assigned the pages to the fallback type itself, so the fallback type's configs were chosen like any doc type's |
-| `unclaimed_pages` | No doc type in the request claimed the pages: no fingerprint matched them, or the LLM assigned them to a type outside the request |
-| `strict_no_fingerprint_match` | Change 4: the document's type skipped it in strict mode because no fingerprint passed |
-| `strict_no_fingerprinted_configs` | Change 4: the document's type skipped it because it's strict and has no fingerprinted configs |
+| `reason` | When | `message` |
+| --- | --- | --- |
+| `assigned_by_llm` | LLM segmentation: the LLM assigned the pages to the fallback type itself, so the fallback type's configs were chosen like any doc type's | "The LLM assigned pages {start}-{end} to the fallback type {fallback}." |
+| `unclaimed_pages` | No doc type in the request claimed the pages | Fingerprint segmentation: "No fingerprint matched pages {start}-{end}, so Sensible extracted them with the fallback type {fallback}." LLM segmentation: "The LLM assigned pages {start}-{end} to a document type outside the request, so Sensible extracted them with the fallback type {fallback}." |
+| `strict_no_fingerprint_match` | Change 4: the document's type skipped it in strict mode because no fingerprint passed | "The LLM assigned pages {start}-{end} to {doc type}, but no config's fingerprint passed and its Fingerprint Mode is strict, so Sensible extracted them with the fallback type {fallback}." |
+| `strict_no_fingerprinted_configs` | Change 4: the document's type skipped it because it's strict and has no fingerprinted configs | "The LLM assigned pages {start}-{end} to {doc type}, which has Fingerprint Mode strict but no config with a fingerprint, so Sensible extracted them with the fallback type {fallback}." |
 
 ## Change 4: strict-skipped documents go to the fallback type
 
@@ -85,19 +86,17 @@ The table stays as on the docs PR. The sentence under it changes, and one senten
 > | No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Sensible skips the document. |
 > | No config has a fingerprint | Sensible runs all the configs. | Sensible skips every document of the document type. |
 >
-> If you name a fallback document type, Sensible extracts the documents that strict mode skips using the fallback type. Otherwise, Sensible reports each one in the response's `errors` array. Each extracted document's classification summary says how Sensible chose its config, in the `selection` field. For the values, see [Reading a portfolio response](#reading-a-portfolio-response).
+> If you name a fallback document type, Sensible extracts the documents that strict mode skips using the fallback type. Otherwise, Sensible reports each one in the response's `errors` array. Each extracted document's classification summary says how Sensible chose its config. For more information, see [Reading a portfolio response](#reading-a-portfolio-response).
 
 ### `portfolio.md`, new section "Reading a portfolio response"
 
 > ### Reading a portfolio response
 >
-> Besides each document's extracted data, the response tells you how Sensible handled each part of the portfolio:
+> Besides each document's extracted data, the response says how Sensible handled each part of the portfolio. Each item below has a `message` that explains it, and a code you can branch on in your code:
 >
-> - **Which configs ran on a document, and why.** Each entry in the document's `classificationSummary` has a `selection` code. For example, `ran_configs_missing_fingerprints` means that no fingerprint passed, so Sensible ran the document type's configs without fingerprints.
-> - **Why a document went to the fallback type.** The document has a `fallback` object with a `reason` code. For example, `strict_no_fingerprint_match` means that the document's own type skipped it in strict Fingerprint Mode.
-> - **What Sensible couldn't extract.** Each item in `errors` has a `reason` code. For example, `strict_no_fingerprinted_configs` means that a document type is in strict mode but none of its configs has a fingerprint, so it can't extract any document.
->
-> For every code, see the [Extraction API reference](ref:...).
+> - **Which configs ran on a document, and why:** each entry in the document's `classificationSummary` has a `selection` code and a `message`.
+> - **Why a document went to the fallback type:** the document has a `fallback` object with a `reason` code and a `message`.
+> - **What Sensible couldn't extract:** each item in `errors` has a `reason` code and an `error` message.
 >
 > **Check for pages Sensible didn't extract.** A fallback document type in strict mode doesn't report the pages it skips. To find them, compare the response's `page_count` with the documents' page ranges: pages that no document covers and no `errors` item names weren't extracted.
 
@@ -107,7 +106,7 @@ The table's "Normal mode" column becomes `fallback_to_all`, with one sentence: "
 
 ### API reference
 
-The three code tables above, as enums in `reference/openapi_extraction.json`: `reason` on `PortfolioError`, `selection` on the `Classification` and `ClassificationPortfolio` items, and a new `fallback` object on the portfolio document schema. `PortfolioFallbackType`'s description adds: "Also extracts documents that their own document type skips in strict Fingerprint Mode."
+The codes as enums in `reference/openapi_extraction.json`, with the field descriptions pointing to the messages rather than defining each value: `reason` on `PortfolioError`, `selection` and `message` on the `Classification` and `ClassificationPortfolio` items, and a new `fallback` object, with `reason` and `message`, on the portfolio document schema. `PortfolioFallbackType`'s description adds: "Also extracts documents that their own document type skips in strict Fingerprint Mode."
 
 ## Sample responses
 
@@ -129,7 +128,8 @@ The loan file from the docs scenario, segmented with an LLM. `appraisals` is str
           {
             "configuration": "chase",
             "score": { "score": 14, "coverage": 1, "fieldsPresent": 14, "penalties": 0 },
-            "selection": "fingerprint_passed"                  /* new */
+            "selection": "fingerprint_passed",                 /* new */
+            "message": "This config's fingerprint passed. Sensible ran the 1 config whose fingerprint passed, and skipped the other 2 configs in bank_statements."  /* new */
           }
         ]
       }
@@ -144,7 +144,8 @@ The loan file from the docs scenario, segmented with an LLM. `appraisals` is str
           {
             "configuration": "any_bank",
             "score": { "score": 9, "coverage": 0.9, "fieldsPresent": 9, "penalties": 0 },
-            "selection": "ran_configs_missing_fingerprints"    /* new */
+            "selection": "ran_configs_missing_fingerprints",   /* new */
+            "message": "None of the 2 fingerprinted configs in bank_statements passed. Fingerprint Mode is fallback_to_all, so Sensible ran the 1 config without a fingerprint, including this one."  /* new */
           }
         ]
       }
@@ -163,13 +164,13 @@ The loan file from the docs scenario, segmented with an LLM. `appraisals` is str
       "startPage": 39,
       "endPage": 39,
       "reason": "strict_no_fingerprinted_configs",             /* new */
-      "error": "No fingerprints match for this PDF and fingerprint_mode is set to strict"
+      "error": "Document type letters_of_explanation has fingerprint_mode set to strict but no config with a fingerprint, so it can't extract any document; add a fingerprint to a config or set fingerprint_mode to fallback_to_all"  /* new message */
     }
   ]
 }
 ```
 
-Both `error` messages are unchanged and identical. Only `reason` tells the misconfigured letters type apart from the appraisal mismatch.
+Today both items have the first item's message, so the misconfigured letters type looks like an appraisal mismatch.
 
 ### With a fallback type (change 4)
 
@@ -187,14 +188,16 @@ The same request with `"fallback_type": "other_documents"`, whose only config, `
       "startPage": 11,
       "endPage": 38,
       "fallback": {                                            /* new */
-        "reason": "strict_no_fingerprint_match"
+        "reason": "strict_no_fingerprint_match",
+        "message": "The LLM assigned pages 11-38 to appraisals, but no config's fingerprint passed and its Fingerprint Mode is strict, so Sensible extracted them with the fallback type other_documents."
       },
       "output": {
         "classificationSummary": [
           {
             "configuration": "catch_all",
             "score": { "score": 6, "coverage": 1, "fieldsPresent": 6, "penalties": 0 },
-            "selection": "no_fingerprinted_configs"            /* new */
+            "selection": "no_fingerprinted_configs",           /* new */
+            "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs (1)."  /* new */
           }
         ]
       }
@@ -205,14 +208,16 @@ The same request with `"fallback_type": "other_documents"`, whose only config, `
       "startPage": 39,
       "endPage": 39,
       "fallback": {                                            /* new */
-        "reason": "strict_no_fingerprinted_configs"
+        "reason": "strict_no_fingerprinted_configs",
+        "message": "The LLM assigned pages 39-39 to letters_of_explanation, which has Fingerprint Mode strict but no config with a fingerprint, so Sensible extracted them with the fallback type other_documents."
       },
       "output": {
         "classificationSummary": [
           {
             "configuration": "catch_all",
             "score": { "score": 3, "coverage": 1, "fieldsPresent": 3, "penalties": 0 },
-            "selection": "no_fingerprinted_configs"            /* new */
+            "selection": "no_fingerprinted_configs",           /* new */
+            "message": "No config in other_documents has a fingerprint, so Sensible ran all its configs (1)."  /* new */
           }
         ]
       }
@@ -227,7 +232,7 @@ Today the same request returns the first response's `errors` and no fallback doc
 ## Docs that change if engineering ships this
 
 - The docs PR's sentence "Sensible doesn't extract a document that strict mode skips using the fallback document type" is reversed, and the `llm_strict_skip_not_fallback` evidence record is re-run and marked contradicted.
-- `portfolio.md`: the new "Reading a portfolio response" section; the Fallback section mentions strict-skipped documents.
+- `portfolio.md`: the new "Reading a portfolio response" section, which points to the messages instead of listing codes; the Fallback section mentions strict-skipped documents.
 - `fingerprint-mode.md`: the `fallback_to_all` rename in the table.
 - The API spec: the three enums and the `fallback` object.
 - A changelog entry for the behavior change.
