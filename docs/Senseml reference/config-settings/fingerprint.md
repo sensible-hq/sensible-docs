@@ -110,7 +110,7 @@ A fingerprint for portfolios contains a Tests parameter that takes an array of t
 
 ## Examples
 
-For an example of using fingerprints to extract multiple documents from a portfolio file, see [Multi-document extraction](doc:portfolio#fingerprint-example). 
+For an example of using fingerprints to extract multiple documents from a portfolio file, see [Multi-document extraction](doc:portfolio#fingerprint-and-fallback-example). 
 
 # Concepts
 

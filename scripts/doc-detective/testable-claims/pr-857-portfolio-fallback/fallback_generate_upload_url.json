@@ -3,7 +3,7 @@
   "claim_id": "fallback_generate_upload_url",
   "docs_pr": 857,
   "page": "docs/document extraction/portfolio.md",
-  "section": "Fallback example",
+  "section": "Fingerprint and fallback example",
   "claim": "The generate_upload_url portfolio request accepts the fallback_type parameter.",
   "claim_kind": "type or shape",
   "verdict": "holds",
