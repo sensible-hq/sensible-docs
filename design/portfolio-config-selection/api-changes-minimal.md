@@ -73,7 +73,7 @@ Today, in an LLM-segmented portfolio, a document that strict mode skips goes int
 
 After the change, Sensible extracts it with the fallback type's configs, the same ones it uses for unclaimed pages (`fallbackConfigs` in `multi-extract.ts`). The document carries `fallback.reason`, and no `errors` entry. If the fallback type can't extract it either, because the fallback type is itself strict, the `errors` entry stays exactly as today.
 
-Fingerprint segmentation is unaffected: strict mode can't skip a document there, because the fingerprint that found the document chose its config.
+Fingerprint segmentation is unaffected: strict mode can't skip a document there, because only the configs whose fingerprints found the document run on it, and Sensible keeps the highest-scoring one.
 
 ## Change 5: report pages a strict fallback type skips
 
@@ -115,7 +115,7 @@ How Sensible chooses configs is the same for a standalone extraction and for eac
 
 ### Fingerprint table: fingerprint-segmented portfolios
 
-In a fingerprint-segmented portfolio, fingerprints do a different job: their portfolio-syntax page tests (`first`, `last`, `every`, `any`) find where each document starts and ends, and the fingerprint that finds a document also chooses its config. Fingerprint Mode only matters for the fallback document type. This table shows the minimal proposal, with change 5; today's behavior differs only where noted.
+In a fingerprint-segmented portfolio, fingerprints do a different job: their portfolio-syntax page tests (`first`, `last`, `every`, `any`) find where each document starts and ends, and only the configs whose fingerprints find a document run on it, usually one; if several match the same pages, the highest score wins. Fingerprint Mode only matters for the fallback document type. This table shows the minimal proposal, with change 5; today's behavior differs only where noted.
 
 > | Situation | Standard (`fallback_to_all`, the default) | Strict (`strict`) |
 > | --- | --- | --- |

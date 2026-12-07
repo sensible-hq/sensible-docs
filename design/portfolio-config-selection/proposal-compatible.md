@@ -26,7 +26,7 @@ The split that does work is by job, not by segmentation mode. The job split also
 | Question it answers | Where does each document start and end, and what type is it? | Which of this document type's configs run on this document? |
 | Who does it | Fingerprints (portfolio syntax: `first`, `last`, `every`, `any` tests), or the LLM (document type descriptions). Chosen by `segment_documents_with` | Fingerprints (standalone syntax: a config passes at 50% of its matches) |
 | When it runs | Portfolios only | Standalone extractions; each document in an LLM-segmented portfolio; pages the fallback type picks up in a fingerprint-segmented portfolio |
-| When it doesn't run | Standalone extractions | Documents that fingerprint segmentation found, because job 1 already chose their config: the config whose fingerprint matched |
+| When it doesn't run | Standalone extractions | Documents that fingerprint segmentation found, because job 1 already chose their candidates: the configs whose fingerprints matched, usually one; if several match the same pages, the highest score wins |
 | Policy when no fingerprint passes | n/a | `fingerprint_mode`: `run_configs_missing_fingerprints` (alias of `fallback_to_all`) or `strict` |
 
 With the jobs named, the riddles in the current docs become plain statements:
@@ -57,7 +57,7 @@ What stays as is: the standalone 400 in strict mode, because changing it would b
 >
 > Each extracted document's `configSelection` says how Sensible chose its config, and in which Fingerprint Mode.
 >
-> **Note:** When fingerprints segment a portfolio, the fingerprint that finds a document also chooses its config, so Fingerprint Mode applies only to the pages the fallback document type extracts.
+> **Note:** When fingerprints segment a portfolio, only the configs whose fingerprints find a document run on it, with the highest score winning if more than one matches, so Fingerprint Mode applies only to the pages the fallback document type extracts.
 
 Compared with the current-design mockup in [proposal.md](proposal.md), this one has two exceptions, the standalone 400 and the note, instead of ten.
 
@@ -67,7 +67,7 @@ Compared with the current-design mockup in [proposal.md](proposal.md), this one 
 
 | key | value | description |
 | :-- | :---- | :---------- |
-| fingerprint_mode | `run_configs_missing_fingerprints`, `fallback_to_all`, `strict`. default: `run_configs_missing_fingerprints` | What Sensible does with a document when the document type has more than one config and none of their fingerprints pass. <br/>For `run_configs_missing_fingerprints`, Sensible runs the configs that have no fingerprint, or all configs if every config has one. `fallback_to_all` is the same setting under its earlier name. <br/>For `strict`, Sensible skips the document. In a portfolio, the fallback document type extracts it if the request names one; otherwise Sensible reports it in `errors`. A standalone extraction fails with a 400 error. <br/>Doesn't apply to documents that fingerprint segmentation finds, because the matching fingerprint already chose their config. |
+| fingerprint_mode | `run_configs_missing_fingerprints`, `fallback_to_all`, `strict`. default: `run_configs_missing_fingerprints` | What Sensible does with a document when the document type has more than one config and none of their fingerprints pass. <br/>For `run_configs_missing_fingerprints`, Sensible runs the configs that have no fingerprint, or all configs if every config has one. `fallback_to_all` is the same setting under its earlier name. <br/>For `strict`, Sensible skips the document. In a portfolio, the fallback document type extracts it if the request names one; otherwise Sensible reports it in `errors`. A standalone extraction fails with a 400 error. <br/>Doesn't apply to documents that fingerprint segmentation finds, because only the configs whose fingerprints matched run on them, and the highest score wins if more than one does. |
 
 **Portfolio extraction request** (`ExtractFromUrlPortfolioRequest`, `GenerateUrlPortfolioRequest`)
 
