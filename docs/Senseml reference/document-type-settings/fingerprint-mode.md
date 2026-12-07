@@ -59,7 +59,7 @@ In LLM-segmented portfolio requests, an LLM classifies the page ranges into docu
 
 In a fingerprint-segmented portfolio, Sensible ignores the Fingerprint Mode for all specified document types except for the one specified in the Fallback Type parameter, for both segmentation and extraction.
 
-Sensible tests every config's fingerprint, in every document type, on every page. Usually one config's fingerprint identifies a page range, and Sensible extracts the pages using that config. In an edge case, more than one config's fingerprint identifies the same page range, from the same document type or different ones. Then Sensible runs all of those configs and chooses the highest-scoring extraction while ignoring the Fingerprint Mode setting.
+Sensible tests every config's fingerprint, in every document type, on every page. Usually one config's fingerprint identifies a page range, and Sensible extracts the pages using that config. In an edge case, more than one config's fingerprint identifies the same page range. The configs can belong to one document type or to several. In that case, Sensible runs all of those configs and chooses the highest-scoring extraction while ignoring the Fingerprint Mode setting.
 
 {/* tested claims {"ids": ["fingerprint_segmentation_ignores_mode"]} */}
 
