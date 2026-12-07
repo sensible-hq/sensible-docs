@@ -28,9 +28,9 @@ The Fingerprint Mode configuration option determines the strictness with which y
 | Fingerprint test results | Standard (`fallback_to_all`, default) | Strict (`strict`) |
 | ------------------------ | ------------------------------------- | ----------------- |
 | One or more configs' fingerprints pass. A config passes if Sensible finds 50% or more of the [matches](doc:fingerprint#fingerprint-scoring) in its fingerprint. | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as Standard. |
-| No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
-| No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
-| No config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
+| No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips those pages, and reports their page range in the extraction response's `errors` array. |
+| No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips those pages, and reports their page range in the extraction response's `errors` array. |
+| No config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips those pages, and reports their page range in the extraction response's `errors` array. |
 
 If none of a document type's configs has a fingerprint, no config can pass, so in Strict mode Sensible never extracts using that document type.
 
