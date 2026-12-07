@@ -1,9 +1,9 @@
 {
   "page": "docs/document extraction/portfolio.md",
   "report": "docs-document-extraction-portfolio.html",
-  "commit": "0747f766c",
-  "uncommitted": true,
-  "tested_at": "2026-12-02 18:29 UTC",
+  "commit": "6ec474627",
+  "uncommitted": false,
+  "tested_at": "2026-12-07 19:25 UTC",
   "environment": "prod",
   "overall": "pass",
   "tests": {

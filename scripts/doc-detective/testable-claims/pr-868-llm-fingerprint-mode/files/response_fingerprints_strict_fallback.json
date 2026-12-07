@@ -1,0 +1,130 @@
+{
+  "id": "4ecee0ff-d80a-4680-92e9-2ae4fd323868",
+  "status": "COMPLETE",
+  "types": [
+    "fixture_fallback_auto_insurance_quotes",
+    "exp_llm_fpm_strict_nofp",
+    "fixture_fallback_loss_run_reports"
+  ],
+  "segment_documents_with": "fingerprints",
+  "fallback_type": "exp_llm_fpm_strict_nofp",
+  "errors": [],
+  "page_count": 4,
+  "documents": [
+    {
+      "documentType": "fixture_fallback_auto_insurance_quotes",
+      "configuration": "fixture_anyco",
+      "startPage": 1,
+      "endPage": 1,
+      "parsedDocument": {
+        "bodily_injury_premium": {
+          "source": "100",
+          "value": 100,
+          "unit": "$",
+          "type": "currency",
+          "confidenceSignal": "confident_answer"
+        },
+        "customer_service_phone": {
+          "value": "1800-123-4567",
+          "type": "string",
+          "confidenceSignal": "confident_answer"
+        },
+        "policy_period": {
+          "type": "string",
+          "value": "April 14, 2021 - Oct 14, 2021"
+        },
+        "comprehensive_premium": {
+          "source": "$150",
+          "value": 150,
+          "unit": "$",
+          "type": "currency"
+        },
+        "policy_number": {
+          "type": "string",
+          "value": "123456789"
+        }
+      },
+      "coverage": 1,
+      "configsRun": [
+        "fixture_anyco"
+      ]
+    },
+    {
+      "documentType": "fixture_fallback_loss_run_reports",
+      "configuration": "fixture_acme",
+      "startPage": 3,
+      "endPage": 3,
+      "parsedDocument": {
+        "total_unprocessed_claims": {
+          "source": "5",
+          "value": 5,
+          "type": "number"
+        },
+        "monthly_total_unprocessed_claims": [
+          {
+            "type": "string",
+            "value": "Sept unprocessed claims: 2"
+          },
+          {
+            "type": "string",
+            "value": "Oct unprocessed claims: 1"
+          },
+          {
+            "type": "string",
+            "value": "Nov unprocessed claims: 2"
+          }
+        ],
+        "unprocessed_sept_oct_claims_sections": [
+          {
+            "claim_number": {
+              "source": "1223456789",
+              "value": 1223456789,
+              "type": "number"
+            },
+            "phone_number": {
+              "type": "phoneNumber",
+              "source": "512 409 8765",
+              "value": "+15124098765"
+            },
+            "_everything_in_this_section": {
+              "type": "string",
+              "value": "Claim number: 1223456789 Claimant last name: Diaz Date of claim 09/15/2021 Phone number 512 409 8765"
+            }
+          },
+          {
+            "claim_number": {
+              "source": "9876543211",
+              "value": 9876543211,
+              "type": "number"
+            },
+            "phone_number": null,
+            "_everything_in_this_section": {
+              "type": "string",
+              "value": "Claim number: 9876543211 Claimant last name: Badawi Date of claim 09/08/2021 Phone number"
+            }
+          },
+          {
+            "claim_number": {
+              "source": "6785439210",
+              "value": 6785439210,
+              "type": "number"
+            },
+            "phone_number": {
+              "type": "phoneNumber",
+              "source": "505 238 8765",
+              "value": "+15052388765"
+            },
+            "_everything_in_this_section": {
+              "type": "string",
+              "value": "Claim number: 6785439210 Claimant last name: Levy Date of claim 10/03/2021 Phone number 505 238 8765"
+            }
+          }
+        ]
+      },
+      "coverage": 0.9090909090909091,
+      "configsRun": [
+        "fixture_acme"
+      ]
+    }
+  ]
+}

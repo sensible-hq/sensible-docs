@@ -1,0 +1,72 @@
+{
+  "id": "866e7b19-4fd6-4c98-881f-54e65ad80bf7",
+  "status": "COMPLETE",
+  "types": [
+    "exp_fpx_quotes_standard"
+  ],
+  "segment_documents_with": "llm",
+  "fallback_type": null,
+  "errors": [],
+  "page_count": 3,
+  "documents": [
+    {
+      "documentType": "exp_fpx_quotes_standard",
+      "configuration": "anyco",
+      "startPage": 0,
+      "endPage": 0,
+      "parsedDocument": {
+        "bodily_injury_premium": {
+          "source": "100",
+          "value": 100,
+          "unit": "$",
+          "type": "currency",
+          "confidenceSignal": "confident_answer"
+        },
+        "customer_service_phone": {
+          "value": "1800 123 4567",
+          "type": "string",
+          "confidenceSignal": "confident_answer"
+        },
+        "policy_period": {
+          "type": "string",
+          "value": "April 14, 2021 - Oct 14, 2021"
+        },
+        "comprehensive_premium": {
+          "source": "$150",
+          "value": 150,
+          "unit": "$",
+          "type": "currency"
+        },
+        "policy_number": {
+          "type": "string",
+          "value": "123456789"
+        }
+      },
+      "coverage": 1,
+      "configsRun": [
+        "anyco"
+      ]
+    },
+    {
+      "documentType": "exp_fpx_quotes_standard",
+      "configuration": "anyco",
+      "startPage": 1,
+      "endPage": 2,
+      "parsedDocument": {
+        "bodily_injury_premium": null,
+        "customer_service_phone": {
+          "value": "(555) 010-0199",
+          "type": "string",
+          "confidenceSignal": "confident_answer"
+        },
+        "policy_period": null,
+        "comprehensive_premium": null,
+        "policy_number": null
+      },
+      "coverage": 0.2,
+      "configsRun": [
+        "anyco"
+      ]
+    }
+  ]
+}
