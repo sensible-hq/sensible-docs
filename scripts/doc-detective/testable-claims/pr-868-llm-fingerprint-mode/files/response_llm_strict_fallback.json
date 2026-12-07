@@ -1,0 +1,41 @@
+{
+  "id": "142f3f70-4dd4-42b4-9074-38baaa5c8b9c",
+  "status": "COMPLETE",
+  "types": [
+    "exp_llm_fpm_strict",
+    "other_documents"
+  ],
+  "segment_documents_with": "llm",
+  "errors": [
+    {
+      "documentType": "exp_llm_fpm_strict",
+      "startPage": 1,
+      "endPage": 2,
+      "error": "No fingerprints match for this PDF and fingerprint_mode is set to strict"
+    }
+  ],
+  "page_count": 3,
+  "documents": [
+    {
+      "documentType": "exp_llm_fpm_strict",
+      "configuration": "anyco",
+      "startPage": 0,
+      "endPage": 0,
+      "parsedDocument": {
+        "policy_number": {
+          "type": "string",
+          "value": "123456789"
+        },
+        "comprehensive_premium": {
+          "source": "$150",
+          "value": 150,
+          "unit": "$",
+          "type": "currency"
+        }
+      },
+      "configsRun": [
+        "anyco"
+      ]
+    }
+  ]
+}

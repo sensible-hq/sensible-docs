@@ -33,7 +33,7 @@
     label: Example draft has comments
     root: main
     path: drafts/{engine_pr}-example.md
-    contains: '//'
+    contains: '/\*|//'
   - kind: checklist
 
 4:
