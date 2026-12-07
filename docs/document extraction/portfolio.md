@@ -39,7 +39,7 @@ To extract from a portfolio, take the following steps:
 
 1. Enable segmentation with one of the following alternatives:
 
-- **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions). If a document type has more than one config, see [Fingerprints in LLM mode](doc:portfolio#fingerprints-in-llm-mode).
+- **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions). If a document type has more than one config, see [Fingerprint Mode in LLM-segmented portfolios](doc:fingerprint-mode#llm-segmented-portfolios).
 - **Fingerprint mode**: Ensure every config in each of the portfolio's document types has a [fingerprint](doc:fingerprint#portfolios). Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). In the portfolio extraction response's `errors` array, Sensible lists each document type that has no fingerprints, and if it finds no documents, each config that has no fingerprints. To extract the pages that no fingerprint matches, see [Fallback document type for unidentified document segments in a portfolio](doc:portfolio#fallback-document-type-for-unidentified-document-segments-in-a-portfolio).
 
 2. Create an extraction request with one of the following alternatives:
@@ -83,23 +83,6 @@ If a portfolio contains documents that none of your document types recognize, Se
 - In LLM mode, Sensible extracts each document that the LLM can't assign to any of the portfolio's document types as a document of the fallback type. Sensible also offers the fallback document type to the LLM as a document type to classify pages into, so give it a description that doesn't overlap the other document types' descriptions.
 
 For an example of using a fallback document type in fingerprint mode, see [Fallback example](doc:portfolio#fallback-example).
-
-### Fingerprints in LLM mode
-
-A mortgage lender receives each loan file as one scanned portfolio: bank statements, appraisals, pay stubs, and letters from the borrower, in no fixed order. Pay stubs and letters share no text that fingerprints could match, so the lender segments the file with an LLM. Within the `bank_statements` document type, though, the lender writes a layout-based config with a fingerprint for each high-volume bank, and an LLM-based config without a fingerprint for every other bank. In an LLM-segmented portfolio, Sensible uses fingerprints to choose the config for each document. After the LLM segments the portfolio and assigns each document a document type, Sensible tests the document using the fingerprints in that document type's configs, as it does for a standalone document. The document type's [Fingerprint Mode](doc:fingerprint-mode) setting, `fallback_to_all` or `strict`, determines which configs run:
-
-| Fingerprint test results | `fallback_to_all` (default) | `strict` |
-| ------------------------ | --------------------------- | -------- |
-| One or more configs' fingerprints pass | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as `fallback_to_all`. |
-| No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Sensible skips the document, and reports its document type and page range in the extraction response's `errors` array. |
-| No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Sensible skips the document and reports it in `errors`. |
-| No config has a fingerprint | Sensible runs all the configs. | Sensible skips every document of the document type and reports each one in `errors`. |
-
-Sensible doesn't extract a document that strict mode skips using the fallback document type.
-
-In the loan file, `fallback_to_all` suits `bank_statements`: a credit union's statement passes no fingerprint, so the LLM-based config extracts it. Strict mode suits an `appraisals` document type whose only configs are layout-based configs for standard appraisal forms. Sensible skips an appraisal in another format and reports it in `errors`, rather than extracting it using a config written for a different form. For an example, see [Fingerprint mode example](doc:portfolio#fingerprint-mode-example).
-
-{/* tested claims {"ids": ["llm_fingerprint_passing_configs_only", "llm_normal_runs_unfingerprinted", "llm_normal_all_fingerprinted_runs_all", "llm_strict_skips_and_reports", "llm_strict_no_fingerprinted_configs", "llm_strict_skip_not_fallback"]} */}
 
 # Examples
 
@@ -255,11 +238,11 @@ To the config in [Getting started with layout-based extractions](doc:getting-sta
 
 ```json
 
-  "fingerprint": {
+  "fingerprint": { /* in an LLM-segmented portfolio, Sensible uses this fingerprint to choose a config for each quote, instead of to find page ranges */
     "tests": [
       {
         /* in combination, these matches are unique to the first page */
-        "page": "first",
+        "page": "first", /* LLM segmentation ignores Page: Sensible looks for the matches anywhere in the document */
         "match": [[
           
             /* chained match array (nested array): succeeds only if Sensible finds all its Match objects
@@ -654,6 +637,46 @@ The response contains extractions from three documents:
 <!-- expect {"compare": "documents"} -->
 <!-- code test end -->
 
+### Fingerprint Mode with LLM segmentation
+
+If you segment the portfolio with an LLM instead, Sensible uses the same `anyco` fingerprint to choose the config for each document that the LLM classifies as an auto insurance quote. The document type's [Fingerprint Mode](doc:fingerprint-mode#llm-segmented-portfolios) setting determines what happens to a quote that fails the fingerprint. For example, the following portfolio contains the Anyco quote, followed by a two-page general liability quote from another insurer:
+
+| Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_insurance_quotes.pdf) |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+
+To try it, set the `auto_insurance_quotes` document type's **Description** to "An insurance quote that lists the coverages, limits, and premiums an insurer offers for a policy." Then request `"types": ["auto_insurance_quotes"]` with `"segment_documents_with": "llm"`.
+
+In Standard Fingerprint Mode (`fallback_to_all`, the default), the second quote fails the `anyco` fingerprint, but `anyco` is the document type's only config, so Sensible extracts pages 2 and 3 using it anyway. Most of the fields are null:
+
+```json
+{
+  "bodily_injury_premium": null,
+  "customer_service_phone": {
+    "value": "(555) 010-0199",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+  },
+  "policy_period": null,
+  "comprehensive_premium": null,
+  "policy_number": null
+}
+```
+
+If you set the document type's Fingerprint Mode to Strict, the response contains only the Anyco quote. Sensible skips the other quote and reports it in the response's `errors` array. In the response, `startPage` and `endPage` are zero-based:
+
+```json
+"errors": [
+  {
+    "documentType": "auto_insurance_quotes",
+    "startPage": 1,
+    "endPage": 2,
+    "error": "No fingerprints match for this PDF and fingerprint_mode is set to strict"
+  }
+]
+```
+
+{/* tested claims {"ids": ["fingerprint_example_llm_standard", "fingerprint_example_llm_strict"]} */}
+
 ## Fallback example
 
 The following example shows extracting pages that no fingerprint matches by naming a fallback document type. The portfolio contains the car insurance quote and the loss run from the [Fingerprint example](doc:portfolio#fingerprint-example), interleaved with an invoice and a bank statement that no fingerprint matches. A third document type, `other_documents`, has an LLM-based config without a fingerprint that extracts basic facts from any document.
@@ -822,186 +845,3 @@ If you leave out the Fallback Type parameter, the response contains only the two
 {/* fixture {"name": "fixture_fallback_loss_run_reports"} */}
 {/* expect {"compare": "documents", "documents": [["catch_all", 1, 1], ["fixture_anyco", 2, 2], ["catch_all", 3, 3], ["fixture_acme", 4, 4]]} */}
 {/* code test end */}
-
-## Fingerprint mode example
-
-The following example shows choosing a config for each document that the LLM segments, using fingerprints. The portfolio contains two insurance quotes: an auto insurance quote from Anyco, and a general liability quote from another insurer. The `insurance_quotes` document type has a layout-based config with a fingerprint for Anyco quotes, and an LLM-based config without a fingerprint for quotes from any other insurer.
-
-{/* tested claims {"ids": ["fingerprint_mode_example_output", "fingerprint_mode_example_strict_output"]} */}
-
-### Config
-
-**_Document type_**
-
-- **doc type**: `insurance_quotes`
-
-- **Description**: "An insurance quote that lists the coverages, limits, and premiums an insurer offers for a policy"
-
-- **Fingerprint mode**: `fallback_to_all`
-
-**_Config 1_**
-
-- **config name**: `anyco`
-
-- **config content:**
-
-```json
-{
-  "fields": [
-    {
-      "id": "policy_number",
-      "anchor": { /* an anchor is text that always occurs in the same position relative to your target data. */
-        "match": {
-          "text": "policy number",
-          "type": "startsWith" /* line must start with the match */
-        }
-      },
-      "method": {
-        "id": "box" /* extracts all lines inside a box */
-      }
-    },
-    {
-      "id": "comprehensive_premium",
-      "anchor": "comprehensive",
-      "type": "currency",
-      "method": {
-        "id": "row", /* target data to extract is distributed on same horizontal line as anchor */
-        "position": "right", /* default: right. target data is to left or right of anchor. enums: left | right. */
-        "tiebreaker": "second" /* the row has a deductible, then a premium. extract the second non-empty cell to the right of the anchor, the premium */
-      }
-    }
-  ],
-  /* in LLM mode, Sensible tests this fingerprint on each document
-     the LLM classifies as an insurance quote */
-  "fingerprint": { /* optional. Sensible skips this config if these tests fail, improving performance when you have multiple configs */
-    "tests": [ /* array of tests; for standalone documents, the config passes if Sensible finds 50% or more of the matches */
-      {
-        "type": "includes", /* match types: startsWith | endsWith | includes | equals | regex */
-        "text": "anyco auto insurance" /* string to match */
-      },
-      {
-        "type": "startsWith",
-        "text": "outline of quoted"
-      }
-    ]
-  }
-}
-```
-
-**_Config 2_**
-
-- **config name**: `any_insurer`
-
-- **config content:**
-
-```json
-{
-  /* no fingerprint: in fallback_to_all Fingerprint Mode, this config runs on the quotes
-     that fail the anyco fingerprint, for example, the general liability quote on pages 2-3 */
-  "fields": [
-    {
-      "method": {
-        "id": "queryGroup", /* LLM-based method, so the config works on quotes with layouts you haven't seen */
-        "queries": [
-          {
-            "id": "insurer",
-            "description": "name of the insurance company that issues the quoted policy"
-          },
-          {
-            "id": "policy_period",
-            "description": "policy period or effective dates"
-          },
-          {
-            "id": "each_occurrence_limit",
-            "description": "each occurrence limit of liability",
-            "type": "currency"
-          }
-        ]
-      }
-    }
-  ]
-}
-```
-
-### Example document
-
-The example portfolio has two documents, in this order: a one-page Anyco auto insurance quote, and a two-page general liability quote.
-
-| Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_insurance_quotes.pdf) |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-
-### Output
-
-For the preceding configurations, doc type, and example document portfolio, the following asynchronous request returns a list of document extractions:
-
-1. Make an extraction request that segments documents with an LLM. For example, through the API:
-
-```
-curl --request POST 'https://api.sensible.so/v0/extract_from_url' \
-  --header "Authorization: Bearer $SENSIBLE_API_KEY" \
-  --header 'Content-Type: application/json' \
-  --data-raw '{"document_url":"https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_insurance_quotes.pdf","types":["insurance_quotes"],"segment_documents_with":"llm"}'
-```
-
-2. This request returns an extraction ID. Use it to retrieve the extractions by replacing _YOUR_EXTRACTION_ID_ with the returned ID in the following example code:
-
-```
-curl --request GET 'https://api.sensible.so/v0/documents/YOUR_EXTRACTION_ID' \
---header 'Authorization: Bearer YOUR_API_KEY'
-```
-
-The response contains extractions from two documents. The LLM classifies both quotes as `insurance_quotes`. The `anyco` fingerprint passes for page 1 and fails for pages 2 and 3, so Sensible extracts pages 2 and 3 using the config without a fingerprint. The following excerpts show each document's `parsedDocument`. In the response, `startPage` and `endPage` are zero-based, so page 1 is `"startPage": 0`.
-
-#### Pages 1 - 1 | `insurance_quotes` | `anyco`
-
-```json
-{
-  "policy_number": {
-    "type": "string",
-    "value": "123456789"
-  },
-  "comprehensive_premium": {
-    "source": "$150",
-    "value": 150,
-    "unit": "$",
-    "type": "currency"
-  }
-}
-```
-
-#### Pages 2 - 3 | `insurance_quotes` | `any_insurer`
-
-```json
-{
-  "insurer": {
-    "value": "Northfield Mutual Insurance Company",
-    "type": "string",
-    "confidenceSignal": "confident_answer"
-  },
-  "policy_period": {
-    "value": "12/01/2026 to 12/01/2027",
-    "type": "string",
-    "confidenceSignal": "confident_answer"
-  },
-  "each_occurrence_limit": {
-    "source": "$1,000,000",
-    "value": 1000000,
-    "unit": "$",
-    "type": "currency",
-    "confidenceSignal": "confident_answer"
-  }
-}
-```
-
-If you set the document type's Fingerprint Mode to strict, the response contains only the Anyco quote. Sensible skips the general liability quote and reports it in the response's `errors` array:
-
-```json
-"errors": [
-  {
-    "documentType": "insurance_quotes",
-    "startPage": 1,
-    "endPage": 2,
-    "error": "No fingerprints match for this PDF and fingerprint_mode is set to strict"
-  }
-]
-```
