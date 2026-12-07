@@ -34,7 +34,7 @@ The Fingerprint Mode configuration option determines the strictness with which y
 
 If none of a document type's configs has a fingerprint, no config can pass, so in Strict mode Sensible never extracts using that document type.
 
-<sup>1</sup>For determining a document's subtype, a config succeeds if Sensible finds 50% or more of the [matches](doc:fingerprint#fingerprint-scoring) in its fingerprint. For segmenting a document in a portfolio file, a fingerprint succeeds TBD
+<sup>1</sup>For more information about success criteria in different scenarios, see the (Fingerprint)[doc:fingerprint#fingerprint-scoring] topic.
 
 <sup>2</sup> In a fingerprint-segmented portfolio, Sensible ignores the Fingerprint Mode for all specified document types except for the one specified in the Fallback Type parameter. Sensible .For more information, see [Fingerprint-segmented portfolios](doc:fingerprint-mode#fingerprint-segmented-portfolios).
 
