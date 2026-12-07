@@ -10,10 +10,10 @@ metadata:
 next:
   description: ''
 ---
-[Fingerprints](doc:fingerprint) test for matching text in a document to determine:
+[Fingerprints](doc:fingerprint) test for matching text in a document in two scenarios:
 
-1. the document's subtype, for standalone files and for each document in an LLM-segmented portfolio
-2. the document's page range in multi-document, or "portfolio", files.
+1. determine a document's subtype
+2. determine a document's page range in a portfolio file
 
 Use the Fingerprint Mode parameter to configure whether you allow a document type to contain failing fingerprints or to lack fingerprints.
 
