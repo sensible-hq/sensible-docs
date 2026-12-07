@@ -2174,12 +2174,12 @@
           "fingerprints_present": {
             "type": "integer",
             "example": 1,
-            "description": "The number of lines in the document where Sensible found this config's fingerprint matches. A match found on several lines counts once for each line, so this number can exceed the Fingerprints value. Absent if Sensible found no match."
+            "description": "The number of lines in the document in which Sensible found matches defined by this config's fingerprint. A match found on several lines counts once for each line, so this number can exceed the Fingerprints parameter's value. Absent if Sensible found no match."
           },
           "fingerprints": {
             "type": "integer",
             "example": 1,
-            "description": "The number of matches in this config's fingerprint, that is, the elements of its Tests parameter."
+            "description": "The number of matches defined in this config's fingerprint."
           },
           "score": {
             "$ref": "#/components/schemas/Score"
