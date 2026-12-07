@@ -30,7 +30,9 @@ The Fingerprint Mode configuration option determines the strictness with which y
 | One or more configs' fingerprints pass. A config passes if Sensible finds 50% or more of the [matches](doc:fingerprint#fingerprint-scoring) in its fingerprint. | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as Standard. |
 | No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
 | No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
-| No config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips every document of the document type, and reports each one in the extraction response's `errors` array. |
+| No config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
+
+If none of a document type's configs has a fingerprint, no config can pass, so in Strict mode Sensible never extracts using that document type.
 
 **Note:** In a fingerprint-segmented portfolio, Sensible ignores the Fingerprint Mode for all specified document types except for the one specified in the Fallback Type parameter. Sensible .For more information, see [Fingerprint-segmented portfolios](doc:fingerprint-mode#fingerprint-segmented-portfolios).
 
