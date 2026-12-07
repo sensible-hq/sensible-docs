@@ -15,7 +15,7 @@ next:
 1. the document's subtype, for standalone files and for each document in a portfolio that an LLM segments
 2. the document's page range in multi-document, or "portfolio", files.
 
-The Fingerprint Mode configuration option applies to scenario 1, not scenario 2. You can configure this option in the Sensible app in the document type settings tab, where its values are **Standard** and **Strict**. In the API, the values are `fallback_to_all` and `strict`.
+The Fingerprint Mode configuration option applies to both scenarios. You can configure this option in the Sensible app in the document type settings tab, where its values are **Standard** and **Strict**. In the API, the values are `fallback_to_all` and `strict`.
 
 ## Standalone files
 
