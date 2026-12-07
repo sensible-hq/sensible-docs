@@ -32,7 +32,6 @@ The Fingerprint Mode configuration option determines the strictness with which y
 | No fingerprint succeeds, and every config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips those pages, and reports their page range in the extraction response's `errors` array. |
 | No config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips those pages, and reports their page range in the extraction response's `errors` array. |
 
-If none of a document type's configs has a fingerprint, no config can pass, so in Strict mode Sensible never extracts using that document type.
 
 <sup>1</sup>For more information about success criteria in different scenarios, see the (Fingerprint)[doc:fingerprint#fingerprint-scoring] topic.
 
