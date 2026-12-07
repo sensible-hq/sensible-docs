@@ -52,12 +52,12 @@ If more than one config runs on a document, you get the extraction from the high
   
 ### LLM-segmented portfolios
 
-In LLM-segmented portfolio requests, an LLM classifies the page ranges into document types. Then Sensible picks the winning configs in each document type as it does for standalone documents, using the fingerprint testing and extraction scoring described in the preceding sections. 
+In LLM-segmented portfolio requests, an LLM classifies the page ranges into document types. Then, for extraction, Sensible picks the winning configs in each document type as it does for standalone documents, using the fingerprint testing and extraction scoring described in the preceding sections. 
 
 
 ### Fingerprint-segmented portfolios
 
-In a fingerprint-segmented portfolio, Sensible ignores the Fingerprint Mode for all specified document types except for the one specified in the Fallback Type parameter. Instead of scoring a winning config for extraction, Sensible automatically uses the same config that classified the page range.  
+In a fingerprint-segmented portfolio, Sensible ignores the Fingerprint Mode for all specified document types except for the one specified in the Fallback Type parameter, for both segmentation and extraction.
 
 {/* tested claims {"ids": ["fingerprint_segmentation_ignores_mode"]} */}
 
