@@ -12,16 +12,16 @@ next:
 ---
 [Fingerprints](doc:fingerprint) test for matching text in a document in two scenarios:
 
-1. determine a document's subtype
-2. segment a document's page range in a portfolio file
-
+1. determine a document's subtype. When a document type has more than one config, fingerprints improve performance. Sensible tests each config's fingerprint in the document type for matching text in the document before it runs or skips the config. 
+2. segment a document's page range in a portfolio file. Sensible tests each config's fingerprint in each specified document type to classify each page by one of the specified document types.
+ 
 Use the Fingerprint Mode parameter to configure whether you allow a document type to contain failing fingerprints or to lack fingerprints.
 
 You can configure this option in the Sensible app in the document type settings tab, where its values are **Standard** and **Strict**. In the API, the values are `fallback_to_all` and `strict`.
 
 ## Fingerprint testing
 
-When a document type has more than one config, fingerprints improve performance. Sensible tests each config's fingerprint for matching text in the document before it runs or skips the config.  
+ 
 
 Use the Fingerprint Mode configuration option to indicate if a document type must contain successful fingerprints, as follows: 
 
