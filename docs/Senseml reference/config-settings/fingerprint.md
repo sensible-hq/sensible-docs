@@ -137,6 +137,8 @@ To avoid incorrect segmentation, design the fingerprint so that *every* element,
 
 Sensible scores each test on each page of the portfolio. A test classifies a page as its page type, for example `first` or `last`, only if Sensible finds all the elements in the test's Match parameter on that page. A fingerprint that correctly identifies some of the page types and misses others can result in inaccurate segmentation. 
 
+Sensible tests every config's fingerprint, in every document type in the extraction request, on every page, so write each fingerprint so that it uniquely identifies its own documents' pages across all those document types. For more information, see [Fingerprint-segmented portfolios](doc:fingerprint-mode#fingerprint-segmented-portfolios).
+
 For more information, see [Troubleshooting portfolio fingerprints](doc:fingerprint#troubleshooting-portfolio-fingerprints).
 
 ## Chained matches
