@@ -69,8 +69,8 @@ In the loan file, Standard mode suits `bank_statements`: a credit union's statem
 
 ### Fingerprint-segmented portfolios
 
-Ensure that you set the Fingerprint Mode to **standard** for all document types you specify in a fingerprint-segmented portfolio extraction request. If you set it to **strict**, then in edge cases it can have unexpected effects. 
+In fingerprint-segmented portfolio requests, Sensible uses fingerprints for both segmentation and for picking the winning config. Except for edge cases (for example, more than one config successfully classifying the same page range), the Fingerprint Mode is inapplicable.
+For picking the winning config, the Fingerprint Mode is inapplicable, since Sensible uses the same config for both segmentation and extraction. Sensible recommends setting the Fingerprint Mode to standard for the document type you specify in the Fallback Type parameter for an extraciotn request. TBD TODO the fallback type?
  
-
 
 {/* tested claims {"ids": ["fingerprint_segmentation_ignores_mode"]} */}
