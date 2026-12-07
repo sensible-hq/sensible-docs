@@ -25,10 +25,19 @@ When a document type has more than one config, fingerprints improve performance.
 
 The Fingerprint Mode configuration option determines the strictness with which you want define fingerprints in a document type as follows:
 
+
+| Fingerprint test results | Standard (`fallback_to_all`, default) | Strict (`strict`) |
+| ------------------------ | --------------------------- | -------- |
+| One or more configs' fingerprints pass | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as Standard. |
+| No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | standalone: 400 error. portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
+| No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | standalone: 400 error. portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
+| No config has a fingerprint | Sensible runs all the configs. | standalone: 400 error. portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
+
+
 | Fingerprint test results | Standard (`fallback_to_all`) | Strict (`strict`) |
 | --- | --- | --- |
 | One or more fingerprinted configs passes.<br/> A config passes if Sensible finds 50% or more of the [matches](doc:fingerprint#fingerprint-scoring) in its fingerprint. | - Run extractions for all fingerprinted configs that pass<br/>- Skip extractions for non-fingerprinted configs if present in document type | Same |
-| All fingerprinted configs fail | - If non-fingerprinted configs are present, run all *non*-fingerprinted configs and skip fingerprinted configs<br/>- If all configs are fingerprinted, run all configs | 400 error (standalone), `errors` array in extraction response (portfolio) |
+| All fingerprinted configs fail | - If non-fingerprinted configs are present, run all *non*-fingerprinted configs and skip fingerprinted configs<br/>- If all configs are fingerprinted, run all configs | 400 error (standalone), report in `errors` array in extraction response (portfolio) |
 | No config has a fingerprint | Run all configs | 400 error (standalone), `errors` array in extraction response (portfolio)|
 
 ## Extraction scoring
@@ -49,12 +58,7 @@ In LLM-segmented portfolio requests, an LLM segments the page ranges into docume
 
 A mortgage lender receives each loan file as one scanned portfolio: bank statements, appraisals, pay stubs, and letters from the borrower, in no fixed order. Pay stubs and letters share no text that fingerprints could match, so the lender segments the file with an LLM. Within the `bank_statements` document type, though, the lender writes a layout-based config with a fingerprint for each high-volume bank, and an LLM-based config without a fingerprint for every other bank. In an LLM-segmented portfolio, Sensible uses fingerprints to choose the config for each document. After the LLM segments the portfolio and assigns each document a document type, Sensible tests the document using the fingerprints in that document type's configs, as it does for a standalone document. The document type's Fingerprint Mode setting, Standard (`fallback_to_all`) or Strict (`strict`), determines which configs run:
 
-| Fingerprint test results | Standard (`fallback_to_all`, default) | Strict (`strict`) |
-| ------------------------ | --------------------------- | -------- |
-| One or more configs' fingerprints pass | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as Standard. |
-| No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Sensible skips the document, and reports its document type and page range in the extraction response's `errors` array. |
-| No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Sensible skips the document and reports it in `errors`. |
-| No config has a fingerprint | Sensible runs all the configs. | Sensible skips every document of the document type and reports each one in `errors`. |
+
 
 Sensible doesn't extract a document that strict mode skips using the fallback document type.
 
