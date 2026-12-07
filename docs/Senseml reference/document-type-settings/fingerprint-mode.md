@@ -12,7 +12,7 @@ next:
 ---
 [Fingerprints](doc:fingerprint) test for matching text in a document to determine:
 
-1. the document's subtype, for standalone files
+1. the document's subtype, for standalone files and for each document in an LLM-segmented portfolio
 2. the document's page range in multi-document, or "portfolio", files.
 
 Use the Fingerprint Mode parameter to configure whether you allow a document type to contain failing fingerprints or to lack fingerprints.
@@ -23,22 +23,16 @@ You can configure this option in the Sensible app in the document type settings 
 
 When a document type has more than one config, fingerprints improve performance. Sensible tests each config's fingerprint for matching text in the document before it runs or skips the config.  
 
-The Fingerprint Mode configuration option determines the strictness with which you want define fingerprints in a document type as follows:
-
+The Fingerprint Mode configuration option determines the strictness with which you want to define fingerprints in a document type as follows:
 
 | Fingerprint test results | Standard (`fallback_to_all`, default) | Strict (`strict`) |
-| ------------------------ | --------------------------- | -------- |
-| One or more configs' fingerprints pass | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as Standard. |
-| No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | standalone: 400 error. portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
-| No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | standalone: 400 error. portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
-| No config has a fingerprint | Sensible runs all the configs. | standalone: 400 error. portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
+| ------------------------ | ------------------------------------- | ----------------- |
+| One or more configs' fingerprints pass. A config passes if Sensible finds 50% or more of the [matches](doc:fingerprint#fingerprint-scoring) in its fingerprint. | Sensible runs the configs that pass, and skips the configs without fingerprints. | Same as Standard. |
+| No fingerprint passes, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
+| No fingerprint passes, and every config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the document, and reports it in the extraction response's `errors` array. |
+| No config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips every document of the document type, and reports each one in the extraction response's `errors` array. |
 
-
-| Fingerprint test results | Standard (`fallback_to_all`) | Strict (`strict`) |
-| --- | --- | --- |
-| One or more fingerprinted configs passes.<br/> A config passes if Sensible finds 50% or more of the [matches](doc:fingerprint#fingerprint-scoring) in its fingerprint. | - Run extractions for all fingerprinted configs that pass<br/>- Skip extractions for non-fingerprinted configs if present in document type | Same |
-| All fingerprinted configs fail | - If non-fingerprinted configs are present, run all *non*-fingerprinted configs and skip fingerprinted configs<br/>- If all configs are fingerprinted, run all configs | 400 error (standalone), report in `errors` array in extraction response (portfolio) |
-| No config has a fingerprint | Run all configs | 400 error (standalone), `errors` array in extraction response (portfolio)|
+**Note:** In a fingerprint-segmented portfolio, Fingerprint Mode doesn't affect segmentation: the page ranges and the configs that fingerprints choose for them are the same in both modes. The setting affects only the fallback document type, on the pages that no fingerprint matches. For more information, see [Fingerprint-segmented portfolios](doc:fingerprint-mode#fingerprint-segmented-portfolios).
 
 ## Extraction scoring
 
@@ -54,9 +48,9 @@ If more than one config runs on a document, you get the extraction from the high
 ### LLM-segmented portfolios
 
 
-In LLM-segmented portfolio requests, an LLM segments the page ranges into document types, then picks winning configs in each document type using the fingerprint testing and extraction scoring described in the preceding sections. 
+In LLM-segmented portfolio requests, an LLM segments the page ranges into document types. Then Sensible picks the winning configs in each document type using the fingerprint testing and extraction scoring described in the preceding sections. 
 
-A mortgage lender receives each loan file as one scanned portfolio: bank statements, appraisals, pay stubs, and letters from the borrower, in no fixed order. Pay stubs and letters share no text that fingerprints could match, so the lender segments the file with an LLM. Within the `bank_statements` document type, though, the lender writes a layout-based config with a fingerprint for each high-volume bank, and an LLM-based config without a fingerprint for every other bank. In an LLM-segmented portfolio, Sensible uses fingerprints to choose the config for each document. After the LLM segments the portfolio and assigns each document a document type, Sensible tests the document using the fingerprints in that document type's configs, as it does for a standalone document. The document type's Fingerprint Mode setting, Standard (`fallback_to_all`) or Strict (`strict`), determines which configs run:
+A mortgage lender receives each loan file as one scanned portfolio: bank statements, appraisals, pay stubs, and letters from the borrower, in no fixed order. Pay stubs and letters share no text that fingerprints could match, so the lender segments the file with an LLM. Within the `bank_statements` document type, though, the lender writes a layout-based config with a fingerprint for each high-volume bank, and an LLM-based config without a fingerprint for every other bank. In an LLM-segmented portfolio, Sensible uses fingerprints to choose the config for each document. After the LLM segments the portfolio and assigns each document a document type, Sensible tests the document using the fingerprints in that document type's configs, as it does for a standalone document. The document type's Fingerprint Mode setting, Standard (`fallback_to_all`) or Strict (`strict`), determines which configs run, as the table in [Fingerprint testing](doc:fingerprint-mode#fingerprint-testing) shows.
 
 
 
