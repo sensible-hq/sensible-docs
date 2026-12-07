@@ -28,9 +28,9 @@ The Fingerprint Mode configuration option determines the strictness with which y
 | Fingerprint test results | Standard (`fallback_to_all`, default) | Strict (`strict`) |
 | ------------------------ | ------------------------------------- | ----------------- |
 | One or more configs' fingerprints succeed<sup>1</sup>.  | Sensible runs the configs that succeed, and skips the configs without fingerprints. | Same as Standard. |
-| No fingerprint succeeds, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio<sup>2</sup>: Sensible skips those pages, and reports their page range in the extraction response's `errors` array. |
-| No fingerprint succeeds, and every config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips those pages, and reports their page range in the extraction response's `errors` array. |
-| No config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips those pages, and reports their page range in the extraction response's `errors` array. |
+| No fingerprint succeeds, and some configs have no fingerprint | Sensible runs the configs without fingerprints. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio<sup>2</sup>: Sensible skips the page range that the LLM assigned to the document type, and reports it in the extraction response's `errors` array. |
+| No fingerprint succeeds, and every config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the page range that the LLM assigned to the document type, and reports it in the extraction response's `errors` array. |
+| No config has a fingerprint | Sensible runs all the configs. | Standalone extraction: 400 error.<br/>LLM-segmented portfolio: Sensible skips the page range that the LLM assigned to the document type, and reports it in the extraction response's `errors` array. |
 
 
 <sup>1</sup>For more information about success criteria in different scenarios, see the (Fingerprint)[doc:fingerprint#fingerprint-scoring] topic.
