@@ -8,6 +8,8 @@ Docs PR: sensible-docs#868 (docs and reference only); stacked records PR on bran
 
 Tick an item only when its skill has run and Frances has replied to the report. Under each step, record what it produced. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
 
+Frances's reported effort interacting with AI on this PR: **high**, one of the highest so far (Frances, 2026-12-07).
+
 Related PRs: sensible-hq/sensible#2812 (context). Preliminary research and handoff notes: `research.md` and `handoff.md` in this folder.
 
 - [x] **1. Research the PR** (`update-docs-from-pr` steps 1–2)
