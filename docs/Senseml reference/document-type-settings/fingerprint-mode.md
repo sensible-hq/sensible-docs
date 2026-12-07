@@ -23,11 +23,11 @@ When a document type has more than one config, fingerprints improve performance.
 
 The Fingerprint Mode configuration option determines the strictness of the tests as follows:
 
-| Are fingerprinted configs present in doctype? | Fingerprint test results                                                                                                   | Standard (`fallback_to_all`)                                                                                                                                           | Strict (`strict`) |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| yes                                           | One or more fingerprinted configs passes.<br/> A config passes if Sensible finds 50% or more of the [matches](doc:fingerprint#fingerprint-scoring) in its fingerprint. | - Run extractions for all fingerprinted configs that pass<br/>- Skip extractions for non-fingerprinted configs if present in document type                             | Same        |
-| yes                                           | All fingerprinted configs fail                                                                                             | - If non-fingerprinted configs are present, run all *non*-fingerprinted configs and skip fingerprinted configs<br/>- If all configs are fingerprinted, run all configs | 400 error   |
-| no                                            | No config has a fingerprint                                                                                                                        | Run all configs                                                                                                                                                        | 400 error   |
+| Fingerprint test results | Standard (`fallback_to_all`) | Strict (`strict`) |
+| --- | --- | --- |
+| One or more fingerprinted configs passes.<br/> A config passes if Sensible finds 50% or more of the [matches](doc:fingerprint#fingerprint-scoring) in its fingerprint. | - Run extractions for all fingerprinted configs that pass<br/>- Skip extractions for non-fingerprinted configs if present in document type | Same |
+| All fingerprinted configs fail | - If non-fingerprinted configs are present, run all *non*-fingerprinted configs and skip fingerprinted configs<br/>- If all configs are fingerprinted, run all configs | 400 error |
+| No config has a fingerprint | Run all configs | 400 error |
 
 ## Extraction scoring
 
