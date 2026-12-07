@@ -23,7 +23,7 @@ You can configure this option in the Sensible app in the document type settings 
 
 When a document type has more than one config, fingerprints improve performance. Sensible tests each config's fingerprint for matching text in the document before it runs or skips the config.  
 
-The Fingerprint Mode configuration option determines the strictness with which you want to define fingerprints in a document type as follows:
+Use the Fingerprint Mode configuration option to indicate if a document type must contain successful fingerprints, as follows: 
 
 | Fingerprint test results | Standard (`fallback_to_all`, default) | Strict (`strict`) |
 | ------------------------ | ------------------------------------- | ----------------- |
