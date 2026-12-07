@@ -3,7 +3,7 @@
   "claim_id": "llm_normal_all_fingerprinted_runs_all",
   "docs_pr": 868,
   "page": "docs/Senseml reference/document-type-settings/fingerprint-mode.md",
-  "section": "LLM-segmented portfolios",
+  "section": "Fingerprint testing",
   "claim": "In an LLM-segmented portfolio in normal Fingerprint Mode, if every config in the document type has a fingerprint and none passes, Sensible runs all the configs.",
   "claim_kind": "scope and order",
   "verdict": "holds",

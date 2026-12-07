@@ -39,7 +39,7 @@ To extract from a portfolio, take the following steps:
 
 1. Enable segmentation with one of the following alternatives:
 
-- **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions). If a document type has more than one config, see [Fingerprint Mode in LLM-segmented portfolios](doc:fingerprint-mode#llm-segmented-portfolios).
+- **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions).
 - **Fingerprint mode**: Ensure every config in each of the portfolio's document types has a [fingerprint](doc:fingerprint#portfolios). Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). In the portfolio extraction response's `errors` array, Sensible lists each document type that has no fingerprints, and if it finds no documents, each config that has no fingerprints. To extract the pages that no fingerprint matches, see [Fallback document type for unidentified document segments in a portfolio](doc:portfolio#fallback-document-type-for-unidentified-document-segments-in-a-portfolio).
 
 2. Create an extraction request with one of the following alternatives:
@@ -240,11 +240,11 @@ To the config in [Getting started with layout-based extractions](doc:getting-sta
 
 ```json
 
-  "fingerprint": { /* in an LLM-segmented portfolio, Sensible uses this fingerprint to choose a config for each quote, instead of to find page ranges */
+  "fingerprint": {
     "tests": [
       {
         /* in combination, these matches are unique to the first page */
-        "page": "first", /* LLM segmentation ignores Page: Sensible looks for the matches anywhere in the document */
+        "page": "first",
         "match": [[
           
             /* chained match array (nested array): succeeds only if Sensible finds all its Match objects
@@ -638,46 +638,6 @@ The response contains extractions from three documents:
 
 <!-- expect {"compare": "documents"} -->
 <!-- code test end -->
-
-### Fingerprint Mode with LLM segmentation
-
-If you segment the portfolio with an LLM instead, Sensible uses the same `anyco` fingerprint to choose the config for each document that the LLM classifies as an auto insurance quote. The document type's [Fingerprint Mode](doc:fingerprint-mode#llm-segmented-portfolios) setting determines what happens to a quote that fails the fingerprint. For example, the following portfolio contains the Anyco quote, followed by a two-page general liability quote from another insurer:
-
-| Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_insurance_quotes.pdf) |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-
-To try it, set the `auto_insurance_quotes` document type's **Description** to "An insurance quote that lists the coverages, limits, and premiums an insurer offers for a policy." Then request `"types": ["auto_insurance_quotes"]` with `"segment_documents_with": "llm"`.
-
-In Standard Fingerprint Mode (`fallback_to_all`, the default), the second quote fails the `anyco` fingerprint, but `anyco` is the document type's only config, so Sensible extracts pages 2 and 3 using it anyway. Most of the fields are null:
-
-```json
-{
-  "bodily_injury_premium": null,
-  "customer_service_phone": {
-    "value": "(555) 010-0199",
-    "type": "string",
-    "confidenceSignal": "confident_answer"
-  },
-  "policy_period": null,
-  "comprehensive_premium": null,
-  "policy_number": null
-}
-```
-
-If you set the document type's Fingerprint Mode to Strict, the response contains only the Anyco quote. Sensible skips the other quote and reports it in the response's `errors` array. In the response, `startPage` and `endPage` are zero-based:
-
-```json
-"errors": [
-  {
-    "documentType": "auto_insurance_quotes",
-    "startPage": 1,
-    "endPage": 2,
-    "error": "No fingerprints match for this PDF and fingerprint_mode is set to strict"
-  }
-]
-```
-
-{/* tested claims {"ids": ["fingerprint_example_llm_standard", "fingerprint_example_llm_strict"]} */}
 
 ## Fallback example
 

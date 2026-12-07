@@ -3,7 +3,7 @@
   "claim_id": "llm_strict_no_fingerprinted_configs",
   "docs_pr": 868,
   "page": "docs/Senseml reference/document-type-settings/fingerprint-mode.md",
-  "section": "LLM-segmented portfolios",
+  "section": "Fingerprint testing",
   "claim": "In an LLM-segmented portfolio in strict Fingerprint Mode, Sensible skips every document of a document type that has no fingerprinted configs.",
   "claim_kind": "empty, null, or missing input",
   "verdict": "holds",

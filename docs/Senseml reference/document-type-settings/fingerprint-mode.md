@@ -37,6 +37,8 @@ The Fingerprint Mode configuration option determines the strictness with which y
 
 <sup>2</sup> In a fingerprint-segmented portfolio, Sensible ignores the Fingerprint Mode for all specified document types except for the one specified in the Fallback Type parameter. Sensible .For more information, see [Fingerprint-segmented portfolios](doc:fingerprint-mode#fingerprint-segmented-portfolios).
 
+{/* tested claims {"ids": ["llm_fingerprint_passing_configs_only", "llm_normal_runs_unfingerprinted", "llm_normal_all_fingerprinted_runs_all", "llm_strict_skips_and_reports", "llm_strict_no_fingerprinted_configs"]} */}
+
 ## Extraction scoring
 
 If more than one config runs on a document, you get the extraction from the highest-scoring config. Sensible calculates the score as follows: ` score` = `num of non-null fields` - `penalties for validation errors or warnings`, where penalties are as follows:
@@ -57,12 +59,11 @@ In LLM-segmented portfolio requests, an LLM classifies the page ranges into docu
 
 In a fingerprint-segmented portfolio, Sensible ignores the Fingerprint Mode for all specified document types except for the one specified in the Fallback Type parameter. Instead of scoring a winning config for extraction, Sensible automatically uses the same config that classified the page range.  
 
+{/* tested claims {"ids": ["fingerprint_segmentation_ignores_mode"]} */}
+
 ### Fallback Type parameter
 
 For all portfolio requests, Sensible runs the Fallback Type parameter on all unlcassified page ranges. Then it picks the winning configs as it does for standalone documents. To capture the long tail of unknown document types in unclassified page ranges, Sensible recommends teh following for this document type:
 
 - use LLM-based methods in the document type's configs
 - don't specify fingerprints in the document type's configs, and ensure the fallback document type's Fingerprint Mode is set to standard
- 
-
-{/* tested claims {"ids": ["fingerprint_segmentation_ignores_mode"]} */}

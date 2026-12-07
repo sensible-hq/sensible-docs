@@ -3,7 +3,7 @@
   "claim_id": "llm_fingerprint_passing_configs_only",
   "docs_pr": 868,
   "page": "docs/Senseml reference/document-type-settings/fingerprint-mode.md",
-  "section": "LLM-segmented portfolios",
+  "section": "Fingerprint testing",
   "claim": "In an LLM-segmented portfolio, if one or more configs' fingerprints pass for a document, Sensible extracts the document using only the configs whose fingerprints pass.",
   "claim_kind": "scope and order",
   "verdict": "holds",
