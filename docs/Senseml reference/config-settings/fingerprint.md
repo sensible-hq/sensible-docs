@@ -135,7 +135,7 @@ Sensible searches the whole document for each element in the fingerprint. If mor
 
 To avoid incorrect segmentation, design the fingerprint so that *every* element, or "match," in the Match parameter of *every* test succeeds.
 
-Sensible scores each test on each page of the portfolio. A test classifies a page as its page type, for example `first` or `last`, only if Sensible finds all the elements in the test's Match parameter on that page.  Sensible tests every config's fingerprint, in every document type, on every page, so ensure that fingerprints are unique not just in a document type but across document types.
+Sensible scores each test on each page of the portfolio. A test classifies a page as its page type, for example `first` or `last`, only if Sensible finds all the elements in the test's Match parameter on that page.  Sensible tests every config's fingerprint, in every document type specified in the extraction request, on every page, so ensure that fingerprints are unique not just in a document type but across document types.
 
 <br />
 
