@@ -1714,7 +1714,7 @@
           },
           "errors": {
             "type": "array",
-            "description": "Errors that affect the portfolio as a whole, and documents that Sensible skipped rather than extracted.",
+            "description": "Problems that kept Sensible from using a document type or a config in the portfolio, or from extracting a page range.",
             "items": {
               "$ref": "#/components/schemas/PortfolioError"
             }
@@ -2739,7 +2739,7 @@
       },
       "PortfolioError": {
         "type": "object",
-        "description": "An error that affects the portfolio as a whole, or a document that Sensible skipped rather than extracted. For example, when you segment documents with fingerprints, Sensible reports each document type that has no fingerprints, because it can't match any page. When you segment documents with an LLM, Sensible reports each document it skips because no config's fingerprint matches and the document type's Fingerprint Mode is strict, with the document's page range.",
+        "description": "A document type or config that Sensible couldn't use, or a page range it didn't extract.",
         "properties": {
           "documentType": {
             "type": "string",
