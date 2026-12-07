@@ -41,7 +41,7 @@ If more than one config runs on a document, you get the extraction from the high
 
 ### Fingerprint-segmented portfolios
 
-If you segment portfolios using fingerprints, Fingerprint Mode matters only for your fallback document type. The fingerprint that finds each document also chooses its config, so the setting has nothing to decide for those documents. For the fallback document type, it applies on the pages that no fingerprint matches. In Standard mode, the fallback document type runs its configs without fingerprints, or all its configs if every one has a fingerprint. In Strict mode, it extracts nothing, and Sensible doesn't report those pages. For more information about fallback document types, see [Multi-document extractions](doc:portfolio#fallback-document-type-for-unidentified-document-segments-in-a-portfolio).
+If you segment portfolios using fingerprints, Fingerprint Mode matters only for your fallback document type. Only the configs whose fingerprints find a document run on it: usually one config, or, if more than one config's fingerprint matches the same pages, all of them, and Sensible keeps the highest-scoring extraction. So the setting has nothing to decide for those documents. For the fallback document type, it applies on the pages that no fingerprint matches. In Standard mode, the fallback document type runs its configs without fingerprints, or all its configs if every one has a fingerprint. In Strict mode, it extracts nothing, and Sensible doesn't report those pages. For more information about fallback document types, see [Multi-document extractions](doc:portfolio#fallback-document-type-for-unidentified-document-segments-in-a-portfolio).
 
 {/* tested claims {"ids": ["fingerprint_segmentation_ignores_mode"]} */}
 
