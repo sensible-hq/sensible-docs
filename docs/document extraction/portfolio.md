@@ -52,7 +52,7 @@ To extract from a portfolio, take the following steps:
   - Click **Extract**.
 - **API or SDK**:
 
-  - In a portfolio extraction API endpoint, specify the segmentation method and doc types, for example:
+  - In a portfolio extraction API endpoint, specify the segmentation method and doc types, and optionally a fallback document type, for example:
 
     ```json
     curl --location 'https://api.sensible.so/v0/extract_from_url?environment=production&document_name=portfolio_bank_paystub_tax' \
@@ -63,13 +63,15 @@ To extract from a portfolio, take the following steps:
         "types": [
               "bank_statements",
               "pay_stubs",
-              "1040s"
-              
+              "1040s",
+              "other_documents"
          ],
-         "segment_documents_with": "llm"
-         
+         "segment_documents_with": "llm",
+         "fallback_type": "other_documents"
     }'
     ```
+
+    The fallback document type must also be in the Types parameter. For more information, see [Fallback document type for unidentified document segments in a portfolio](doc:portfolio#fallback-document-type-for-unidentified-document-segments-in-a-portfolio).
 
     For information about extracting from portfolios using the SDKs, see the [SDK documentation](doc:sdk-guides).
 
