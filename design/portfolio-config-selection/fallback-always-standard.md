@@ -73,6 +73,26 @@ In `fallbackConfigs`, stop choosing configs once per request. For each unclassif
 - `fingerprint-mode.md`: the Fallback Type parameter section shrinks to "Sensible chooses the fallback document type's configs as if its Fingerprint Mode were Standard, whatever it's set to." Footnote 2 and the fingerprint-segmented portfolios paragraph drop the "except for the fallback type" clause. The recommendation to set the fallback type to Standard goes away.
 - `portfolio.md`: the `fallback_type` row drops its Strict sentence.
 
+## What we lose
+
+### The case for today's rule
+
+Today's rule serves a mixed document type that acts as its own fallback: layout configs with fingerprints for known formats, plus an LLM config without a fingerprint for everything else. Customer A asked for exactly that.
+
+In fingerprint segmentation, a page reaches the fallback only after every layout config's fingerprint has failed the strict portfolio test, which needs every match on one page. Today's rule accepts that verdict and runs only the configs without fingerprints, so anything that isn't a known format goes to the LLM config.
+
+Standard would re-test the same fingerprints with the looser standalone rule, which passes at 50% of a fingerprint's matches across the range. Documents of one kind share a lot of vocabulary. Bank statements, for example, all have "statement period" and "opening balance". So a near miss is plausible. When a fingerprint passes, only the passing configs run, and the LLM config is skipped instead of being outscored. An unknown format could be extracted by a layout config built for a different one, which is what the fallback was meant to prevent.
+
+### Why we shouldn't keep it for that case
+
+- **No one is known to use it.** Customer A asked for a mixed doc type as its own fallback, but deployed a separate catch-all doc type instead. Question 3 below asks engineering to confirm that no production request names a fallback type with fingerprinted configs.
+- **The same guarantee is available without it.** A dedicated catch-all doc type whose configs have no fingerprints gets the LLM config on every unclassified range, under today's rule and under this proposal alike. That's what the docs already recommend for a fallback type.
+- **The cost lands on every user.** Keeping the rule keeps an exception to Fingerprint Mode, which every reader of the fingerprint docs has to learn, to protect one setup that nobody is known to run.
+- **The near-miss risk isn't new.** The same mixed doc type has the same risk in a standalone extraction today, and Standard is the behavior customers already accept there.
+- **The argument doesn't hold for LLM segmentation.** No fingerprint ran on a range the LLM labeled `unknown`, so there's no verdict to respect, and today's rule skips even a fingerprint that fully passes (run `b5c72ab3` below).
+
+If a customer needs the guarantee later, an explicit opt-in on the request would serve them without making the rule implicit for everyone.
+
 ## Alternatives considered
 
 - **Keep today's rule and report the Strict skip in `errors`.** This is change 4 in [proposal-compatible.md](proposal-compatible.md). It fixes the silent drop but keeps the implicit third mode, and a catch-all that's allowed to catch nothing still needs explaining.
