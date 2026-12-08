@@ -17,7 +17,8 @@ Design: .claude/sessions/effort-report/design.md
 
 Usage:
   effort.py report <pr> [--replay]       measure, save the record, print the report
-  effort.py verdict <pr> <feels> [note]  save Frances's check: about-right, more, or less effort than shown
+  effort.py guess <pr> <size> <why>      save Claude's t-shirt size for the PR: S, M, L, or XL, and why
+  effort.py verdict <pr> <size> [note]   save Frances's own t-shirt size for the PR, and why
   effort.py list                         one row per saved record
 """
 
@@ -45,7 +46,7 @@ YES = 0.7
 POST_MERGE_DAYS = 7
 CONTEXT_CHARS = 2000        # how much of Claude's previous reply Jev sees with a prompt
 KINDS = ["correction", "new_request", "question", "go_ahead", "unrelated", "unsettled"]
-FEELS = ["about-right", "more", "less"]
+SIZES = ["S", "M", "L", "XL"]  # t-shirt sizes: Claude guesses one, Frances gives hers
 
 UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
 # "a", "q3 b", "1. a 2. c", "Q7 a, Q8 z keep it": answers to a question round
@@ -693,9 +694,13 @@ def render(rec: dict) -> str:
         for i in biggest:
             lines.append(f"- {i['words']} words, {i['source']}, {i['kind'].replace('_', ' ')}: {_short(i['text'])}")
         lines.append("")
+    if rec.get("guess"):
+        g = rec["guess"]
+        lines += [f"Claude's size guess: {g['size']}. {g['why']}", ""]
     if rec.get("verdict"):
         v = rec["verdict"]
-        lines += [f"Your check: {v['feels']}" + (f" ({v['note']})" if v.get("note") else ""), ""]
+        mine = v.get("size") or v.get("feels")  # records before t-shirt sizes kept about-right, more, or less
+        lines += [f"Your size: {mine}" + (f" ({v['note']})" if v.get("note") else ""), ""]
     return "\n".join(lines)
 
 
@@ -764,8 +769,8 @@ def render_list(records: list[dict]) -> str:
     """One row per PR. Docs PRs are sized in words changed and tooling PRs in lines changed, so compare
     ratios within a kind, not across kinds."""
     rows = ["| PR | Kind | Merged | Size | Prompts | Words you typed | Typed per unit | Corrections | "
-            "Per 1,000 units | Comments | Post-merge | Claims tested | Your check |",
-            "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+            "Per 1,000 units | Comments | Post-merge | Claims tested | Claude's size | Your size |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in sorted(records, key=lambda r: (r.get("kind", "docs"), r["merged"])):
         pt, ct = r["prompts"]["tally"], r["comments"]["tally"]
         counted = [k for k in KINDS if k != "unrelated"]
@@ -782,13 +787,14 @@ def render_list(records: list[dict]) -> str:
             tested = f"{cl['percent']}%" if cl.get("percent") is not None else "unknown"
         if pm["open"]:
             after += " (open)"
-        rows.append("| #{} | {} | {} | {:,} {}s | {} | {:,} | {} | {} | {} | {} | {} | {} | {} |".format(
+        rows.append("| #{} | {} | {} | {:,} {}s | {} | {:,} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
             r["pr"], "tooling" if tooling else "docs", r["merged"][:10], n, unit,
             sum(pt[k]["count"] for k in counted),
             typed, fmt(round(typed / n, 2) if n else None),
             corrections, fmt(per_1000(corrections, n)),
             sum(ct[k]["count"] for k in counted),
-            after, tested, (r.get("verdict") or {}).get("feels", "")))
+            after, tested, (r.get("guess") or {}).get("size", ""),
+            (r.get("verdict") or {}).get("size") or (r.get("verdict") or {}).get("feels", "")))
     return "\n".join(rows) + "\n"
 
 
@@ -866,9 +872,13 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("pr", type=int)
     r.add_argument("--replay", action="store_true", help="answer only from recorded Jev responses")
     r.add_argument("--repo", type=Path, default=HERE.parents[1])
+    g = sub.add_parser("guess")
+    g.add_argument("pr", type=int)
+    g.add_argument("size", choices=SIZES)
+    g.add_argument("why")
     v = sub.add_parser("verdict")
     v.add_argument("pr", type=int)
-    v.add_argument("feels", choices=FEELS)
+    v.add_argument("size", choices=SIZES)
     v.add_argument("note", nargs="?", default="")
     sub.add_parser("list")
     args = ap.parse_args(argv)
@@ -879,19 +889,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     path = record_path(args.pr)
-    if args.cmd == "verdict":
+    if args.cmd in ("guess", "verdict"):
         rec = json.loads(path.read_text())
-        rec["verdict"] = {"feels": args.feels, "note": args.note,
-                          "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        if args.cmd == "guess":
+            rec["guess"] = {"size": args.size, "why": args.why, "at": now}
+        else:
+            rec["verdict"] = {"size": args.size, "note": args.note, "at": now}
         path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
-        print(f"saved: #{args.pr} felt {args.feels}")
+        print(f"saved: #{args.pr} {'Claude guessed' if args.cmd == 'guess' else 'you sized it'} {args.size}")
         return 0
 
     recordings = str(store_dir() / "jev-recordings")
     os.environ["JEV_REPLAY" if args.replay else "JEV_RECORD"] = recordings
     rec = measure(args.pr, args.repo)
     if path.exists():
-        rec["verdict"] = json.loads(path.read_text()).get("verdict")   # a rerun keeps her earlier check
+        old = json.loads(path.read_text())
+        rec["verdict"], rec["guess"] = old.get("verdict"), old.get("guess")   # a rerun keeps both sizes
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
     print(render(rec), end="")

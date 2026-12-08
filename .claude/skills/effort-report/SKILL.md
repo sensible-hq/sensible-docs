@@ -25,18 +25,29 @@ Show the script's report as it printed it. Then add at most three lines on anyth
 - It's a tooling PR, so its ratios are per line, and compare only with other tooling PRs. A follow-up PR that changed the lines may have extended the feature rather than fixed it.
 - More than a fifth of the prompts are unsorted, or a large item looks misclassified.
 
-## Step 3 — Ask for her check
+## Step 3 — Guess a t-shirt size
 
-Ask one question: does this match how the PR felt?
+The counts miss most of what a PR cost in judgment: decisions made in conversation, scope that changed midway, and days spent between sessions. Guess the PR's effort as a t-shirt size from what you know of the work, the report included, and name in one sentence what drove the guess.
 
-- a. about right
-- b. it took more effort than this shows
-- c. it took less effort than this shows
+| Size | Roughly |
+|---|---|
+| S | One sitting; a few prompts and no real decisions |
+| M | One or two sessions; a handful of decisions or one round of corrections |
+| L | Several sessions or days; scope changed once, or 5 to 10 decisions |
+| XL | A week or more, a split or a rescope, or more than 10 decisions |
 
-Save her answer with any reason she gives, in her words:
+Save it, then show it under the report:
 
 ```bash
-python3 scripts/docs_pr_metrics/effort.py verdict <N> <about-right|more|less> "<her reason, or empty>"
+python3 scripts/docs_pr_metrics/effort.py guess <N> <S|M|L|XL> "<what drove the guess, in one sentence>"
 ```
 
-A "more" or "less" answer with a reason is the useful data: if her reason names something the report doesn't count, such as time spent reading the draft or testing in the app, add it to "Not counted" in the design doc on the next branch that touches this tool.
+## Step 4 — Ask for her size
+
+Ask one question: what size was this PR for her? The options are S, M, L, and XL, with your guess as the recommendation. Save her answer with any reason she gives, in her words:
+
+```bash
+python3 scripts/docs_pr_metrics/effort.py verdict <N> <S|M|L|XL> "<her reason, or empty>"
+```
+
+When her size differs from your guess, her reason is the useful data. If it names something the report doesn't count, such as time spent reading the draft or testing in the app, add it to "Not counted" in the design doc on the next branch that touches this tool. `effort.py list` shows both sizes side by side, so a guess that runs high or low over several PRs shows up.

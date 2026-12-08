@@ -4,7 +4,7 @@
 
 - **What it measures:** how much Frances put into one docs PR, from the first prompt to the edits after merge: the prompts she typed, the PR comments she wrote, her hand commits, and her edits to the same pages on `v0` after the merge.
 - **Size and kind:** each prompt and comment has a word count and a kind: correction, new request, question, go-ahead, or unrelated. Code sorts the plain cases, such as "a" or "go ahead", and Jev answers five yes-or-no questions on the rest.
-- **The check:** after each report, Frances says whether it matches how the PR felt. Her answers are the test of the measure, the way the hand-labeled hunks test `classify.py`.
+- **The check:** after each report, Claude guesses the PR's effort as a t-shirt size (S, M, L, or XL) and says what drove the guess, and Frances gives her own size. The counts miss most of the judgment a PR took: decisions made in conversation, scope that changed, and days between sessions. The gap between the two sizes, across PRs, is the test of both the counts and the guess, the way the hand-labeled hunks test `classify.py`. Records from before the sizes keep her about-right, more, or less answer.
 - **Claim coverage:** the percent of the PR's claims, as `extract-testable-claims` listed them, that an evidence record or a page test checks.
 - **Where:** `scripts/docs_pr_metrics/effort.py`, run by the `effort-report` skill, which is step 9 of `pipeline-for-pr`. It reports on tooling PRs too, sized in lines; see "Tooling PRs". Records stay on her machine in `~/.claude/docs-effort/`.
 
@@ -83,7 +83,7 @@ Words, counted as runs of non-space characters. Words are a stand-in for effort.
 
 ## Storage
 
-One JSON record per PR in `~/.claude/docs-effort/records/pr-<N>.json`: the tallies, each item with its text and Jev's answers, the sessions used, and her check. The records quote her prompts, and this repo is public, so they stay out of it. The measure is local in any case, because transcripts exist only on the machine that ran the session. A rerun replaces the record and keeps her earlier check.
+One JSON record per PR in `~/.claude/docs-effort/records/pr-<N>.json`: the tallies, each item with its text and Jev's answers, the sessions used, Claude's size guess, and her size. The records quote her prompts, and this repo is public, so they stay out of it. The measure is local in any case, because transcripts exist only on the machine that ran the session. A rerun replaces the record and keeps both sizes.
 
 ## Not counted
 

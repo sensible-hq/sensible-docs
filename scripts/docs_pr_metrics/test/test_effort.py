@@ -189,9 +189,15 @@ def test_render_leaves_unrelated_out_of_the_totals():
     assert "open until 2026-12-08" in out
 
 
-def test_render_list_shows_the_verdict():
+def test_render_list_shows_both_sizes():
+    out = E.render_list([record(guess={"size": "M", "why": "w"}, verdict={"size": "L", "note": ""})])
+    assert "| #857 | docs | 2026-12-01 | 0 words | 1 | 3 | – | 1 | – | 0 | 30 words (open) | unknown | M | L |" in out
+
+
+def test_an_old_check_still_shows():
     out = E.render_list([record(verdict={"feels": "more", "note": ""})])
-    assert "| #857 | docs | 2026-12-01 | 0 words | 1 | 3 | – | 1 | – | 0 | 30 words (open) | unknown | more |" in out
+    assert "| unknown |  | more |" in out
+    assert "Your size: more" in E.render(record(verdict={"feels": "more", "note": ""}))
 
 
 def test_verdict_round_trip(tmp_path, monkeypatch):
@@ -199,10 +205,14 @@ def test_verdict_round_trip(tmp_path, monkeypatch):
     path = E.record_path(857)
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps(record()))
-    assert E.main(["verdict", "857", "less", "the comments were quick"]) == 0
-    assert json.loads(path.read_text())["verdict"]["feels"] == "less"
+    assert E.main(["guess", "857", "M", "one session, two corrections"]) == 0
+    assert E.main(["verdict", "857", "L", "the review took a day"]) == 0
+    rec = json.loads(path.read_text())
+    assert rec["guess"]["size"] == "M" and rec["verdict"] == {**rec["verdict"], "size": "L", "note": "the review took a day"}
+    out = E.render(rec)
+    assert "Claude's size guess: M. one session, two corrections" in out and "Your size: L (the review took a day)" in out
     with pytest.raises(SystemExit):
-        E.main(["verdict", "857", "fine"])
+        E.main(["verdict", "857", "huge"])
 
 
 def test_added_tests_counts_page_tests_and_table_rows_but_not_the_table_test():
@@ -350,7 +360,7 @@ def test_render_list_groups_by_kind_and_gives_rework_for_tooling():
     out = E.render_list([tooling_record(), record()])
     rows = out.splitlines()[2:]
     assert rows[0].startswith("| #857 | docs |")
-    assert rows[1] == "| #857 | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – |  |"
+    assert rows[1] == "| #857 | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – |  |  |"
 
 
 def test_a_follow_up_squash_with_claudes_trailer_is_still_a_follow_up():
