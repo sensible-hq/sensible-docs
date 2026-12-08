@@ -49,15 +49,15 @@ Row 4 matches standalone extraction. In fingerprint segmentation it only happens
 
 ### LLM segmentation
 
-In LLM segmentation, Sensible offers the fallback type to the LLM as one of the classes. So a range can reach the fallback type in two ways: the LLM labels it `unknown`, or the LLM assigns it to the fallback type directly.
+In LLM segmentation, Sensible offers the fallback type to the LLM as one of the classes. So a range can reach the fallback type in two ways: the LLM labels it `unknown`, or the LLM assigns it to the fallback type based on the fallback type's description. Runs `b5c72ab3` and `a8ca842d` below show both.
 
 | How the range reaches the fallback type | Fallback configs | Today | Always Standard |
 | --- | --- | --- | --- |
 | The LLM labels it `unknown` | No fingerprint passes (set to Standard) | Runs the configs without fingerprints, or all configs if every config has one | Same |
 | The LLM labels it `unknown` | A config's fingerprint passes (set to Standard) | Ignores the pass, though no fingerprint ran on the range before | Runs the configs whose fingerprints pass |
 | The LLM labels it `unknown` | Fallback type set to Strict | Extracts nothing, reports nothing | Runs as Standard |
-| The LLM assigns it to the fallback type | Fallback type set to Standard | Tests the fingerprints, then applies Standard, like any other document type | Same |
-| The LLM assigns it to the fallback type | Fallback type set to Strict, no fingerprint passes | Skips the range and reports it in `errors` | Runs as Standard |
+| The LLM assigns it to the fallback type based on the fallback type's description | Fallback type set to Standard | Tests the fingerprints, then applies Standard, like any other document type | Same |
+| The LLM assigns it to the fallback type based on the fallback type's description | Fallback type set to Strict, no fingerprint passes | Skips the range and reports it in `errors` | Runs as Standard |
 
 Row 2 is the normal case in LLM segmentation, not a near miss: nothing tested any fingerprint on an `unknown` range, so today's rule skips the only test the range gets (run `b5c72ab3` below). Row 3 comes from reading the code, not from a run: with a Strict fallback type, the LLM path gets no fallback configs and drops `unknown` ranges without an `errors` entry, the same as fingerprint segmentation.
 
@@ -147,8 +147,9 @@ Same configs, same Fingerprint Mode, opposite choice. This is the difference the
 | Run | Setup | Result |
 | --- | --- | --- |
 | [b5c72ab3](https://app.sensible.so/extraction/?e=b5c72ab3-815b-4073-992b-d28c67d47def) | LLM portfolio. Fallback type Standard, with `a_full_fp` and `b_nofp`, and a description (medical lab results) that matches no page | Pages 1 and 3 ran `b_nofp`. `a_full_fp` didn't run on page 3, though all of its matches are there |
+| [a8ca842d](https://app.sensible.so/extraction/?e=a8ca842d-f398-4017-893c-af2312349626) | Control: the same configs, but the fallback type's description (a bank statement) matches page 3 | Page 3 ran `a_full_fp` only. Page 1 ran `b_nofp` |
 
-The LLM labeled pages 1 and 3 `unknown`, and no fingerprint ran on them before the fallback picked its configs. If the LLM had assigned page 3 to the fallback type instead, Sensible would have tested the fingerprints and run `a_full_fp`, so either way the fallback skipped a fingerprint that passes.
+The two runs differ only in the fallback type's description. With a description that matches nothing, the LLM labeled page 3 `unknown`, and the fallback ran `b_nofp` without testing any fingerprint. With a description that matches page 3, the LLM assigned page 3 to the fallback type, Sensible tested the fingerprints as for any other document type, and `a_full_fp` won. So the same page gets a different config depending on which of the two paths it takes.
 
 ### A Strict fallback type drops pages silently, unlike every other Strict skip
 
