@@ -6,9 +6,9 @@
       "choice": "noun",
       "confidence": 0.4,
       "probabilities": {
-        "nominalization": 0.22,
+        "nominalization": 0.19,
         "noun": 0.6,
-        "other": 0.18
+        "other": 0.21
       }
     }
   },

@@ -32,9 +32,9 @@ calibration:
   precision: 0.0
   recall: 0.0
   violations: 2
-  agreement: 0.5
+  agreement: 0.25
   choice_agreement: 0.25
   cases: 4
   model: jev-1.14.0
-  date: '2026-11-18'
+  date: '2026-12-01'
   labels: labels/sensible-example-var.yaml

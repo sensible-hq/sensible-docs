@@ -3,13 +3,13 @@
   "answers": {
     "sensible_explicit_actor": {
       "type": "choice",
-      "choice": "sensible-hidden",
-      "confidence": 0.37,
+      "choice": "adjective",
+      "confidence": 0.36,
       "probabilities": {
         "user-hidden": 0.03,
-        "sensible-hidden": 0.53,
-        "adjective": 0.4,
-        "other": 0.04
+        "sensible-hidden": 0.42,
+        "adjective": 0.52,
+        "other": 0.03
       }
     }
   },

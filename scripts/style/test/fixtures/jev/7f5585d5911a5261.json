@@ -4,10 +4,10 @@
     "sensible_word_list": {
       "type": "choice",
       "choice": "targeted-sense",
-      "confidence": 0.92,
+      "confidence": 0.91,
       "probabilities": {
-        "targeted-sense": 0.95,
-        "other-sense": 0.05,
+        "targeted-sense": 0.94,
+        "other-sense": 0.06,
         "other": 0.0
       }
     }
