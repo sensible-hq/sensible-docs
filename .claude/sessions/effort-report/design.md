@@ -6,7 +6,7 @@
 - **Size and kind:** each prompt and comment has a word count and a kind: correction, new request, question, go-ahead, or unrelated. Code sorts the plain cases, such as "a" or "go ahead", and Jev answers five yes-or-no questions on the rest.
 - **The check:** after each report, Frances says whether it matches how the PR felt. Her answers are the test of the measure, the way the hand-labeled hunks test `classify.py`.
 - **Claim coverage:** the percent of the PR's claims, as `extract-testable-claims` listed them, that an evidence record or a page test checks.
-- **Where:** `scripts/docs_pr_metrics/effort.py`, run by the `effort-report` skill, which is step 9 of `pipeline-for-pr`. Records stay on her machine in `~/.claude/docs-effort/`.
+- **Where:** `scripts/docs_pr_metrics/effort.py`, run by the `effort-report` skill, which is step 9 of `pipeline-for-pr`. It reports on tooling PRs too, sized in lines; see "Tooling PRs". Records stay on her machine in `~/.claude/docs-effort/`.
 
 Builds on the docs PR metrics (`.claude/sessions/metrics/design.md`), which count committed revisions only. That design names session back-and-forth as the largest thing it can't see. This tool measures it for one PR at a time.
 
@@ -62,6 +62,16 @@ A claim counts as tested if it has an evidence record in that folder, or a page 
 Records and tests aren't matched to the claims one by one, so the count can include a test of a claim the list doesn't have. The percentage is capped at 100. Before 2026-12-02 the skill saved the list only for some PRs: #825 has it and #858 doesn't. Without the list, the report says the coverage is unknown and still gives the number tested.
 
 On #857: 6 tested (5 records, 1 page test) of 19 claims is 32%, and 40% of the 15 worth testing. On #825: 4 of 13 is 31%, and 50% of 8.
+
+## Tooling PRs
+
+A PR that changes no file under `docs/` or `reference/` is a tooling PR: skills, scripts, hooks, settings, design docs. In the two weeks to 2026-12-03, 26 of 33 merged PRs were tooling. Prompts, comments, and hand commits count the same way for both kinds. Three things differ:
+
+- **Size** is lines changed, from `git diff --numstat`, split into code and config, and prose such as skills and design docs. Generated files don't count: Jev recordings, fixtures, saved reports, `TEST-MATRIX.md`, binaries, and any file whose first 800 characters say it's generated or not to be edited by hand. Neither does bookkeeping nearly every PR touches: `.claude/settings.json`, `.claude-session`, and session checklists. #850 changed 15,000 lines, most of them Jev recordings; it counts as 915.
+- **Rework** replaces post-merge edits. For each PR merged within 7 days that touches the same files, it counts the lines this PR added that the follow-up changed or removed, with the docs PR metrics' rule (`fix_overlap`: lines of at least 15 characters with a letter, matched after normalizing). A follow-up that only adds beside this PR's code isn't rework. On #869, #870 changed 17 of its lines and #872 changed 2.
+- **No claim coverage**, because a tooling PR makes no docs claims.
+
+The ratios use the PR's own unit: words typed per line changed, and corrections per 1,000 lines. Compare them only between PRs of the same kind. The list sorts by kind for that reason.
 
 ## Size of the PR
 

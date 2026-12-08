@@ -25,5 +25,7 @@ Started: 2026-12-02
 - [x] Docs bot token script and setup steps (`scripts/bot/`)
 - [ ] Frances registers and installs the docs bot app
 - [ ] Switch PR creation and comments in skills to `scripts/bot/gh-bot`
+- [x] Tooling PRs: size in lines without generated files, rework from follow-ups, no claim coverage; close-docs-pr tooling path
+- [x] Fixed: follow-up PRs with Claude's trailer were skipped as Claude's direct commits (from #872)
 - [ ] Rerun #857 after 2026-12-08, when its post-merge window closes, and get Frances's check
 - [ ] After about 5 checks, compare the "more" and "less" answers with what the report counts

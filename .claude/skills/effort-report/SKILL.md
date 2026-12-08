@@ -1,6 +1,6 @@
 ---
 name: effort-report
-description: Report how much effort one docs PR took Frances, as counts and sizes of the prompts she typed, the PR comments she wrote, her hand commits, and her post-merge edits, plus the percent of the PR's claims that tests cover, then save her check of whether the numbers match how it felt. Step 9 of pipeline-for-pr. Invoke when she asks for an effort report or effort stats on a docs PR, asks how much effort or back-and-forth a PR took, says she's finished her post-merge edits and wants the numbers, or asks for past effort records. Not for wrapping up a PR she just merged; close-docs-pr does that and then points here.
+description: Report how much effort one sensible-docs PR took Frances, as counts and sizes of the prompts she typed, the PR comments she wrote, her hand commits, and what changed after merge, then save her check of whether the numbers match how it felt. A docs PR is sized in words changed on its pages, with ReadMe edits after merge and the percent of its claims that tests cover; a tooling PR (skills, scripts, settings) is sized in lines changed, with the rework follow-up PRs did on its lines. Step 9 of pipeline-for-pr. Invoke when she asks for an effort report or effort stats on a docs or tooling PR, asks how much effort or back-and-forth a PR took, says she's finished her post-merge edits and wants the numbers, or asks for past effort records. Not for wrapping up a PR she just merged; close-docs-pr does that and then points here.
 argument-hint: "<docs-pr-number> | list"
 allowed-tools: Bash(python3 scripts/docs_pr_metrics/effort.py:*), Read
 ---
@@ -22,6 +22,7 @@ Show the script's report as it printed it. Then add at most three lines on anyth
 - The post-merge window is still open, so post-merge edits may grow. Say the date to rerun after.
 - No session was found, so the prompt count is 0 because the transcripts are missing, not because there were no prompts. This happens for sessions run on another machine and for transcripts older than the retention period.
 - Claim coverage is unknown because no claims list was saved for this PR.
+- It's a tooling PR, so its ratios are per line, and compare only with other tooling PRs. A follow-up PR that changed the lines may have extended the feature rather than fixed it.
 - More than a fifth of the prompts are unsorted, or a large item looks misclassified.
 
 ## Step 3 — Ask for her check

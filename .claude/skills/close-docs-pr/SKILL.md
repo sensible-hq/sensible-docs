@@ -1,6 +1,6 @@
 ---
 name: close-docs-pr
-description: Wrap up a merged sensible-docs PR. Checks the PR is merged, attaches the doc-test evidence (a link to the rendered HTML test report) to the PR, finds or creates a sensible-docs issue that records the work, closes it, swaps the label on each source PR (engine PRs in sensible-hq/sensible, app PRs in sensible-hq/sensible-app) from doc_changes_needed to docs_done, then cleans up the worktree. Invoke when Frances says she has squashed and merged a docs PR and is done with it ("merged, I'm done", "squashed and merged", "close it out"), or when pipeline-for-pr reaches its last step.
+description: Wrap up a merged sensible-docs PR. Checks the PR is merged, attaches the doc-test evidence (a link to the rendered HTML test report) to the PR, finds or creates a sensible-docs issue that records the work, closes it, swaps the label on each source PR (engine PRs in sensible-hq/sensible, app PRs in sensible-hq/sensible-app) from doc_changes_needed to docs_done, then cleans up the worktree. For a tooling PR (skills, scripts, settings, no docs pages), only checks the merge and cleans up. Invoke when Frances says she has squashed and merged a docs PR and is done with it ("merged, I'm done", "squashed and merged", "close it out"), or when pipeline-for-pr reaches its last step.
 argument-hint: "[docs-pr-number] (defaults to the PR for the current branch)"
 allowed-tools: Bash(gh pr view:*), Bash(gh api:*), Bash(gh issue create:*), Bash("$DOCS_DIR/scripts/bot/gh-bot":*), Bash(/home/franc/GitHub/sensible-docs/scripts/bot/gh-bot:*), Bash(git worktree:*), Bash(git branch:*), Bash(git pull:*), Read, Edit
 ---
@@ -8,6 +8,8 @@ allowed-tools: Bash(gh pr view:*), Bash(gh api:*), Bash(gh issue create:*), Bash
 Repos and paths come from environment variables in `.claude/settings.json`: `$DOCS_REPO`, `$DOCS_DIR`, `$ENGINE_REPO`, `$APP_REPO`, `$SOURCE_LABELS`. See `.claude/repos.md`.
 
 You are closing the loop on a docs PR that Frances has already squash-merged. Five outward-facing things happen: a comment with the doc-test evidence goes on the docs PR, an issue is created or closed in `$DOCS_REPO`, labels change on the source PRs in `sensible-hq/sensible` and `sensible-hq/sensible-app`, and the local worktree is deleted. Frances saying "I'm done" is the go-ahead for all of it. Don't ask again, but stop and ask if anything below doesn't match what you expect.
+
+**A tooling PR** changes no file under `docs/` or `reference/`: skills, scripts, hooks, settings, or design docs. It has no doc tests, source PRs, or docs issue, so do Step 1, then Steps 6 and 7, and skip Steps 2 to 5. Check with `gh pr view <N> --json files --jq '[.files[].path | select(startswith("docs/") or startswith("reference/"))] | length'`, which prints 0 for a tooling PR.
 
 **Write to `$DOCS_REPO` as the docs bot** with `"$DOCS_DIR/scripts/bot/gh-bot"`, so Frances's account holds only what she wrote. Label changes on engine and app PRs (Step 5) stay on `gh`: the bot is installed only on sensible-docs.
 
@@ -141,7 +143,7 @@ Follow the worktree cleanup flow from memory. Run from the main repo directory (
 
 ## Step 7 — Report
 
-Give Frances one short summary covering:
+Give Frances one short summary covering the following. For a tooling PR, only the worktree, anything skipped, and the effort report apply.
 - **Doc-test evidence:** the rendered report link and result for each tested page, or that the PR changed no tested page.
 - **Issue:** created or found, number and URL, and closed.
 - **Source PR labels:** before and after, for each engine and app PR.
