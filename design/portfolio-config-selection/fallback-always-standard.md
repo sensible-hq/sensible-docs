@@ -37,10 +37,10 @@ The rule is the standalone Standard rule for the case where no fingerprint passe
 
 | On a page range no fingerprint matched | Today | Always Standard |
 | --- | --- | --- |
-| No fingerprint passes, some configs have none | Runs the configs without fingerprints | Same |
-| No fingerprint passes, every config has one | Runs all configs | Same |
-| No config has a fingerprint | Runs all configs | Same |
-| A config's fingerprint passes (50% or more of its matches) | Ignores the pass and runs the configs without fingerprints | Runs the configs whose fingerprints pass |
+| No fingerprint passes, some configs have none (set to Standard) | Runs the configs without fingerprints | Same |
+| No fingerprint passes, every config has one (set to Standard) | Runs all configs | Same |
+| No config has a fingerprint (set to Standard) | Runs all configs | Same |
+| A config's fingerprint passes (50% or more of its matches) (set to Standard) | Ignores the pass and runs the configs without fingerprints | Runs the configs whose fingerprints pass |
 | Fallback type set to Strict | Extracts nothing, reports nothing | The setting has no effect, so the range runs as Standard |
 
 The first three rows are the common case, a catch-all doc type of LLM configs without fingerprints, and nothing changes there. Only fallback types with a fingerprinted config, or with Strict set, behave differently.
