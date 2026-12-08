@@ -5,7 +5,7 @@ argument-hint: "<docs-pr-number> | list"
 allowed-tools: Bash(python3 scripts/docs_pr_metrics/effort.py:*), Read
 ---
 
-The script does the measuring; this skill runs it, shows the result, and records Frances's check. Don't recount anything by hand or adjust the numbers: if a number looks wrong, say which one and why, and let the record stand. Design and limits: `.claude/sessions/effort-report/design.md`.
+The script does the measuring; this skill runs it, shows the result, and records Frances's check. Each save commits and pushes the record to the private repo `fscelliott/sensible-docs-private`, through `DOCS_EFFORT_DIR` in `.claude/settings.json`; if the script says the push failed, tell her. Don't recount anything by hand or adjust the numbers: if a number looks wrong, say which one and why, and let the record stand. Design and limits: `.claude/sessions/effort-report/design.md`.
 
 ## Step 1 — Run it
 

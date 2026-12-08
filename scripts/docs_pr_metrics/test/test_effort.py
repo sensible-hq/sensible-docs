@@ -383,3 +383,37 @@ def test_rework_counts_only_this_prs_lines_a_follow_up_changed():
     mine = {"scripts/x.py": ["def report(rec): return render(rec)", "x = 1"]}
     later = {"scripts/x.py": ["def report(rec): return render(rec)", "unrelated old line of code"]}
     assert E.M.fix_overlap(mine, later) == 1      # the short "x = 1" never counts; the other old line wasn't ours
+
+
+def test_a_store_outside_a_clone_needs_no_check(tmp_path):
+    E.check_private(tmp_path)  # no git repo: nothing to check, no error
+
+
+def test_a_store_in_a_public_clone_is_refused(tmp_path, monkeypatch):
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "remote", "add", "origin", "https://github.com/sensible-hq/sensible-docs.git"], check=True)
+    real = subprocess.run
+
+    def fake(cmd, **kw):
+        if cmd[:3] == ["gh", "repo", "view"]:
+            return subprocess.CompletedProcess(cmd, 0, "PUBLIC\n", "")
+        return real(cmd, **kw)
+    monkeypatch.setattr(E.subprocess, "run", fake)
+    with pytest.raises(SystemExit, match="isn't private"):
+        E.check_private(tmp_path)
+
+
+def test_publish_commits_the_store_and_reports_a_failed_push(tmp_path, capsys):
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    for k, v in (("user.name", "t"), ("user.email", "t@t")):
+        subprocess.run(["git", "-C", str(tmp_path), "config", k, v], check=True)
+    (tmp_path / "records").mkdir()
+    (tmp_path / "records/pr-1.json").write_text("{}")
+    E.publish(tmp_path, "#1: effort report")
+    log = subprocess.run(["git", "-C", str(tmp_path), "log", "--format=%s"], capture_output=True, text=True).stdout
+    assert log.strip() == "#1: effort report" and "push failed" in capsys.readouterr().err
+    E.publish(tmp_path, "#1: nothing new")  # no change, no commit
+    log = subprocess.run(["git", "-C", str(tmp_path), "log", "--format=%s"], capture_output=True, text=True).stdout
+    assert log.count("\n") == 1

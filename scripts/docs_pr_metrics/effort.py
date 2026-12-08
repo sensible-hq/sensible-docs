@@ -10,8 +10,10 @@ Four sources, each counted with its size:
 - Edits to the PR's doc pages on v0 within POST_MERGE_DAYS of the merge: direct commits, such as
   ReadMe editor syncs, and follow-up PRs, listed as candidates.
 
-Records and Jev recordings live in $DOCS_EFFORT_DIR (default ~/.claude/docs-effort), outside the
-repo, because they quote prompts from local transcripts and the repo is public.
+Records and Jev recordings live in $DOCS_EFFORT_DIR (default ~/.claude/docs-effort), outside this
+repo, because they quote prompts from local transcripts and this repo is public. When that folder is in
+a git clone, the script refuses to write unless the clone's GitHub repo is private, and commits and
+pushes after each save. sensible-docs points it at a clone of fscelliott/sensible-docs-private.
 
 Design: .claude/sessions/effort-report/design.md
 
@@ -29,6 +31,7 @@ import difflib
 import json
 import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass, asdict, field
 from datetime import datetime, timedelta, timezone
@@ -456,6 +459,37 @@ def coverage(claims: list | None, scored: list | None, records: int, tests: int)
 
 
 # ---------- adapters ----------
+
+def _git(store: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(store), *args], capture_output=True, text=True)
+
+
+def check_private(store: Path) -> None:
+    """Refuse a store inside a git clone whose GitHub repo isn't private: the records quote Frances's prompts.
+    A store outside any clone, such as the default under ~/.claude, is fine."""
+    if not store.is_dir() or _git(store, "rev-parse", "--show-toplevel").returncode:
+        return
+    url = _git(store, "remote", "get-url", "origin").stdout.strip()
+    vis = subprocess.run(["gh", "repo", "view", url, "--json", "visibility", "-q", ".visibility"],
+                         capture_output=True, text=True).stdout.strip() if url else ""
+    if vis != "PRIVATE":
+        raise SystemExit(f"effort.py: {store} is in a clone of {url or 'a repo with no origin'}, which isn't private "
+                         f"({vis or 'unknown'}); the records quote your prompts, so they only go in a private repo")
+
+
+def publish(store: Path, message: str) -> None:
+    """Commit and push the store's changes when it's a git clone, so every record has a copy off this machine."""
+    if _git(store, "rev-parse", "--show-toplevel").returncode:
+        return
+    _git(store, "add", "-A", ".")
+    if not _git(store, "diff", "--cached", "--quiet").returncode:
+        return  # nothing changed
+    _git(store, "commit", "-q", "-m", message)
+    _git(store, "pull", "-q", "--rebase")
+    push = _git(store, "push", "-q")
+    print(f"Pushed to {_git(store, 'remote', 'get-url', 'origin').stdout.strip()}" if not push.returncode
+          else f"Committed, but the push failed: {push.stderr.strip()}", file=sys.stderr)
+
 
 def store_dir() -> Path:
     return Path(os.environ.get("DOCS_EFFORT_DIR", Path.home() / ".claude" / "docs-effort"))
@@ -889,6 +923,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     path = record_path(args.pr)
+    check_private(store_dir())
     if args.cmd in ("guess", "verdict"):
         rec = json.loads(path.read_text())
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -898,6 +933,7 @@ def main(argv: list[str] | None = None) -> int:
             rec["verdict"] = {"size": args.size, "note": args.note, "at": now}
         path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
         print(f"saved: #{args.pr} {'Claude guessed' if args.cmd == 'guess' else 'you sized it'} {args.size}")
+        publish(store_dir(), f"#{args.pr}: {'Claude' if args.cmd == 'guess' else 'Frances'} sized it {args.size}")
         return 0
 
     recordings = str(store_dir() / "jev-recordings")
@@ -910,6 +946,7 @@ def main(argv: list[str] | None = None) -> int:
     path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
     print(render(rec), end="")
     print(f"\nRecord: {path}", file=sys.stderr)
+    publish(store_dir(), f"#{args.pr}: effort report")
     return 0
 
 

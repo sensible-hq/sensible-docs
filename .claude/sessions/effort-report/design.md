@@ -83,7 +83,7 @@ Words, counted as runs of non-space characters. Words are a stand-in for effort.
 
 ## Storage
 
-One JSON record per PR in `~/.claude/docs-effort/records/pr-<N>.json`: the tallies, each item with its text and Jev's answers, the sessions used, Claude's size guess, and her size. The records quote her prompts, and this repo is public, so they stay out of it. The measure is local in any case, because transcripts exist only on the machine that ran the session. A rerun replaces the record and keeps both sizes.
+One JSON record per PR in `$DOCS_EFFORT_DIR/records/pr-<N>.json`, which sensible-docs points at `docs-effort/` in a clone of the private repo `fscelliott/sensible-docs-private` (the default is `~/.claude/docs-effort`): the tallies, each item with its text and Jev's answers, the sessions used, Claude's size guess, and her size. The records quote her prompts, and this repo is public, so they stay out of it. The measure is local in any case, because transcripts exist only on the machine that ran the session. A rerun replaces the record and keeps both sizes. After every save the script commits and pushes the store, so the records have a copy off this machine, and it refuses to write into a clone whose GitHub repo isn't private.
 
 ## Not counted
 
