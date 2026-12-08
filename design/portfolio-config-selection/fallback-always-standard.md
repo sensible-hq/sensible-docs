@@ -53,8 +53,8 @@ In LLM segmentation, Sensible offers the fallback type to the LLM as one of the 
 
 | How the range reaches the fallback type | Fallback configs | Today | Always Standard |
 | --- | --- | --- | --- |
-| The LLM labels it `unknown` | No fingerprint passes | Runs the configs without fingerprints, or all configs if every config has one | Same |
-| The LLM labels it `unknown` | A config's fingerprint passes | Ignores the pass, though no fingerprint ran on the range before | Runs the configs whose fingerprints pass |
+| The LLM labels it `unknown` | No fingerprint passes (set to Standard) | Runs the configs without fingerprints, or all configs if every config has one | Same |
+| The LLM labels it `unknown` | A config's fingerprint passes (set to Standard) | Ignores the pass, though no fingerprint ran on the range before | Runs the configs whose fingerprints pass |
 | The LLM labels it `unknown` | Fallback type set to Strict | Extracts nothing, reports nothing | Runs as Standard |
 | The LLM assigns it to the fallback type | Fallback type set to Standard | Tests the fingerprints, then applies Standard, like any other document type | Same |
 | The LLM assigns it to the fallback type | Fallback type set to Strict, no fingerprint passes | Skips the range and reports it in `errors` | Runs as Standard |
