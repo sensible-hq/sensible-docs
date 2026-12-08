@@ -66,6 +66,8 @@
     "DOCS_DIR": "/home/franc/GitHub/sensible-docs",
     "ENGINE_REPO": "sensible-hq/sensible",
     "APP_REPO": "sensible-hq/sensible-app",
-    "SOURCE_LABELS": "on"
+    "SOURCE_LABELS": "on",
+    "GIT_AUTHOR_NAME": "sensible-docs-bot[bot]",
+    "GIT_AUTHOR_EMAIL": "364505239+sensible-docs-bot[bot]@users.noreply.github.com"
   }
 }

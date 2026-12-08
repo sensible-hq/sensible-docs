@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -162,7 +163,10 @@ def test_report_flags_small_samples():
 # ---------- end to end on a throwaway repo ----------
 
 def sh(repo, *args):
-    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+    # Claude Code sessions author commits as the docs bot through GIT_AUTHOR_*; the fixture's
+    # human commits must not inherit that.
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))}
+    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True, env=env).stdout.strip()
 
 
 def commit(repo, files, msg):
@@ -244,3 +248,10 @@ def test_measure_pr_end_to_end(repo, monkeypatch):
     assert m.fixes == 1
     assert m.fix_prs == "#11"
     assert m.fix_window == "open"
+
+
+def test_is_claude_commit_reads_the_trailer_or_the_bot_author():
+    bot = M.BOT_AUTHOR_EMAIL
+    assert M.is_claude_commit("Fix\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", "me@x")
+    assert M.is_claude_commit("Fix, trailer forgotten", bot)
+    assert not M.is_claude_commit("Update portfolio.md", "42477011+fscelliott@users.noreply.github.com")

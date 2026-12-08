@@ -40,7 +40,9 @@ To extract from a portfolio, take the following steps:
 1. Enable segmentation with one of the following alternatives:
 
 - **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions).
-- **Fingerprint mode**: Ensure every config in each of the portfolio's document types has a [fingerprint](doc:fingerprint#portfolios). Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). In the portfolio extraction response's `errors` array, Sensible lists each document type that has no fingerprints, and if it finds no documents, each config that has no fingerprints. To extract the pages that no fingerprint matches, see [Fallback document types](doc:fallbacks#extract-unknown-documents-in-portfolios-with-fallback-document-types).
+- **Fingerprint mode**: Ensure every config in each of the portfolio's document types has a [fingerprint](doc:fingerprint#portfolios). Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). In the portfolio extraction response's `errors` array, Sensible lists each document type that has no fingerprints, and if it finds no documents, each config that has no fingerprints.&#x20;
+
+To extract from the pages that Sensible can't classify, you can specify a catch-all document type in the Fallback Type parameter.  For an example, see [Fallback document type for unidentified document segments in a portfolio](doc:portfolio#fallback-document-type-for-unidentified-document-segments-in-a-portfolio).
 
 2. Create an extraction request with one of the following alternatives:
 
@@ -75,12 +77,14 @@ To extract from a portfolio, take the following steps:
 
 The extraction response includes document extractions and their page ranges in the portfolio.
 
-If a portfolio contains documents that none of your document types recognize, Sensible leaves their pages out of the output by default. To extract those pages instead, name a catch-all document type in the API request's Fallback Type parameter:
+### Fallback document type for unidentified document segments in a portfolio
+
+If a portfolio contains documents that none of your document types recognize, Sensible leaves their pages out of the output by default. To extract those pages instead, name a catch-all document type in the API request's Fallback Type parameter. Generally, give the fallback document type an [LLM-based](doc:llm-based-methods) config, so it can extract from documents whose layouts you haven't seen:
 
 - In fingerprint mode, Sensible extracts each run of consecutive unmatched pages as one document of the fallback type, and skips runs of blank pages. If no fingerprint matches, Sensible extracts the whole file as one document of the fallback type.
 - In LLM mode, Sensible extracts each document that the LLM can't assign to any of the portfolio's document types as a document of the fallback type. Sensible also offers the fallback document type to the LLM as a document type to classify pages into, so give it a description that doesn't overlap the other document types' descriptions.
 
-For more information, see [Fallback document types](doc:fallbacks#extract-unknown-documents-in-portfolios-with-fallback-document-types). For an example of using a fallback document type in fingerprint mode, see [Fallback example](doc:portfolio#fallback-example).
+For an example of using a fallback document type in fingerprint mode, see [Fallback example](doc:portfolio#fallback-example).
 
 # Examples
 

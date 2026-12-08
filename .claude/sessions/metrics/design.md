@@ -41,7 +41,7 @@ A file counts as documentation when it's under `docs/` and ends in `.md`, or is 
 | Commits | All PR commits. |
 | Commits after the draft | Doc-touching commits after the AI draft: the PR's revision rounds. |
 | Revision lines | Doc lines added plus deleted in every commit after the draft, whoever made it. The main back-and-forth measure. |
-| Lines Frances committed herself | Doc lines in commits without a `Co-Authored-By: Claude` trailer. A floor on her hand edits, never the headline. |
+| Lines Frances committed herself | Doc lines in commits without a `Co-Authored-By: Claude` trailer and not authored by the docs bot, which has authored Claude Code sessions' commits since 2026-12-03. A floor on her hand edits, never the headline. |
 | Draft survival, words | Share of the draft's added words that the merged PR still adds, in order. The headline survival number. |
 | Draft survival, whole lines | Share of the draft's added lines that the merged PR still adds unchanged. Kept as a stricter companion. |
 | Post-merge fixes | Later merged docs PRs, within 30 days, that change lines this PR added. |

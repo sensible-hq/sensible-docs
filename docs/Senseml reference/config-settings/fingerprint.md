@@ -135,7 +135,9 @@ Sensible searches the whole document for each element in the fingerprint. If mor
 
 To avoid incorrect segmentation, design the fingerprint so that *every* element, or "match," in the Match parameter of *every* test succeeds.
 
-Sensible scores each test on each page of the portfolio. A test classifies a page as its page type, for example `first` or `last`, only if Sensible finds all the elements in the test's Match parameter on that page. A fingerprint that correctly identifies some of the page types and misses others can result in inaccurate segmentation. 
+Sensible scores each test on each page of the portfolio. A test classifies a page as its page type, for example `first` or `last`, only if Sensible finds all the elements in the test's Match parameter on that page.&#x20;
+
+<br />
 
 For more information, see [Troubleshooting portfolio fingerprints](doc:fingerprint#troubleshooting-portfolio-fingerprints).
 
