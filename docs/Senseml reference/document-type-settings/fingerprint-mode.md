@@ -15,7 +15,7 @@ next:
 1. determine a document's subtype. When a document type has more than one config, fingerprints improve performance. Sensible tests each config's fingerprint in the document type for matching text in the document before it runs or skips the config. 
 2. segment a document's page range in a portfolio file. Sensible tests each config's fingerprint in each specified document type to classify each page by one of the specified document types.
  
-Use the Fingerprint Mode parameter to configure whether you allow a document type to contain failing fingerprints or to lack fingerprints.
+Use the Fingerprint Mode parameter to configure whether you want to be warned when a document type contains failing fingerprints or no fingerprints.
 
 You can configure this option in the Sensible app in the document type settings tab, where its values are **Standard** and **Strict**. In the API, the values are `fallback_to_all` and `strict`.
 
