@@ -1,8 +1,9 @@
 # Docs triage
 
 Every Monday and Thursday, `.github/workflows/docs-triage.yml` runs `triage.py` over the
-sensible-hq/sensible PRs merged in the last 4 days. Jev, TypeSafe's judge model, answers the
-yes/no questions in `criteria.md` about each PR, and the script adds one of two labels:
+sensible-hq/sensible PRs opened in the last 4 days, whether still open or already merged, so the
+writer hears about docs work when a PR opens rather than after it ships. Jev, TypeSafe's judge
+model, answers the yes/no questions in `criteria.md` about each PR, and the script adds one of two labels:
 
 - **`docs_needed_ai`:** confident that the PR needs docs, such as a new SenseML parameter, a new
   input format, or an LLM model change, with nothing suggesting a bug fix, unfinished work, a
@@ -16,8 +17,9 @@ labels are the ground truth for measuring this classifier, so the bot never writ
 
 ## What gets scored
 
-A merged PR is skipped when it already has a docs label (human or AI), when a bot opened it, or
-when a human has removed an AI label from it before.
+A PR is skipped when it was closed without merging, when it already has a docs label (human or
+AI), when a bot opened it, or when a human has removed an AI label from it before. A PR is judged
+as it looks in the first one or two runs after it opens; later pushes aren't judged again.
 
 Jev sees the PR's title, its description with any label names removed, the changed files, a
 diff excerpt that starts with the config schema and API files, and the public endpoints from

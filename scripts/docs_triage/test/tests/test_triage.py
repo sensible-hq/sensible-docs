@@ -129,7 +129,7 @@ class TestPublicEndpoints:
 
 
 class TestCandidate:
-    """candidate decides which merged PRs get scored."""
+    """candidate decides which PRs get scored."""
 
     def test_skips_prs_with_a_docs_label(self):
         """A PR with any docs label, human or AI, isn't scored again."""
@@ -143,6 +143,17 @@ class TestCandidate:
     def test_keeps_unlabeled_human_prs(self):
         """A human PR with only unrelated labels is scored."""
         assert triage.candidate({"labels": [{"name": "bug"}], "user": {"login": "someone"}})
+
+    def test_skips_prs_closed_without_merging(self):
+        """An abandoned PR isn't scored."""
+        pr = {"state": "closed", "pull_request": {"merged_at": None}, "labels": [], "user": {"login": "someone"}}
+        assert not triage.candidate(pr)
+
+    def test_keeps_open_and_merged_prs(self):
+        """Open PRs and merged PRs are both scored."""
+        base = {"labels": [], "user": {"login": "someone"}}
+        assert triage.candidate({**base, "state": "open", "pull_request": {"merged_at": None}})
+        assert triage.candidate({**base, "state": "closed", "pull_request": {"merged_at": "2026-12-01T00:00:00Z"}})
 
 
 class TestIssues:
@@ -163,7 +174,7 @@ class TestIssues:
         """One checkbox per triaged PR, sorted by number, with the window in the title."""
         title, body = triage.triage_issue({3349: scores(T_api=0.9), 3002: scores(T_output=0.8)},
                                           "2026-11-01", "2026-11-05")
-        assert title == "Docs triage (AI): 2 sensible PRs merged 2026-11-01 to 2026-11-05"
+        assert title == "Docs triage (AI): 2 sensible PRs opened 2026-11-01 to 2026-11-05"
         assert body.index("sensible#3002") < body.index("sensible#3349")
         assert "- [ ] sensible-hq/sensible#3349 (`T-api`)" in body
 

@@ -1,6 +1,6 @@
 name: Docs triage for sensible PRs
 
-# Twice a week, ask Jev which recently merged sensible-hq/sensible PRs need docs, and add
+# Twice a week, ask Jev which recently opened sensible-hq/sensible PRs need docs, and add
 # docs_needed_ai or docs_triage_ai to them. See scripts/docs_triage/README.md.
 #
 # This repo is public and sensible is private: anyone can read this workflow's logs, so the

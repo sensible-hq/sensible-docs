@@ -1,6 +1,6 @@
 # Docs triage criteria
 
-Each line is one noul question Jev answers about a merged sensible-hq/sensible PR (title,
+Each line is one yes/no question Jev answers about a sensible-hq/sensible PR (title,
 description, changed files, diff excerpt). T-* questions are triggers; X-* are exclusions.
 `decide` in triage.py applies the rule:
 

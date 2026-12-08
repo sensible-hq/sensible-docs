@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Label merged sensible-hq/sensible PRs that need docs (docs_needed_ai) or may need them (docs_triage_ai).
+"""Label new sensible-hq/sensible PRs that need docs (docs_needed_ai) or may need them (docs_triage_ai).
 
 Jev (TypeSafe's judge model) answers each question in criteria.md as a yes/no score (noul)
 about one PR: its title, description, changed files, and a diff excerpt. `decide` turns the
 scores into one of the two labels, or none; criteria.md describes the rule.
 
-  python3 scripts/docs_triage/triage.py --dry-run              # score PRs merged in the last 4 days
+  python3 scripts/docs_triage/triage.py --dry-run              # score PRs opened in the last 4 days
   python3 scripts/docs_triage/triage.py --dry-run --pr 3474    # score specific PRs
   python3 scripts/docs_triage/triage.py                        # also apply the labels
   python3 scripts/docs_triage/triage.py --issues               # open sensible-docs issues instead
@@ -267,8 +267,8 @@ def gh(path: str, method: str = "GET", fields: dict | None = None):
     return json.loads(res.stdout) if res.stdout.strip() else None
 
 
-def merged_since(since: dt.datetime) -> list:
-    """Find the sensible PRs merged at or after a time.
+def opened_since(since: dt.datetime) -> list:
+    """Find the sensible PRs opened at or after a time, whether still open, merged, or closed.
 
     Args:
         since: a UTC datetime.
@@ -276,7 +276,7 @@ def merged_since(since: dt.datetime) -> list:
     Returns:
         GitHub search results (issue objects with number, labels, and user), every page.
     """
-    q = f"repo:{REPO} is:pr is:merged merged:>={since.strftime('%Y-%m-%dT%H:%M:%SZ')}"
+    q = f"repo:{REPO} is:pr created:>={since.strftime('%Y-%m-%dT%H:%M:%SZ')}"
     items, page = [], 1
     while True:
         res = gh(f"search/issues?q={urllib.parse.quote(q)}&per_page=100&page={page}")
@@ -327,14 +327,17 @@ def label_was_removed(number: int) -> bool:
 
 
 def candidate(issue: dict) -> bool:
-    """Decide whether a merged PR should be scored at all.
+    """Decide whether a PR should be scored at all.
 
     Args:
-        issue: a GitHub issue object for the PR (labels, user).
+        issue: a GitHub issue object for the PR (state, pull_request, labels, user).
 
     Returns:
-        False if the PR already has a docs label or a bot opened it; otherwise True.
+        False if the PR was closed without merging, already has a docs label, or a bot opened it;
+        otherwise True.
     """
+    if issue.get("state") == "closed" and not (issue.get("pull_request") or {}).get("merged_at"):
+        return False
     labels = {lbl["name"] for lbl in issue.get("labels", [])}
     return not labels & DOCS_LABELS and (issue.get("user") or {}).get("login") not in BOT_AUTHORS
 
@@ -395,13 +398,13 @@ def triage_issue(flagged: dict, since: str, until: str) -> tuple:
 
     Args:
         flagged: {PR number: Jev's scores} for every PR the run triaged.
-        since: the start of the run's merge window, as YYYY-MM-DD.
+        since: the start of the run's search window, as YYYY-MM-DD.
         until: the end of the window, as YYYY-MM-DD.
 
     Returns:
         (title, body), with a checkbox per PR. Neither includes PR titles or descriptions.
     """
-    title = f"Docs triage (AI): {len(flagged)} sensible PRs merged {since} to {until}"
+    title = f"Docs triage (AI): {len(flagged)} sensible PRs opened {since} to {until}"
     lines = [f"- [ ] {REPO}#{n} (`{top_trigger(s)}`)" for n, s in sorted(flagged.items())]
     body = ("Jev thinks these PRs may need docs, but isn't confident. For each, decide and label the PR "
             "(`doc_changes_needed`, `docs_dont_publicly_doc`, or nothing), then tick it.\n\n"
@@ -450,7 +453,7 @@ def main(argv=None) -> int:
     if args.pr:
         issues = [gh(f"repos/{REPO}/issues/{n}") for n in args.pr]
     else:
-        issues = [i for i in merged_since(since) if candidate(i)]
+        issues = [i for i in opened_since(since) if candidate(i)]
 
     labeled = {NEEDED: [], TRIAGE: []}
     all_scores = {}
