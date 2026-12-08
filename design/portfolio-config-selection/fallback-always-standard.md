@@ -89,14 +89,42 @@ This proposal replaces its change 4 (report the Strict fallback type's skipped p
 2. Should Standard also apply when the LLM assigns a range to the fallback type directly? This proposal recommends yes.
 3. How many production requests since 2026-11-16 name a fallback type that is Strict or has fingerprinted configs?
 
-## Evidence
+## Test results
 
-Runs on the docs test account, development environment, 2026-12-08, on `assets/pdfs/portfolio_fallback.pdf` with fingerprint segmentation. Page 1 is an invoice and page 3 is a bank statement, which no fingerprint matches. A fallback config `a_fp` has a fingerprint with 2 matches; one of them, "First Best Bank", is on page 3, so it passes the 50% standalone test there but can never pass portfolio segmentation.
+All runs are on the docs test account (`SENSIBLE_TEST_API_KEY`), development environment, 2026-12-08, on [`assets/pdfs/portfolio_fallback.pdf`](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_fallback.pdf): page 1 is an invoice, page 2 an auto insurance quote, page 3 a bank statement, and page 4 a loss run. In every portfolio run, one document type's fingerprint finds the quote, another's finds the loss run, and nothing matches pages 1 and 3. The extraction links open in the Sensible app when you're signed in to the test account. Page numbers below are 1-based.
 
-| Run | Fallback type | Result |
+The fallback configs used:
+
+- `b_nofp` has no fingerprint.
+- `a_fp` has a fingerprint with 2 matches. One of them, "First Best Bank", is on page 3, so it passes the 50% standalone test there, but it can never pass a portfolio page test, which needs every match.
+- `a_full_fp` has a fingerprint with 1 match, "First Best Bank", so it passes on page 3 under any rule.
+
+### The fallback type skips the fingerprint test, so it doesn't behave like a standalone extraction
+
+| Run | Setup | Result |
 | --- | --- | --- |
-| [348b4c9f](https://app.sensible.so/extraction/?e=348b4c9f-49d0-403c-b778-5c2c7d5e5dfc) | Standard, `a_fp` and `b_nofp` (no fingerprint) | Pages 1 and 3 ran `b_nofp`. `a_fp` didn't run on page 3, though its fingerprint passes there |
-| [bbab9c1f](https://app.sensible.so/extraction/?e=bbab9c1f-9e17-400c-b170-da2d127a509d) | Strict, `a_fp` only | Pages 1 and 3 missing from `documents`, `errors` empty |
-| [d35ac50f](https://app.sensible.so/extraction/?e=d35ac50f-6d62-442a-8d7a-94536fbc364b) | Standard, `a_fp` only (control) | Pages 1 and 3 ran `a_fp` |
+| [348b4c9f](https://app.sensible.so/extraction/?e=348b4c9f-49d0-403c-b778-5c2c7d5e5dfc) | Fingerprint portfolio. Fallback type Standard, with `a_fp` and `b_nofp` | Pages 1 and 3 ran `b_nofp`. `a_fp` didn't run on page 3, though its fingerprint passes there |
+| [9183ce22](https://app.sensible.so/extraction/?e=9183ce22-ca15-49f5-bee8-5458ee6c7368) | Control: the same two configs in a standalone extraction of the same file | `a_fp` ran (`fingerprints_present: 1` of 2) and won. `b_nofp` was skipped: it's in `classification_summary` with no score |
+
+Same configs, same Fingerprint Mode, opposite choice. This is the difference the proposal removes.
+
+### In LLM segmentation, even a fingerprint that fully passes is ignored
+
+| Run | Setup | Result |
+| --- | --- | --- |
+| [b5c72ab3](https://app.sensible.so/extraction/?e=b5c72ab3-815b-4073-992b-d28c67d47def) | LLM portfolio. Fallback type Standard, with `a_full_fp` and `b_nofp`, and a description (medical lab results) that matches no page | Pages 1 and 3 ran `b_nofp`. `a_full_fp` didn't run on page 3, though all of its matches are there |
+
+The LLM labeled pages 1 and 3 `unknown`, and no fingerprint ran on them before the fallback picked its configs. If the LLM had assigned page 3 to the fallback type instead, Sensible would have tested the fingerprints and run `a_full_fp`, so either way the fallback skipped a fingerprint that passes.
+
+### A Strict fallback type drops pages silently, unlike every other Strict skip
+
+| Run | Setup | Result |
+| --- | --- | --- |
+| [bbab9c1f](https://app.sensible.so/extraction/?e=bbab9c1f-9e17-400c-b170-da2d127a509d) | Fingerprint portfolio. Fallback type **Strict**, with `a_fp` only | `documents` has only pages 2 and 4. Pages 1 and 3 are missing, and `errors` is empty |
+| [d35ac50f](https://app.sensible.so/extraction/?e=d35ac50f-6d62-442a-8d7a-94536fbc364b) | Control: the same fallback type set to Standard | Pages 1 and 3 ran `a_fp`, so the config itself works |
+| [be8633ca](https://app.sensible.so/extraction/?e=be8633ca-ed88-4f29-90d2-245c3fcf2a63) | Standalone extraction, Strict, one config whose fingerprint never passes | `status: FAILED`, `error: "No fingerprints match for this PDF and fingerprint_mode is set to strict"` |
+| [daae6647](https://app.sensible.so/extraction/?e=daae6647-f582-4950-82cb-dda36699a0d5) | LLM portfolio, a Strict doc type for the quote whose fingerprint never passes, no fallback type | The quote is skipped and reported: `errors` has `documentType`, the page range, and the same Strict message |
+
+Strict is visible in a standalone extraction and in an LLM portfolio. On the fallback type, it isn't.
 
 Sources: sensible-hq/sensible#3523 summary and review; `fallbackConfigs` and `fillUnmatchedPages` in `src/engine/multi-extract.ts`; `getLLMPortfolioDocumentRange` in `src/engine/llm-classifier.ts`; Customer A's feature request and support thread, 2026-10-30 to 2026-11-24.
