@@ -1,0 +1,19 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_example_var": {
+      "type": "choice",
+      "choice": "hardcoded",
+      "confidence": 0.6,
+      "probabilities": {
+        "hardcoded": 0.73,
+        "intended": 0.24,
+        "other": 0.03
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 386,
+    "output_tokens": 44
+  }
+}

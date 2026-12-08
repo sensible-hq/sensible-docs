@@ -1,0 +1,20 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_explicit_actor": {
+      "type": "choice",
+      "choice": "sensible-hidden",
+      "confidence": 0.45,
+      "probabilities": {
+        "user-hidden": 0.11,
+        "sensible-hidden": 0.59,
+        "adjective": 0.09,
+        "other": 0.21
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 427,
+    "output_tokens": 56
+  }
+}

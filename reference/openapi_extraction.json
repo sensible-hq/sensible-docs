@@ -48,7 +48,7 @@
         "operationId": "extract-data-from-a-document",
         "x-internal-note": "Accounts with requireMalwareScan return 400 'This account requires uploaded documents to be malware-scanned; use generate_upload_url or extract_from_url instead of the synchronous extract endpoint' for this endpoint, since the sync flow can't route the document through malware scanning (src/api/extract/handler.ts, MALWARE_SCAN_REQUIRED_RESPONSE in src/api/common.ts:388-392).",
         "summary": "Extract data from a document (sync)",
-        "description": "\n**Note:** Use this endpoint for testing. Use the asynchronous extraction endpoints when in production.\n\nExtract data from a local document synchronously.\n\nTo explore this endpoint, use this interactive API reference, or use one of the following options:\n\n- For a quick \"hello world\" response to this endpoint, see the [API quickstart](doc:quickstart)\n- For a step-by-step tutorial about calling this endpoint, see [Try synchronous extraction](doc:api-tutorial-sync).\n- Run this endpoint in the Sensible Postman collection.\n  [![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/16839934-45339059-3fec-4c31-a891-9a12a3e1c22b?action=collection%2Ffork&collection-url=entityId%3D16839934-45339059-3fec-4c31-a891-9a12a3e1c22b%26entityType%3Dcollection%26workspaceId%3Ddbde09dc-b7dd-487d-a68f-20d32b008f90)\n\nThere are two options for posting the document bytes.\n  1. (often preferred) specify the non-encoded document bytes as the entire request body,and specify the `Content-Type` header, for example,\"application/pdf\" or \"image/jpeg\".\n     See the following for supported file formats.\n  2. Base64 encode the document bytes, specify them in a body \"document\" field, and specify application/json for the `Content-Type` header.\n\nFor a list of  supported document file types, see [Supported file types](doc:file-types).\n\nTo get additional information about an extraction initiated with this endpoint, including signed download URLs and the error message for failed extractions, retrieve it via [GET /documents/{id}](ref:retrieving-results).\n",
+        "description": "\n**Note:** Use this endpoint for testing. Use the asynchronous extraction endpoints when in production.\n\nExtract data from a local document synchronously.\n\nTo explore this endpoint, use this interactive API reference, or use one of the following options:\n\n- For a quick \"hello world\" response to this endpoint, see the [API quickstart](doc:quickstart)\n- For a step-by-step tutorial about calling this endpoint, see [Try synchronous extraction](doc:api-tutorial-sync).\n- Run this endpoint in the Sensible Postman collection.\n  [![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/16839934-45339059-3fec-4c31-a891-9a12a3e1c22b?action=collection%2Ffork&collection-url=entityId%3D16839934-45339059-3fec-4c31-a891-9a12a3e1c22b%26entityType%3Dcollection%26workspaceId%3Ddbde09dc-b7dd-487d-a68f-20d32b008f90)\n\nThere are two options for posting the document bytes.\n  1. (often preferred) specify the non-encoded document bytes as the entire request body,and specify the `Content-Type` header, for example,\"application/pdf\" or \"image/jpeg\".\n  2. Base64 encode the document bytes, specify them in a body \"document\" field, and specify application/json for the `Content-Type` header.\n\nFor a list of  supported document file types, see [Supported file types](doc:file-types).\n\nTo get additional information about an extraction initiated with this endpoint, including signed download URLs and the error message for failed extractions, retrieve it via [GET /documents/{id}](ref:retrieving-results).\n",
         "parameters": [
           {
             "$ref": "#/components/parameters/document_type"
@@ -1179,16 +1179,6 @@
               "$ref": "#/components/schemas/BinaryDocument"
             }
           },
-          "application/vnd.ms-excel": {
-            "schema": {
-              "$ref": "#/components/schemas/BinaryDocument"
-            }
-          },
-          "application/vnd.ms-excel.sheet.macroenabled.12": {
-            "schema": {
-              "$ref": "#/components/schemas/BinaryDocument"
-            }
-          },
           "text/csv": {
             "schema": {
               "$ref": "#/components/schemas/BinaryDocument"
@@ -1386,16 +1376,22 @@
         "description": "A custom schema that you define using a [postprocessor](doc:postprocessors). For example, define this output when your app consumes a pre-existing schema and you don't want to use   Sensible's `parsed_document` schema."
       },
       "ReviewStatuses": {
-        "type": "string",
-        "nullable": true,
-        "enum": [
+        "type": "array",
+        "description": "The review status for each document in the portfolio, in order of their page ranges in the portfolio.  For more information, see [Human review](doc:human-review). Specify a webhook in the extraction request so that you can get a push notification when  a review status in the reviewStatuses array changes to `APPROVED` or `REJECTED` for extractions that returned `NEEDS_REVIEW`.",
+        "items": {
+          "type": "string",
+          "nullable": true,
+          "enum": [
+            "NEEDS_REVIEW",
+            "APPROVED",
+            null,
+            "REJECTED"
+          ]
+        },
+        "example": [
           "NEEDS_REVIEW",
-          "APPROVED",
-          null,
-          "REJECTED"
-        ],
-        "example": "NEEDS_REVIEW",
-        "description": "The review status for each document in the portfolio, in order of their page ranges in the portfolio.  For more information, see [Human review](doc:human-review). Specify a webhook in the extraction request so that you can get a push notification when  a review status in the reviewStatuses array changes to `APPROVED` or `REJECTED` for extractions that returned `NEEDS_REVIEW`."
+          null
+        ]
       },
       "ReviewStatus": {
         "type": "string",
@@ -1641,6 +1637,9 @@
           "segment_documents_with": {
             "$ref": "#/components/schemas/SegmentDocumentsWith"
           },
+          "fallback_type": {
+            "$ref": "#/components/schemas/PortfolioFallbackTypeResponse"
+          },
           "reviewStatuses": {
             "$ref": "#/components/schemas/ReviewStatuses"
           },
@@ -1713,11 +1712,21 @@
           "error": {
             "$ref": "#/components/schemas/ExtractionErrorMessage"
           },
+          "errors": {
+            "type": "array",
+            "description": "Errors that affect the portfolio as a whole rather than one extracted document.",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioError"
+            }
+          },
           "types": {
             "$ref": "#/components/schemas/DocumentTypeNames"
           },
           "segment_documents_with": {
             "$ref": "#/components/schemas/SegmentDocumentsWith"
+          },
+          "fallback_type": {
+            "$ref": "#/components/schemas/PortfolioFallbackTypeResponse"
           },
           "webhook": {
             "$ref": "#/components/schemas/Webhook"
@@ -2080,6 +2089,9 @@
           "segment_documents_with": {
             "$ref": "#/components/schemas/SegmentDocumentsWith"
           },
+          "fallback_type": {
+            "$ref": "#/components/schemas/PortfolioFallbackType"
+          },
           "extra_data": {
             "$ref": "#/components/schemas/ExtraDataRecord"
           }
@@ -2103,6 +2115,9 @@
           },
           "segment_documents_with": {
             "$ref": "#/components/schemas/SegmentDocumentsWith"
+          },
+          "fallback_type": {
+            "$ref": "#/components/schemas/PortfolioFallbackType"
           },
           "webhook": {
             "$ref": "#/components/schemas/Webhook"
@@ -2506,31 +2521,45 @@
       },
       "Errors": {
         "type": "array",
-        "description": "Extraction error messages.",
+        "description": "Extraction errors. Sensible groups identical errors into one entry and returns up to 20 entries. If there are more entries, Sensible omits the rest and adds a last entry with the message `Truncated error list`.",
         "items": {
           "$ref": "#/components/schemas/ExtractionError"
-        }
+        },
+        "example": [
+          {
+            "field_id": "claims_sections.claim_number",
+            "message": "ConfigurationError: Invalid regular expression: /^Claim number[:/: Unterminated character class",
+            "type": "configuration",
+            "quantity": 5
+          }
+        ]
       },
       "ExtractionError": {
         "type": "object",
-        "description": "Extraction error message",
+        "description": "Error that occurred while extracting a field or the document. If identical errors occur more than once, for example, in each section of a section group, Sensible returns them as one entry with a `quantity`.",
         "properties": {
           "field_id": {
             "type": "string",
-            "description": "ID of the extracted field.",
-            "example": "phone_number"
+            "description": "ID of the field that failed. For a field in a section group, the ID has the form `<section_group_id>.<field_id>`. Absent for errors that don't belong to a field.",
+            "example": "claims_sections.claim_number"
           },
           "message": {
             "type": "string",
-            "description": "Description of the error",
-            "example": "ConfigurationError: width <=0"
+            "description": "Description of the error. If there are more than 20 entries, Sensible omits the rest, and the last entry's message is `Truncated error list`.",
+            "example": "ConfigurationError: Invalid regular expression: /^Claim number[:/: Unterminated character class"
           },
           "type": {
             "type": "string",
-            "description": "Error type",
+            "description": "Error type:\n- `configuration`: The config is invalid, for example, a regular expression has a syntax error.\n- `invalid`: Sensible can't read the document, for example, a corrupt PDF. The extraction returns no data.\n- `unexpected`: An internal problem occurred, for example, the extraction output exceeded the size limit.\n\nAbsent for the `Truncated error list` entry and for unclassified errors.",
             "example": "configuration"
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Number of identical errors that this entry represents. Absent if the error occurred once.\n\nIn the `Truncated error list` entry, the number of deduplicated error entries that Sensible truncated from the list. Each entry can represent more than one identical error.",
+            "example": 5
           }
-        }
+        },
+        "x-internal-note": "Don't document log entries (type `log`, field `result`) here: the extraction API removes them, and only the SenseML editor's Errors tab shows them (src/engine/extract.ts, enableLogs)."
       },
       "DownloadUrlDocument": {
         "type": "string",
@@ -2582,7 +2611,7 @@
       "ConvertedUrlDocument": {
         "type": "string",
         "format": "url",
-        "description": "Signed URL to download a PDF rendering of this document, for previewing documents whose original file isn't a PDF. Present for every document content type except application/pdf and image/tiff.",
+        "description": "Signed URL to download a PDF rendering of this document, for previewing it. Present only when Sensible converted the document to PDF.",
         "example": "https://sensible-so-document-type-bucket-dev-us-west-2.s3.us-west-2.amazonaws.com/sensible/fc3484c5-3f35-4129-bb29-0ad1291ee9f8/EXTRACTION/246a6f60-0e5b-11eb-b720-295a6fba723e-converted.pdf?AWSAccessKeyId=REDACTED"
       },
       "ExtractionStatus": {
@@ -2671,10 +2700,12 @@
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           "application/vnd.ms-excel",
           "application/vnd.ms-excel.sheet.macroenabled.12",
+          "application/vnd.ms-excel.sheet.binary.macroenabled.12",
           "text/csv",
           "application/json"
         ],
-        "description": "Content type of the document being presented for extraction. Required for the CSV file type."
+        "description": "Content type of the document being presented for extraction. For supported file types, see [Supported file types](doc:file-types).",
+        "x-internal-note": "XLSB is a ZIP (OPC) container, like XLSX. If the request omits content_type (allowed for every type except CSV), Sensible detects an XLSB file as XLSX: the extraction's content_type reports XLSX, and the output is the same because one Excel reader handles both. Sensible treats a file as XLSB only when the request declares the XLSB content type. Verified 2026-11-10 with extract_from_url on the docs test account; see sensible-hq/sensible#3474. Deliberately not documented publicly: nothing a reader does depends on it."
       },
       "BinaryDocument": {
         "type": "string",
@@ -2695,6 +2726,46 @@
             "$ref": "#/components/schemas/ContentTypeParameter"
           }
         }
+      },
+      "PortfolioFallbackType": {
+        "type": "string",
+        "example": "other_documents",
+        "description": "If your portfolios contain unknown document types mixed with known document types, use this parameter to define a catch-all fallback document type that extracts from the unknown types using an LLM-based config. The fallback runs on pages that the portfolio's other document types don't match. You must specify the fallback in the Types parameter. For more information, see [Multi-document extraction](doc:portfolio)."
+      },
+      "PortfolioFallbackTypeResponse": {
+        "type": "string",
+        "example": "other_documents",
+        "description": "The fallback document type that the extraction request named in its Fallback Type parameter. Absent if the request named none. For more information, see [Multi-document extraction](doc:portfolio)."
+      },
+      "PortfolioError": {
+        "type": "object",
+        "description": "An error that affects the portfolio as a whole rather than one extracted document. For example, when you segment documents with fingerprints, Sensible reports each document type that has no fingerprints, because it can't match any page.",
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "description": "The document type the error is about.",
+            "example": "other_documents"
+          },
+          "error": {
+            "type": "string",
+            "description": "The error message.",
+            "example": "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+          },
+          "startPage": {
+            "type": "number",
+            "description": "Zero-based index of the first page the error is about. Absent when the error is about a config rather than a page range.",
+            "example": 0
+          },
+          "endPage": {
+            "type": "number",
+            "description": "Zero-based index of the last page the error is about. Absent when the error is about a config rather than a page range.",
+            "example": 1
+          }
+        },
+        "required": [
+          "documentType",
+          "error"
+        ]
       }
     }
   }

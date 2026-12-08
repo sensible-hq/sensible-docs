@@ -1,0 +1,141 @@
+{
+ "extraction_id": "86828eeb-19d7-4990-a114-f01c9d078dbc",
+ "status": "COMPLETE",
+ "error": null,
+ "errors": [],
+ "documents": [
+  [
+   "fb_auto_insurance_quotes",
+   "docs_fingerprint",
+   0,
+   0
+  ],
+  [
+   "other_documents",
+   "catch_all",
+   1,
+   1
+  ],
+  [
+   "fb_loss_run_reports",
+   "docs_fingerprint",
+   2,
+   2
+  ]
+ ],
+ "parsed": {
+  "fb_auto_insurance_quotes@0": {
+   "bodily_injury_premium": {
+    "source": "100",
+    "value": 100,
+    "unit": "$",
+    "type": "currency",
+    "confidenceSignal": "confident_answer"
+   },
+   "customer_service_phone": {
+    "value": "1800-123-4567",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "policy_period": {
+    "type": "string",
+    "value": "April 14, 2021 - Oct 14, 2021"
+   },
+   "comprehensive_premium": {
+    "source": "$150",
+    "value": 150,
+    "unit": "$",
+    "type": "currency"
+   },
+   "policy_number": {
+    "type": "string",
+    "value": "123456789"
+   }
+  },
+  "other_documents@1": {
+   "document_type": {
+    "value": "invoice",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "issuer": {
+    "value": "Anyco inc",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "document_date": {
+    "source": "06/21/21",
+    "value": "2021-06-21T00:00:00.000Z",
+    "type": "date",
+    "confidenceSignal": "confident_answer"
+   }
+  },
+  "fb_loss_run_reports@2": {
+   "total_unprocessed_claims": {
+    "source": "5",
+    "value": 5,
+    "type": "number"
+   },
+   "monthly_total_unprocessed_claims": [
+    {
+     "type": "string",
+     "value": "Sept unprocessed claims: 2"
+    },
+    {
+     "type": "string",
+     "value": "Oct unprocessed claims: 1"
+    },
+    {
+     "type": "string",
+     "value": "Nov unprocessed claims: 2"
+    }
+   ],
+   "unprocessed_sept_oct_claims_sections": [
+    {
+     "claim_number": {
+      "source": "1223456789",
+      "value": 1223456789,
+      "type": "number"
+     },
+     "phone_number": {
+      "type": "phoneNumber",
+      "source": "512 409 8765",
+      "value": "+15124098765"
+     },
+     "_everything_in_this_section": {
+      "type": "string",
+      "value": "Claim number: 1223456789 Claimant last name: Diaz Date of claim 09/15/2021 Phone number 512 409 8765"
+     }
+    },
+    {
+     "claim_number": {
+      "source": "9876543211",
+      "value": 9876543211,
+      "type": "number"
+     },
+     "phone_number": null,
+     "_everything_in_this_section": {
+      "type": "string",
+      "value": "Claim number: 9876543211 Claimant last name: Badawi Date of claim 09/08/2021 Phone number"
+     }
+    },
+    {
+     "claim_number": {
+      "source": "6785439210",
+      "value": 6785439210,
+      "type": "number"
+     },
+     "phone_number": {
+      "type": "phoneNumber",
+      "source": "505 238 8765",
+      "value": "+15052388765"
+     },
+     "_everything_in_this_section": {
+      "type": "string",
+      "value": "Claim number: 6785439210 Claimant last name: Levy Date of claim 10/03/2021 Phone number 505 238 8765"
+     }
+    }
+   ]
+  }
+ }
+}

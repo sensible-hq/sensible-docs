@@ -1,0 +1,19 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_context_terms": {
+      "type": "choice",
+      "choice": "legitimate",
+      "confidence": 1.0,
+      "probabilities": {
+        "legitimate": 1.0,
+        "synonym": 0.0,
+        "other": 0.0
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 431,
+    "output_tokens": 46
+  }
+}

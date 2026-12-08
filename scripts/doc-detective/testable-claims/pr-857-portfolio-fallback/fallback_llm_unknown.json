@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "claim_id": "fallback_llm_unknown",
+  "docs_pr": 857,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Fallback example",
+  "claim": "With LLM segmentation, Sensible extracts the segments the LLM doesn't classify as one of the portfolio's document types with the fallback document type.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "fb2_llm",
+      "role": "test",
+      "purpose": "LLM segmentation with w9_forms, described as a W-9 form, as the fallback: the invoice and bank statement aren't W-9s, so only the fallback can route them there.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "llm_auto_insurance_quotes, llm_loss_run_reports, w9_forms",
+      "extraction_id": "7709c8cc-d0ba-41ac-863e-5327861676c0",
+      "config": {
+        "path": "files/fb2_llm.request.json",
+        "sha256": "6682e19778d747b3db4bb93d557f4c83dab55c56095784cf0ce1550241bb0e03"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_fb2_llm.json",
+        "sha256": "9fcad06dd1bf9a3e89cb980e6fef84c78bf73ebcde479efd8f03e3ee01ecab82"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "w9_forms",
+              "catch_all",
+              0,
+              0
+            ],
+            [
+              "llm_auto_insurance_quotes",
+              "portfolio",
+              1,
+              1
+            ],
+            [
+              "w9_forms",
+              "catch_all",
+              2,
+              2
+            ],
+            [
+              "w9_forms",
+              "catch_all",
+              3,
+              3
+            ]
+          ],
+          "actual": [
+            [
+              "w9_forms",
+              "catch_all",
+              0,
+              0
+            ],
+            [
+              "llm_auto_insurance_quotes",
+              "portfolio",
+              1,
+              1
+            ],
+            [
+              "w9_forms",
+              "catch_all",
+              2,
+              2
+            ],
+            [
+              "w9_forms",
+              "catch_all",
+              3,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "fb2_llm_control",
+      "role": "control",
+      "purpose": "The same request without fallback_type: the unclassified pages are dropped. Rules out the LLM choosing w9_forms itself.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "commit": "79464f0105c520525d98a91e085feee1bc926dde",
+        "note": "Production accepted fallback_type; sensible-hq/sensible#3523 and #3524 had deployed. Commit is engine main when the runs were made, not confirmed as the deployed commit"
+      },
+      "doc_type": "llm_auto_insurance_quotes, llm_loss_run_reports, w9_forms",
+      "extraction_id": "da365d20-1e3a-47c3-8792-6ae09731833a",
+      "config": {
+        "path": "files/fb2_llm_control.request.json",
+        "sha256": "644299ef521525d9e566bb46cd92778c9322055a1198285a84aa6dae1dd8ff1a"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_fb2_llm_control.json",
+        "sha256": "06e8615c3bf0882d65eebb1b64f8181283c8d4ca91da68e38a012c3b99079919"
+      },
+      "fields": [
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "llm_auto_insurance_quotes",
+              "portfolio",
+              1,
+              1
+            ]
+          ],
+          "actual": [
+            [
+              "llm_auto_insurance_quotes",
+              "portfolio",
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  },
+  "notes": "With other_documents as the fallback, the LLM chose other_documents by name even without fallback_type (extractions 5082cbe6-8582-4fcd-9ab0-8b3a2272d5e7 and f1662f82-d6f8-4e1d-b469-9a2cd826426f), because LLM segmentation offers every portfolio doc type, the fallback included, as a class (llm-classifier.ts:224). The w9_forms runs isolate the fallback."
+}

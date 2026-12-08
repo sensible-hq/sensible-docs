@@ -1,0 +1,19 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_scenario_first": {
+      "type": "choice",
+      "choice": "scenario",
+      "confidence": 0.91,
+      "probabilities": {
+        "scenario": 0.94,
+        "mechanism": 0.03,
+        "other": 0.03
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 401,
+    "output_tokens": 45
+  }
+}

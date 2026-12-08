@@ -1,0 +1,6 @@
+{
+  "name": "fixture_fallback_loss_run_reports",
+  "schema": {
+    "ocr_engine": "amazon"
+  }
+}

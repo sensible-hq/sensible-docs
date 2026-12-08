@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "claim_id": "batch_segment_requires_portfolio",
+  "docs_pr": 858,
+  "page": "docs/api/batch-api.md",
+  "section": "Steps",
+  "claim": "The Segment Documents With parameter of a create-batch request requires the Portfolio Doc Types parameter.",
+  "claim_kind": "required",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "segment_with_doctype",
+      "role": "test",
+      "purpose": "Segment Documents With on a single-doctype batch fails, and the message names the missing parameter.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production on 2026-11-30, after sensible-hq/sensible#3521 merged on 2026-11-13"
+      },
+      "doc_type": "1040s",
+      "config": {
+        "path": "files/request_segment_with_doctype.json",
+        "sha256": "de9e9baffaf4f21710a4984c34b00bb453816ebe0177a6f99b9e098294df386f"
+      },
+      "document": {
+        "path": "files/request_segment_with_doctype.json",
+        "sha256": "de9e9baffaf4f21710a4984c34b00bb453816ebe0177a6f99b9e098294df386f"
+      },
+      "response": {
+        "path": "files/response_segment_with_doctype.json",
+        "sha256": "d263f4259ac1739351c2366502a31a88aaaa619a487e8c6052acc22192935f44"
+      },
+      "fields": [
+        {
+          "field": "http_status",
+          "expected": 400,
+          "actual": 400
+        },
+        {
+          "field": "response",
+          "expected": "body must have property portfolioDocTypes when property segmentDocumentsWith is present",
+          "actual": "body must have property portfolioDocTypes when property segmentDocumentsWith is present"
+        }
+      ]
+    },
+    {
+      "run_id": "segment_with_portfolio",
+      "role": "control",
+      "purpose": "The same option on a portfolio batch succeeds.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-11-30",
+      "engine": {
+        "note": "Production on 2026-11-30, after sensible-hq/sensible#3521 merged on 2026-11-13"
+      },
+      "doc_type": "1040s",
+      "config": {
+        "path": "files/request_segment_with_portfolio.json",
+        "sha256": "8f0bbaf6eb5ce626d41c3557c2b769ed87c5608667ce14bec73bc865e81307be"
+      },
+      "document": {
+        "path": "files/request_segment_with_portfolio.json",
+        "sha256": "8f0bbaf6eb5ce626d41c3557c2b769ed87c5608667ce14bec73bc865e81307be"
+      },
+      "response": {
+        "path": "files/response_segment_with_portfolio.json",
+        "sha256": "cb3cf41a08c14f85067601a8252e10c614558cf69f4cd045d9e581494e519b24"
+      },
+      "fields": [
+        {
+          "field": "http_status",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "field": "response",
+          "expected": "a batch ID",
+          "actual": "a batch ID"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-11-30"
+  }
+}

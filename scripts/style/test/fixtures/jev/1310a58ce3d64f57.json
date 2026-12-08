@@ -1,0 +1,19 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_gerunds": {
+      "type": "choice",
+      "choice": "noun",
+      "confidence": 0.92,
+      "probabilities": {
+        "nominalization": 0.04,
+        "noun": 0.95,
+        "other": 0.01
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 394,
+    "output_tokens": 45
+  }
+}

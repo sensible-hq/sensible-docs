@@ -1,0 +1,20 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_terminology": {
+      "type": "choice",
+      "choice": "avoided-term",
+      "confidence": 0.99,
+      "probabilities": {
+        "avoided-term": 0.99,
+        "defined-alias": 0.01,
+        "proper-name": 0.0,
+        "other": 0.0
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 525,
+    "output_tokens": 57
+  }
+}
