@@ -23,7 +23,7 @@ The code is `fallbackConfigs` in `src/engine/multi-extract.ts` (L488-509 on `mai
 - If the fallback type is Strict, it returns no configs. `fillUnmatchedPages` and the LLM path treat an empty list as "no fallback configured", so the pages are dropped, with nothing in `errors`.
 - Otherwise it returns the configs without fingerprints, or all configs if every config has one. It never tests their fingerprints.
 
-The rule is the standalone Standard rule for the case where no fingerprint passes, applied without running the test. It fits the customer it was built for, Customer A. Their bank statement doc type had 8 layout configs with fingerprints and 1 LLM config without one, and they asked for a fallback that each of their existing doc types would use if no fingerprints matched. In the end, Sensible set up a separate catch-all doc type for them to use as the fallback, and they tested with it in a development environment. No message confirms which doc type their requests name in `fallback_type`.
+The rule is the standalone Standard rule for the case where no fingerprint passes, applied without running the test. It fits the customer it was built for, Customer A. Their bank statement doc type had 8 layout configs with fingerprints and 1 LLM config without one, and they asked for a fallback that each of their existing doc types would use if no fingerprints matched. In the end, Sensible set up a separate catch-all doc type for them to use as the fallback, and they reported the fallback working in a development environment. No message names the doc type their requests put in `fallback_type`.
 
 ## Why change it
 
@@ -85,7 +85,7 @@ Standard would re-test the same fingerprints with the looser standalone rule, wh
 
 ### Why we shouldn't keep it for that case
 
-- **No one is known to use it.** Customer A asked for a mixed doc type as its own fallback, but Sensible set them up with a separate catch-all doc type instead, and that's the one their testing used. Their account would confirm which doc type their requests name. Question 3 below asks engineering to confirm that no production request names a fallback type with fingerprinted configs.
+- **No one is known to use it.** Customer A asked for a mixed doc type as its own fallback, but Sensible set them up with a separate catch-all doc type instead. No message confirms which doc type their requests name as the fallback, so their account needs checking. Question 3 below asks engineering to confirm that no production request names a fallback type with fingerprinted configs.
 - **The same guarantee is available without it.** A dedicated catch-all doc type whose configs have no fingerprints gets the LLM config on every unclassified range, under today's rule and under this proposal alike. That's what the docs already recommend for a fallback type.
 - **The cost lands on every user.** Keeping the rule keeps an exception to Fingerprint Mode, which every reader of the fingerprint docs has to learn, to protect one setup that nobody is known to run.
 - **The near-miss risk isn't new.** The same mixed doc type has the same risk in a standalone extraction today, and Standard is the behavior customers already accept there.
