@@ -4,10 +4,10 @@
     "sensible_internal_terms": {
       "type": "choice",
       "choice": "user-facing",
-      "confidence": 0.85,
+      "confidence": 0.83,
       "probabilities": {
-        "implementation": 0.1,
-        "user-facing": 0.9,
+        "implementation": 0.11,
+        "user-facing": 0.89,
         "other": 0.0
       }
     }

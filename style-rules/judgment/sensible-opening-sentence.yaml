@@ -17,7 +17,7 @@ check:
       third-person: 'a fragment stating what the feature does: "Extracts lines near the anchor."'
       full-sentence: 'a full sentence instead of a fragment, such as "Use this method to…" or "You can…": an exception
         Frances decides'
-      mechanism: 'describes what the API returns: "Returns a value from…"; rewrite'
+      returns-value: 'describes what the API returns: "Returns a value from…"; rewrite'
       other: none of these
   find:
     kind: first-sentence
@@ -29,7 +29,7 @@ check:
     - '**/draft-*'
   verdicts:
     violation:
-    - mechanism
+    - returns-value
     review:
     - full-sentence
 examples:
@@ -44,5 +44,5 @@ calibration:
   choice_agreement: 1.0
   cases: 8
   model: jev-1.14.0
-  date: '2026-11-30'
+  date: '2026-12-01'
   labels: labels/sensible-opening-sentence.yaml
