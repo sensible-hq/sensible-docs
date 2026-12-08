@@ -665,6 +665,7 @@ def render(rec: dict) -> str:
     stamps = sorted(i["ts"] for i in p["items"] + c["items"] if i["ts"])
     start = f"First prompt or comment {stamps[0][:10]}, merged" if stamps else "Merged"
     lines += [f"{start} {rec['merged'][:10]}. {len(rec['sessions'])} session(s); {window}.", ""]
+    lines += size_check_lines(rec)
     lines += size_lines(rec)
 
     def count(kind_tally, kind):
@@ -728,14 +729,16 @@ def render(rec: dict) -> str:
         for i in biggest:
             lines.append(f"- {i['words']} words, {i['source']}, {i['kind'].replace('_', ' ')}: {_short(i['text'])}")
         lines.append("")
-    if rec.get("guess"):
-        g = rec["guess"]
-        lines += [f"Claude's size guess: {g['size']}. {g['why']}", ""]
-    if rec.get("verdict"):
-        v = rec["verdict"]
-        mine = v.get("size") or v.get("feels")  # records before t-shirt sizes kept about-right, more, or less
-        lines += [f"Your size: {mine}" + (f" ({v['note']})" if v.get("note") else ""), ""]
     return "\n".join(lines)
+
+
+def size_check_lines(rec: dict) -> list[str]:
+    """Claude's t-shirt size guess and Frances's size, shown on every report, even before either is given."""
+    g, v = rec.get("guess"), rec.get("verdict")
+    guess = f"{g['size']}. {g['why']}" if g else "none yet"
+    mine = (v.get("size") or v.get("feels")) if v else None  # older records kept about-right, more, or less
+    return [f"Claude's size guess: {guess}",
+            f"Your size: {mine or 'none yet'}" + (f" ({v['note']})" if v and v.get("note") else ""), ""]
 
 
 def rework(pm: dict) -> int:
@@ -827,8 +830,8 @@ def render_list(records: list[dict]) -> str:
             typed, fmt(round(typed / n, 2) if n else None),
             corrections, fmt(per_1000(corrections, n)),
             sum(ct[k]["count"] for k in counted),
-            after, tested, (r.get("guess") or {}).get("size", ""),
-            (r.get("verdict") or {}).get("size") or (r.get("verdict") or {}).get("feels", "")))
+            after, tested, (r.get("guess") or {}).get("size") or "–",
+            (r.get("verdict") or {}).get("size") or (r.get("verdict") or {}).get("feels") or "–"))
     return "\n".join(rows) + "\n"
 
 
@@ -891,6 +894,7 @@ def measure(pr: int, repo: Path) -> dict:
         "size": size,
         "post_merge": post,
         "claims": claims,
+        "guess": None,
         "verdict": None,
     }
 
@@ -918,7 +922,8 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "list":
-        recs = [json.loads(p.read_text()) for p in sorted((store_dir() / "records").glob("pr-*.json"))]
+        recs = [{"guess": None, "verdict": None, **json.loads(p.read_text())}
+                for p in sorted((store_dir() / "records").glob("pr-*.json"))]
         print(render_list(recs) if recs else "No records yet.", end="")
         return 0
 

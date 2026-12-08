@@ -196,7 +196,7 @@ def test_render_list_shows_both_sizes():
 
 def test_an_old_check_still_shows():
     out = E.render_list([record(verdict={"feels": "more", "note": ""})])
-    assert "| unknown |  | more |" in out
+    assert "| unknown | – | more |" in out
     assert "Your size: more" in E.render(record(verdict={"feels": "more", "note": ""}))
 
 
@@ -360,7 +360,7 @@ def test_render_list_groups_by_kind_and_gives_rework_for_tooling():
     out = E.render_list([tooling_record(), record()])
     rows = out.splitlines()[2:]
     assert rows[0].startswith("| #857 | docs |")
-    assert rows[1] == "| #857 | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – |  |  |"
+    assert rows[1] == "| #857 | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – | – | – |"
 
 
 def test_a_follow_up_squash_with_claudes_trailer_is_still_a_follow_up():
@@ -417,3 +417,9 @@ def test_publish_commits_the_store_and_reports_a_failed_push(tmp_path, capsys):
     E.publish(tmp_path, "#1: nothing new")  # no change, no commit
     log = subprocess.run(["git", "-C", str(tmp_path), "log", "--format=%s"], capture_output=True, text=True).stdout
     assert log.count("\n") == 1
+
+
+def test_every_report_shows_both_sizes_even_before_either_is_given():
+    out = E.render(record())
+    assert "Claude's size guess: none yet" in out and "Your size: none yet" in out
+    assert out.index("Claude's size guess") < out.index("| What you did |")
