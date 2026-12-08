@@ -2,6 +2,10 @@
 
 Status: draft for Frances's review, then for engineering (Horacio). Proposes one behavior change to `fallback_type`, which shipped on 2026-11-16 in sensible-hq/sensible#3523.
 
+## TL;DR
+
+The fallback type always runs as if its Fingerprint Mode were Standard, whatever it's set to. That's the behavior customers already get in Document mode, it removes the silent Strict drop, and the docs need one sentence. The only other change is that a fallback config whose fingerprint passes on an unmatched range would run instead of the configs without fingerprints, matching standalone extraction.
+
 ## The proposal
 
 Fingerprint Mode doesn't apply to the fallback document type. Sensible always chooses the fallback document type's configs as if its Fingerprint Mode were Standard (`fallback_to_all`), whatever the document type is set to.
@@ -24,7 +28,7 @@ The rule is the standalone Standard rule for the case where no fingerprint passe
 ## Why change it
 
 1. **Strict fails silently.** A Strict fallback type extracts no unclassified pages and reports nothing. Every other Strict skip is visible: a standalone extraction returns a 400, and an LLM portfolio adds an `errors` entry. A catch-all that silently catches nothing defeats the reason to name one.
-2. **The fallback type gets an implicit third mode.** Everywhere else, Fingerprint Mode means "test the fingerprints, then apply the mode to the result." For the fallback type, Standard means "don't test", and Strict means "drop everything". The docs have to explain this exception separately, next to the rule that fingerprint segmentation ignores Fingerprint Mode for every other document type. Today's `fingerprint-mode.md` needs a footnote, a paragraph, and a recommendation to get this across.
+2. **The fallback type gets an implicit third mode.** Everywhere else, Fingerprint Mode means "test the fingerprints, then apply the mode to the result." For the fallback type, Standard means "don't test", and Strict means "drop everything". The docs have to explain this exception separately, next to the rule that fingerprint segmentation ignores Fingerprint Mode for every other document type. Today's draft of `fingerprint-mode.md` (sensible-docs#868) needs a footnote, a paragraph, and a recommendation to get this across.
 3. **LLM mode never tests the fallback type's fingerprints.** In fingerprint segmentation, skipping the test is defensible: a page reaches the fallback only after every fingerprint, the fallback type's included, has failed on it. In LLM segmentation, nothing has tested any fingerprint on a range the LLM labeled `unknown`, so the shortcut skips a test that never ran.
 
 ## What changes
