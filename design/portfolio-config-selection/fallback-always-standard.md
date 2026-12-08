@@ -4,7 +4,7 @@ Status: draft for Frances's review, then for engineering (Horacio). Proposes one
 
 ## TL;DR
 
-The fallback type always runs as if its Fingerprint Mode were Standard, whatever it's set to. That's the behavior customers already get in Document mode, it removes the silent Strict drop, and the docs need one sentence. The only other change is that a fallback config whose fingerprint passes on an unmatched range would run instead of the configs without fingerprints, matching standalone extraction.
+The fallback type always runs as if its Fingerprint Mode were Standard, whatever it's set to. That's the behavior customers already get in a standalone extraction, it removes the silent Strict drop, and the docs need one sentence. The only other change is that a fallback config whose fingerprint passes on an unmatched range would run instead of the configs without fingerprints, matching standalone extraction.
 
 ## The proposal
 
@@ -53,7 +53,7 @@ Recommendation: apply Standard there too, so "Fingerprint Mode doesn't apply to 
 
 ## Does it still meet the need
 
-Yes. Customer A's original report called Document mode the expected behavior: in Document mode, a document that no fingerprint matched fell back to the LLM config. Document mode with Standard is exactly this proposal, so a mixed doc type acts the same as a fallback as it does on its own. A dedicated catch-all doc type behaves the same either way.
+Yes. Customer A's original report called standalone extraction the expected behavior: in a standalone extraction, a document that no fingerprint matched fell back to the LLM config. A standalone extraction with Standard is exactly this proposal, so a mixed doc type acts the same as a fallback as it does on its own. A dedicated catch-all doc type behaves the same either way.
 
 ## Compatibility
 
