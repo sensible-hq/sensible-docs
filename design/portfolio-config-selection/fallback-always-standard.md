@@ -33,7 +33,9 @@ The rule is the standalone Standard rule for the case where no fingerprint passe
 
 ## What changes
 
-| On an unclassified page range | Today | Always Standard |
+### Fingerprint segmentation
+
+| On a page range no fingerprint matched | Today | Always Standard |
 | --- | --- | --- |
 | No fingerprint passes, some configs have none | Runs the configs without fingerprints | Same |
 | No fingerprint passes, every config has one | Runs all configs | Same |
@@ -43,13 +45,25 @@ The rule is the standalone Standard rule for the case where no fingerprint passe
 
 The first three rows are the common case, a catch-all doc type of LLM configs without fingerprints, and nothing changes there. Only fallback types with a fingerprinted config, or with Strict set, behave differently.
 
-Row 4 matches standalone extraction. In fingerprint segmentation it only happens on a near miss: a fingerprint that passes 50% of its matches across the range but doesn't match all of a test's matches on one page. In LLM segmentation it's the normal case, because no fingerprint ran before.
+Row 4 matches standalone extraction. In fingerprint segmentation it only happens on a near miss: a fingerprint that passes 50% of its matches across the range but doesn't match all of a test's matches on one page.
 
-### Ranges the LLM assigns to the fallback type itself
+### LLM segmentation
 
-In LLM segmentation, Sensible offers the fallback type to the LLM as one of the classes, so the LLM can assign a range to it directly. Today that range follows the fallback type's own Fingerprint Mode, like any other document type.
+In LLM segmentation, Sensible offers the fallback type to the LLM as one of the classes. So a range can reach the fallback type in two ways: the LLM labels it `unknown`, or the LLM assigns it to the fallback type directly.
 
-Recommendation: apply Standard there too, so "Fingerprint Mode doesn't apply to the fallback document type" holds without an exception. The other choice keeps it a normal class. That's defensible, but it brings back a rule the docs have to explain: Strict applies to the fallback type's pages only when the LLM picked it on purpose.
+| How the range reaches the fallback type | Fallback configs | Today | Always Standard |
+| --- | --- | --- | --- |
+| The LLM labels it `unknown` | No fingerprint passes | Runs the configs without fingerprints, or all configs if every config has one | Same |
+| The LLM labels it `unknown` | A config's fingerprint passes | Ignores the pass, though no fingerprint ran on the range before | Runs the configs whose fingerprints pass |
+| The LLM labels it `unknown` | Fallback type set to Strict | Extracts nothing, reports nothing | Runs as Standard |
+| The LLM assigns it to the fallback type | Fallback type set to Standard | Tests the fingerprints, then applies Standard, like any other document type | Same |
+| The LLM assigns it to the fallback type | Fallback type set to Strict, no fingerprint passes | Skips the range and reports it in `errors` | Runs as Standard |
+
+Row 2 is the normal case in LLM segmentation, not a near miss: nothing tested any fingerprint on an `unknown` range, so today's rule skips the only test the range gets (run `b5c72ab3` below). Row 3 comes from reading the code, not from a run: with a Strict fallback type, the LLM path gets no fallback configs and drops `unknown` ranges without an `errors` entry, the same as fingerprint segmentation.
+
+Rows 4 and 5 are the ranges the LLM assigns to the fallback type itself. Today they follow the fallback type's own Fingerprint Mode, like any other document type. Recommendation: apply Standard there too, so "Fingerprint Mode doesn't apply to the fallback document type" holds without an exception. The other choice keeps the fallback type a normal class for those ranges. That's defensible, but it brings back a rule the docs have to explain: Strict applies to the fallback type's pages only when the LLM picked it on purpose.
+
+Out of scope: when the LLM assigns a range to another document type that skips it in Strict, today the range is reported in `errors`, and the fallback type doesn't pick it up. This proposal doesn't change that. Change 6 in [proposal-compatible.md](proposal-compatible.md) would.
 
 ## Does it still meet the need
 
