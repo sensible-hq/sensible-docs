@@ -12,4 +12,18 @@ Why: a pipeline run on sensible#3557 wrote its example around an invented scenar
 - [x] Tests in `scripts/pipeline/test/` pass
 - [x] Checker run on real transcripts parses MCP calls
 - [x] Design and implementation docs describe the `tool` kind
+
+Second round, from the sensible#3557 run's findings, approved by Frances:
+
+- [x] A step's evidence window closes where the next started step's window opens, for transcript events and commits; later steps than the current one don't close it
+- [x] Partial Reads that together cover every line of a file count as a full read
+- [x] Steps 4 and 5 check the full style pass: every `.claude/style-guide/*.md`, editorial preferences, and revise-doc-style
+- [x] Step 4 says the example runs on `SENSIBLE_API_KEY`, as step 2 does, and why
+- [x] research-feature finds related open and recently merged engine PRs; step 1 checks for it and records them
+- [x] Step 4 adds to step 3's comments and never replaces them; create-docs-example says the same for a commented config
+- [x] Unattended runs: `Run mode:` header, what changes and what doesn't; the Stop hook asks for every step ticked since the last block shown, and a step that hasn't started gets a one-line status
+- [x] The pipeline names other skills' steps by heading; a test checks each named heading exists
+- [x] New "Grade the draft" step 6 runs grade-draft (from #882); later steps renumbered; Claude's blind grades stay out of the evidence block
+- [x] New `update-pipeline` skill, with two routing requests; `skill_overlap.py` and `skill_checks.py` show no problems
+- [x] Tests in `scripts/pipeline/test/` and `scripts/style/test/` pass; checker run on the sensible#3557 transcript
 - [ ] Frances reviews the PR

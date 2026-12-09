@@ -2,10 +2,13 @@
 # Kinds and placeholders are described in design/pipeline-step-evidence/design.md.
 # Placeholders: {engine_pr}, {docs_pr}, {branch}. A check whose placeholder has no value yet is unverified.
 
-# Step 1 follows research-feature in full, then update-docs-from-pr's step 2. research-feature asks for at least
-# 2 phrasings per source, so the Notion and Slack searches need 2 distinct calls each. A `gh search` counts only as a
-# command, not as text inside a heredoc or string, and only with the repo in the same command: by name or as
-# $APP_REPO or $ENGINE_REPO.
+# A `read` check of a step's skill file opens the step's window. A `read` with `opens_window: false`, or with a glob
+# path, is a file the step must read in its window but that doesn't open it, such as the style guides.
+
+# Step 1 follows research-feature in full, then the "Identify affected docs" step of update-docs-from-pr.
+# research-feature asks for at least 2 phrasings per source, so the Notion and Slack searches need 2 distinct calls
+# each. A `gh search` or `gh pr list` counts only as a command, not as text inside a heredoc or string, and only with
+# the repo in the same command: by name or as $APP_REPO or $ENGINE_REPO.
 1:
   - kind: read
     path: .claude/skills/research-feature/SKILL.md
@@ -28,6 +31,9 @@
   - kind: bash
     label: Searched engine repo issues or PRs
     pattern: '(?:^|[;&|(\n]|\bdo|\bthen)\s*gh search (?:issues|prs)\b[^;&|\n]*(?:sensible-hq/sensible(?![-\w])|\$\{?ENGINE_REPO\b)'
+  - kind: bash
+    label: Listed open engine PRs with their changed files
+    pattern: '(?:^|[;&|(\n]|\bdo|\bthen)\s*gh pr list\b(?=[^;&|\n]*(?:sensible-hq/sensible(?![-\w])|\$\{?ENGINE_REPO\b))(?=[^;&|\n]*--json[= ][^;&|\n]*\bfiles\b)(?![^;&|\n]*--state[= ]+(?:closed|merged)\b)'
   - kind: bash
     label: Searched for an existing docs PR
     pattern: 'gh pr list.*sensible#{engine_pr}\b'
@@ -53,12 +59,22 @@
     label: Example draft has comments
     root: main
     path: drafts/{engine_pr}-example.md
-    contains: '//'
+    contains: '/\*|//'
   - kind: checklist
 
+# Steps 4 and 5 commit docs, so they need the full style pass that CLAUDE.md requires before a docs commit.
 4:
   - kind: read
     path: .claude/skills/create-docs-example/SKILL.md
+  - kind: read
+    label: Read every style guide in `.claude/style-guide/`
+    path: .claude/style-guide/*.md
+  - kind: read
+    path: .claude/preferences/editorial-preferences.md
+    opens_window: false
+  - kind: read
+    path: .claude/skills/revise-doc-style/SKILL.md
+    opens_window: false
   - kind: commit
     label: Committed a docs change on the docs branch
     path: docs/
@@ -70,6 +86,15 @@
 5:
   - kind: read
     path: .claude/skills/update-docs-from-pr/SKILL.md
+  - kind: read
+    label: Read every style guide in `.claude/style-guide/`
+    path: .claude/style-guide/*.md
+  - kind: read
+    path: .claude/preferences/editorial-preferences.md
+    opens_window: false
+  - kind: read
+    path: .claude/skills/revise-doc-style/SKILL.md
+    opens_window: false
   - kind: bash
     label: Ran Vale on the changed pages
     pattern: '\bvale\b.*docs/'
@@ -81,7 +106,21 @@
     path: docs/
   - kind: checklist
 
+# Step 6 runs grade-draft: Claude's blind grades, then Frances's. Her grades stop even an unattended run. Claude's
+# grades go in on the command line, so the block doesn't show that command: the report comes before she grades.
 6:
+  - kind: read
+    path: .claude/skills/grade-draft/SKILL.md
+  - kind: bash
+    label: Saved Claude's blind grades
+    pattern: 'draft_grade\.py claude\s+{docs_pr}\b'
+    show_command: false
+  - kind: bash
+    label: Saved Frances's grades
+    pattern: 'draft_grade\.py frances\s+{docs_pr}\b'
+  - kind: checklist
+
+7:
   - kind: read
     path: .claude/skills/extract-testable-claims/SKILL.md
   - kind: bash
@@ -89,7 +128,7 @@
     pattern: 'score_claims\.py'
   - kind: checklist
 
-7:
+8:
   - kind: read
     path: .claude/skills/add-doc-tests/SKILL.md
   - kind: file
@@ -104,11 +143,11 @@
     path: docs/
   - kind: checklist
 
-# Step 8 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
-8:
+# Step 9 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
+9:
   - kind: checklist
 
-9:
+10:
   - kind: read
     path: .claude/skills/effort-report/SKILL.md
   - kind: bash

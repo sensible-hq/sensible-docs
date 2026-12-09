@@ -20,6 +20,14 @@
   heading: Step 6 — Write the example section
   rule: sensible-example-heading-verb
   reason: Says when to add example headings, not how to name them; compatible.
+- file: .claude/skills/create-docs-example/SKILL.md
+  heading: Step 6 — Write the example section
+  rule: sensible-example-bold-labels
+  reason: 'Review: the portfolio layout copies the Fingerprint example in portfolio.md, which labels its parts with ### Config and ### Output headings; single-config examples use bold labels. Surfaced when pipeline PR #881 changed the comment guidance in this section.'
+- file: .claude/skills/research-feature/SKILL.md
+  heading: Step 6 — Report
+  rule: sensible-internal-terms
+  reason: The report goes to the technical writer, not a docs page; asking for answers in the user's terms rather than the engine's agrees with the rule.
 - file: .claude/skills/quickbooks/SKILL.md
   heading: 'Phase 4: Run the integration'
   rule: sensible-internal-terms
