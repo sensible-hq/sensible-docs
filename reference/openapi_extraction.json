@@ -496,7 +496,7 @@
       "get": {
         "operationId": "retrieving-results",
         "summary": "Retrieve extraction by ID",
-        "description": "Use this endpoint in conjunction with asynchronous extraction requests to retrieve your results.\nYou can also use this endpoint to retrieve the results for documents extractions from the synchronous /extract endpoint.\nTo poll extraction status, check the `status` field in this endpoint's response.\nWhen the extraction completes, the returned status is `COMPLETE` and the response includes results in the\n`parsed_document` field.  For fields in the extraction for which Sensible couldn't find a value, Sensible returns null.\n",
+        "description": "Use this endpoint in conjunction with asynchronous extraction requests to retrieve your results.\nYou can also use this endpoint to retrieve the results for documents extractions from the synchronous /extract endpoint.\nTo poll extraction status, check the `status` field in this endpoint's response.\nWhen the extraction completes, the returned status is `COMPLETE` and the response includes results in the\n`parsed_document` field.  For fields in the extraction for which Sensible couldn't find a value, Sensible returns null.\nIf you deleted the extraction, the response includes a `deleted` timestamp and omits the document's extracted data and download URLs.\n",
         "parameters": [
           {
             "$ref": "#/components/parameters/id"
@@ -531,6 +531,53 @@
           },
           "415": {
             "$ref": "#/components/responses/415"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/extractions/{id}": {
+      "delete": {
+        "operationId": "delete-extraction",
+        "summary": "Delete extraction",
+        "description": "Permanently deletes an extraction's document and extracted data, including the converted PDF and any Excel or CSV files Sensible generated from the extraction alone. Sensible keeps a record of the extraction without its content, for example its document name, status, timestamps, and page count, so the extraction still counts toward billing and statistics in your Sensible account.\n\nYou can delete an extraction once its status is `COMPLETE` or `FAILED`. You can't delete an extraction that an email processor created.\n\nAfter you delete an extraction:\n- The [Retrieve extraction by ID](ref:retrieving-results) endpoint returns the record with a `deleted` timestamp and without extracted data or download URLs.\n- The [Get Excel extraction](ref:get-excel-extraction) and [Get CSV extraction](ref:get-csv-extraction) endpoints return 404 for any request that includes the extraction. Sensible doesn't delete a spreadsheet it generated from this extraction together with other extractions, but it stops serving that spreadsheet.\n- Sensible rejects edits to the extraction's extracted data.\n\nIf you delete an extraction again, Sensible repeats the deletion and keeps the original `deleted` timestamp.\n\nSensible turns on this endpoint per account. To turn it on for your Sensible account, contact Sensible support.\n",
+        "tags": [
+          "Retrieve extractions"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Extraction deleted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "title": "Bad Request",
+                  "type": "string",
+                  "example": "Extractions created by a processor cannot be deleted."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
           },
           "500": {
             "$ref": "#/components/responses/500"
@@ -925,6 +972,41 @@
               "title": "Sensible encountered an unknown error",
               "type": "string",
               "example": "Sensible encountered an unknown error"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Forbidden",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "title": "Forbidden",
+              "type": "string",
+              "example": "Feature not activated"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Not Found",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "title": "Not Found",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflict",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "title": "Conflict",
+              "type": "string",
+              "example": "Extraction is still running and can be deleted once it completes or fails."
             }
           }
         }
@@ -1681,6 +1763,9 @@
               },
               "extra_data": {
                 "$ref": "#/components/schemas/ExtraDataRecord"
+              },
+              "deleted": {
+                "$ref": "#/components/schemas/ExtractionDeleted"
               }
             }
           }
@@ -1705,6 +1790,9 @@
           },
           "completed": {
             "$ref": "#/components/schemas/ExtractionCompleted"
+          },
+          "deleted": {
+            "$ref": "#/components/schemas/ExtractionDeleted"
           },
           "status": {
             "$ref": "#/components/schemas/ExtractionStatus"
@@ -2009,6 +2097,9 @@
           },
           "completed": {
             "$ref": "#/components/schemas/ExtractionCompleted"
+          },
+          "deleted": {
+            "$ref": "#/components/schemas/ExtractionDeleted"
           },
           "status": {
             "$ref": "#/components/schemas/ExtractionStatus"
@@ -2766,6 +2857,12 @@
           "documentType",
           "error"
         ]
+      },
+      "ExtractionDeleted": {
+        "type": "string",
+        "format": "date-time",
+        "example": "2026-11-24T18:02:11.508Z",
+        "description": "Date and time you deleted the extraction's document and extracted data. Present only for deleted extractions. For more information, see [Delete extraction](ref:delete-extraction)."
       }
     }
   }
