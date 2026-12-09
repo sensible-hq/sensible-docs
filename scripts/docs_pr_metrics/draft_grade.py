@@ -30,9 +30,9 @@ from effort import check_private, publish
 RUBRIC = "draft-grade-v1"
 
 QUESTIONS = [
-    ("place", "Does it sit where a reader with this goal would look, and fit the goals they already bring to Sensible?"),
+    ("information architecture", "Is it placed and organized where a reader with this goal would look, and does it fit the goals they already bring to Sensible?"),
     ("example", "Does its example or scenario show a real reader's situation and why the feature matters? If it has none, does it need none?"),
-    ("purpose", "Does the content deliver what the page is for, with nothing missing between the two?"),
+    ("purpose", "Does it convey, clearly and as simply as possible, the purpose of the feature or the problem it solves, in the context of the product's overall feature set?"),
     ("gaps", "Can a reader get from their goal to a result with no missing step and no missing concept?"),
     ("size", "Is it right-sized: as long as the reader's goal needs, and no longer?"),
 ]
