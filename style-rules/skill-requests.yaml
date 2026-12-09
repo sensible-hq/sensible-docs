@@ -75,10 +75,6 @@
   expect: integration-guide-generator
 - request: 'Regenerate the SenseML style guide from the current reference pages'
   expect: style-guide-generator-senseml
-- request: 'Does sensible#3530 need any docs work, or can we skip it?'
-  expect: categorize-pr
-- request: 'Triage app PR 2214: document, investigate, or skip?'
-  expect: categorize-pr
 - request: 'Why did we build the portfolio fallback type? Look at sensible#3502 before I write the docs'
   expect: research-feature
 - request: 'Who asked for capped extraction errors, and what problem does it solve for them?'

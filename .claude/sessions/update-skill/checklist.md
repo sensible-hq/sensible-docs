@@ -21,6 +21,7 @@ Started: 2026-09-08. Updated: 2026-12-09.
   - [x] All three: add `Bash(git worktree:*)` to allowed-tools
 
 - [x] Break categorization logic out of the changelog skill into a standalone `categorize-pr` skill
+  - Dropped 2026-12-09: Frances is building PR categorization and labeling separately, so this PR no longer adds `categorize-pr`.
   - Done as a standalone skill that reads the shared rules file; `fetch-release-prs.md` still annotates from the rules file directly rather than calling the skill
   - Categorization rules live in `.claude/skills/changelog/references/categorization-rules.md`
   - Current usage is in `fetch-release-prs.md` Step 3 (annotation step)
