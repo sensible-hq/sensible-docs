@@ -46,7 +46,7 @@ A change to what a step does usually changes what proves it. Change these togeth
 - `.claude/hooks/pipeline_evidence_gate.py`, if what the hook asks for changes.
 - `design/pipeline-step-evidence/design.md` and `implementation.md`, if a check kind, the windows, or the hook changes.
 
-Write the skill text the way the existing text is written: terse, complete sentences that say why. Don't use shorthand codes for findings or steps in any file, commit, or PR text.
+Match the voice of the existing skill text. Name findings and steps in words, not shorthand codes, in every file, commit, and PR text.
 
 ## Step 4 — Check the cross-skill references
 
