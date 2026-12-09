@@ -2,7 +2,7 @@
   "schema_version": 1,
   "claim_id": "tv_circular_definitions",
   "docs_pr": 879,
-  "page": "docs/Senseml reference/concepts/type-variables.md",
+  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
   "section": "Troubleshooting",
   "claim": "Definitions that refer to each other in a cycle return null for the field with a configuration error.",
   "claim_kind": "empty, null, or missing input",

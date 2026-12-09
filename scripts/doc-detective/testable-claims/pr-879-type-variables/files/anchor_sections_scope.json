@@ -1,0 +1,53 @@
+{
+ "fields": [
+  {
+   "type": "anchorDefinition",
+   "name": "new_car",
+   "anchor": {
+    "start": "Price 2",
+    "match": "New Car"
+   }
+  },
+  {
+   "id": "prices",
+   "type": "sections",
+   "range": {
+    "anchor": {
+     "match": {
+      "type": "equals",
+      "text": "Price 2"
+     }
+    },
+    "stop": {
+     "type": "equals",
+     "text": "nonexistent stop text"
+    }
+   },
+   "fields": [
+    {
+     "id": "outer_def",
+     "anchor": {
+      "ref": "new_car"
+     },
+     "method": {
+      "id": "row"
+     }
+    },
+    {
+     "type": "anchorDefinition",
+     "name": "inner",
+     "anchor": "New Car"
+    },
+    {
+     "id": "inner_def",
+     "anchor": {
+      "ref": "inner"
+     },
+     "method": {
+      "id": "row"
+     }
+    }
+   ]
+  }
+ ]
+}

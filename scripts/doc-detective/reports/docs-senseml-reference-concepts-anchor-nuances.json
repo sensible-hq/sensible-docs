@@ -1,0 +1,12 @@
+{
+  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "report": "docs-senseml-reference-concepts-anchor-nuances.html",
+  "commit": "8fd27e259",
+  "uncommitted": true,
+  "tested_at": "2026-12-09 19:33 UTC",
+  "environment": "prod",
+  "overall": "pass",
+  "tests": {
+    "extract_type_variables": "pass"
+  }
+}

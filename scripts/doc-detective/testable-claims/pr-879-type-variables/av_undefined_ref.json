@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "claim_id": "av_undefined_ref",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "section": "Troubleshooting",
+  "claim": "An anchor ref to an undefined name returns null for the field with a configuration error.",
+  "claim_kind": "empty, null, or missing input",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "anchor_undefined",
+      "role": "test",
+      "purpose": "The field with the undefined anchor ref is null with a configuration error, and a control field in the same config extracts.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_anchor_undefined",
+      "extraction_id": "605c993a-4e2b-4671-b98e-5810c3b538e1",
+      "config": {
+        "path": "files/anchor_undefined.json",
+        "sha256": "9a9214c123292364c0836b4319922b3d87b03a4e264cd3fce949ffef081cc5fa"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_anchor_undefined.json",
+        "sha256": "96388591d97b4049b4b771305f5f8d23fb5073ef347b85143321ac31483c1e80"
+      },
+      "fields": [
+        {
+          "field": "price",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "control",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        },
+        {
+          "field": "errors",
+          "expected": [
+            "ConfigurationError: Undefined named anchor doesnt_exist"
+          ],
+          "actual": [
+            "ConfigurationError: Undefined named anchor doesnt_exist"
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}

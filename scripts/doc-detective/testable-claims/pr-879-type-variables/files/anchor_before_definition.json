@@ -1,0 +1,30 @@
+{
+ "fields": [
+  {
+   "id": "before",
+   "anchor": {
+    "ref": "new_car"
+   },
+   "method": {
+    "id": "row"
+   }
+  },
+  {
+   "type": "anchorDefinition",
+   "name": "new_car",
+   "anchor": {
+    "start": "Price 2",
+    "match": "New Car"
+   }
+  },
+  {
+   "id": "after",
+   "anchor": {
+    "ref": "new_car"
+   },
+   "method": {
+    "id": "row"
+   }
+  }
+ ]
+}

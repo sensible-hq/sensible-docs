@@ -1,20 +1,20 @@
 ---
-title: Anchor variables
-excerpt: Define and reuse anchor variables in Sensible for concise syntax, including examples with named anchors and conditional extraction across multiple fields.
+title: Variables
+excerpt: Define an anchor or a type once and refer to it by name from many fields, so that changing it takes one edit.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Define and reuse anchor variables in Sensible for concise syntax, including examples with named anchors and conditional extraction across multiple fields.
+  description: Define an anchor or a type once and refer to it by name from many fields, so that changing it takes one edit.
   robots: index
 next:
   description: ''
 ---
-**Note:** If you're familiar with Sensible, this detailed topic is for you. If you're new to Sensible, see [anchor](doc:anchor).
+**Note:** If you're familiar with Sensible, this detailed topic is for you. If you're new to Sensible, see [Anchor](doc:anchor) and [Types](doc:types).
 
-This topic covers defining and reusing anchor definitions for concise syntax.
+You can define an anchor or a type once, and then refer to it by name from many fields. To change it, you edit one definition rather than every copy.
 
-## Reuse anchor variables
+## Anchor variables
 
 You can reuse anchors by defining them and then referring to them as variables. For example, reuse a complex anchor for concise syntax:
 
@@ -103,3 +103,192 @@ You can define named anchors in conditional extraction and refer to them in subs
 ```
 
 For more information, see [Conditional execution](doc:conditional).
+
+## Type variables
+
+When many fields in a config extract data in the same format, you can define the type for that format once and refer to it by name from each field. For example, if 20 fields extract European-formatted amounts such as `24 000,50`, define a [Compose](doc:types#compose) type that parses them, and refer to it from all 20 fields. To change how Sensible parses those amounts, you then edit one definition rather than 20 copies.
+
+To define a type variable, add an entry to the `fields` array with the following parameters:
+
+| key | value | description |
+| :-- | :---- | :---------- |
+| type (**required**) | `typeDefinition` | |
+| name (**required**) | string | The name that fields use to refer to the type. |
+| definition (**required**) | [type](doc:types) | The type to reuse, in any form that the Type parameter accepts, for example, `"number"` or a Compose type object. |
+
+To use the type, write `{"ref": "<name>"}` where you'd otherwise write the type. The ref object takes no other parameters. For example, Sensible doesn't publish a config that contains `{"ref": "euAmount", "roundTo": 2}`. If a field needs a variation of a named type, define a second named type or write the type inline.
+
+You can use a ref in the following places:
+
+- the Type parameter of a field or a [computed field](doc:computed-field-methods#parameters)
+- the Type parameter of a table column, a [List](doc:list) method property, or a [Query Group](doc:query-group) query
+- the [Type Filters](doc:method#parameters) parameter
+- inside a [Compose](doc:types#compose) or [Any](doc:types#any) type
+- inside another type definition
+
+{/* tested claims {"ids": ["tv_ref_takes_no_other_parameters", "tv_ref_positions_match_inline_types"]} */}
+
+### Example
+
+The following example defines a type that parses amounts with spaces between thousands and a comma before the decimals, such as `24 000,50`, and reuses it in two fields. A third field parses amounts with periods between thousands, such as `12.350,00`, using an inline type that reuses part of the first definition.
+
+{/* code test {"testId": "extract_type_variables", "description": "Run the example config on the example document and check the documented output"} */}
+
+**Config**
+
+{/* inline config */}
+```json
+/* Sensible uses JSON5 to support in-line comments*/
+{
+  "fields": [
+    {
+      /* define a type that turns a trailing comma decimal into a period decimal, for example, "12350,00" to "12350.00" */
+      "type": "typeDefinition",
+      "name": "commaDecimal",
+      "definition": {
+        "id": "replace",
+        "pattern": ",(\\d{2})$",
+        "replaceWith": ".$1"
+      }
+    },
+    {
+      /* define a type for amounts such as "24 000,50". definitions can use other definitions */
+      "type": "typeDefinition",
+      "name": "euAmount",
+      "definition": {
+        "id": "compose",
+        "types": [
+          {
+            /* remove the spaces between thousands, for example, "24 000,50" to "24000,50" */
+            "id": "replace",
+            "pattern": " ",
+            "replaceWith": ""
+          },
+          {
+            "ref": "commaDecimal"
+          },
+          "number"
+        ]
+      }
+    },
+    {
+      "id": "new_car_price", /* user-friendly ID for extracted target data */
+      "anchor": { /* an anchor is text that always occurs in the same position relative to your target data. */
+        "start": "Price 2", /* optional. ignore everything before this line */
+        "match": "New Car" /* locates the anchor line. accepts a single Match object or an array of Match objects */
+      },
+      "type": { /* Sensible formats extracted data as this data type, or returns null if it doesn't recognize extracted data as the specified type */
+        "ref": "euAmount"
+      },
+      "method": {
+        "id": "row" /* target data to extract is distributed on same horizontal line as anchor */
+      }
+    },
+    {
+      "id": "used_car_price",
+      "anchor": {
+        "start": "Price 2",
+        "match": "Used Car"
+      },
+      "type": {
+        /* reuse the same type in a second field */
+        "ref": "euAmount"
+      },
+      "method": {
+        "id": "row"
+      }
+    },
+    {
+      "id": "used_car_price_dotted",
+      "anchor": {
+        "start": "Price 1",
+        "match": "Used Car"
+      },
+      "type": {
+        /* for amounts such as "12.350,00", write a variation inline and reuse commaDecimal in it */
+        "id": "compose",
+        "types": [
+          {
+            /* remove the periods between thousands, for example, "12.350,00" to "12350,00" */
+            "id": "replace",
+            "pattern": "\\.",
+            "replaceWith": ""
+          },
+          {
+            "ref": "commaDecimal"
+          },
+          "number"
+        ]
+      },
+      "method": {
+        "id": "row"
+      }
+    }
+  ]
+}
+```
+
+**Example document**\
+The following image shows the example document used with this example config:
+
+![Click to enlarge](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/images/final/type_variables.png)
+
+{/* inline document */}
+
+| Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/type_variables.pdf) |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+
+**Output**
+
+{/* inline output */}
+```json
+{
+  "new_car_price": {
+    "source": "24000.50",
+    "value": 24000.5,
+    "type": "number"
+  },
+  "used_car_price": {
+    "source": "12350.00",
+    "value": 12350,
+    "type": "number"
+  },
+  "used_car_price_dotted": {
+    "source": "12350.00",
+    "value": 12350,
+    "type": "number"
+  }
+}
+```
+{/* code test end */}
+
+## Where a variable is available
+
+Anchor variables and type variables follow the same rules:
+
+- **Order matters.** A field can use a variable only if the definition comes before the field in the same `fields` array. A definition can use definitions that come after it, as long as all of them come before the field that uses it.
+- **Conditional fields share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of a [Conditional](doc:conditional) method is available to the fields after the conditional field. So you can define the same name differently in each branch, as the preceding anchor example shows.
+- **Sections don't see definitions from outside the section.** To use a variable in [sections](doc:sections), define it in the section's `fields` array.
+- **The Add Computed Fields method doesn't see definitions from outside it.** To use a type variable in the [Add Computed Fields](doc:add-computed-fields) method, define it in that method's `fields` array.
+- **Definitions don't cross configs.** Each config starts with no variables.
+
+{/* tested claims {"ids": ["tv_definition_before_field", "tv_definition_uses_later_definition", "tv_conditional_branch_definitions", "tv_sections_scope", "av_definition_before_field", "av_sections_scope"]} */}
+
+## Troubleshooting
+
+Sensible returns a `configuration` error for a ref to an undefined name, for variables that refer to each other in a cycle, and for a type variable that takes more than 1,000 ref lookups to resolve. For example:
+
+```json
+{
+  "field_id": "new_car_price",
+  "message": "ConfigurationError: Undefined named type euAmout",
+  "type": "configuration"
+}
+```
+
+Sensible checks a ref when a field uses it, so it doesn't report a bad ref when you save the config, or in a field that it skips. When a ref fails, the field returns null. For a type variable, the following cases differ:
+
+- In a [Query Group](doc:query-group) method, all the fields in the query group return null.
+- In [cell rows](doc:cell-rows), a computed field returns null in each row. If you list the field in the Required Fields parameter, Sensible drops every row and reports no error.
+
+{/* tested claims {"ids": ["tv_undefined_ref", "tv_circular_definitions", "av_undefined_ref", "av_circular_definitions"]} */}

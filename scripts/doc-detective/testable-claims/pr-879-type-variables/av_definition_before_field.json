@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "claim_id": "av_definition_before_field",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "section": "Where a variable is available",
+  "claim": "A field can use an anchor variable only if the definition comes before the field in the same fields array.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "anchor_before_definition",
+      "role": "test",
+      "purpose": "The same anchor ref fails in a field before the definition and works in a field after it, in one extraction.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_anchor_before_definition",
+      "extraction_id": "f34f2097-8e31-40c3-83ab-3a54721cff79",
+      "config": {
+        "path": "files/anchor_before_definition.json",
+        "sha256": "d8fd23b6b687d6d0e8be1921894fa4d72e4725f4e3a96499d345d12b95127a4b"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_anchor_before_definition.json",
+        "sha256": "4e394798759935df81146a4b53271c36f9f154589490b87f1adec4fc189dbd57"
+      },
+      "fields": [
+        {
+          "field": "before",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "after",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        },
+        {
+          "field": "errors",
+          "expected": [
+            "ConfigurationError: Undefined named anchor new_car"
+          ],
+          "actual": [
+            "ConfigurationError: Undefined named anchor new_car"
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}
