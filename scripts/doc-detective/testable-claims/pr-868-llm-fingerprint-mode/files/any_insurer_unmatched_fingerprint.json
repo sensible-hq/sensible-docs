@@ -1,0 +1,36 @@
+{
+  "fields": [
+    {
+      "method": {
+        "id": "queryGroup",
+        "queries": [
+          {
+            "id": "insurer",
+            "description": "name of the insurance company that issues the quoted policy"
+          },
+          {
+            "id": "policy_period",
+            "description": "policy period or effective dates"
+          },
+          {
+            "id": "each_occurrence_limit",
+            "description": "each occurrence limit of liability",
+            "type": "currency"
+          }
+        ]
+      }
+    }
+  ],
+  "fingerprint": {
+    "tests": [
+      {
+        "type": "includes",
+        "text": "zebra mutual"
+      },
+      {
+        "type": "includes",
+        "text": "zebra policy schedule"
+      }
+    ]
+  }
+}

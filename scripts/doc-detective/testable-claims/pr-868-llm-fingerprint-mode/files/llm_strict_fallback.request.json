@@ -1,0 +1,21 @@
+{
+  "body": {
+    "document_url": "https://raw.githubusercontent.com/sensible-hq/sensible-docs/strict-fingerprints-llm-portfolio/assets/pdfs/portfolio_insurance_quotes.pdf",
+    "types": [
+      "exp_llm_fpm_strict",
+      "other_documents"
+    ],
+    "segment_documents_with": "llm",
+    "fallback_type": "other_documents"
+  },
+  "doc_types": {
+    "exp_llm_fpm_strict": {
+      "fingerprint_mode": "strict",
+      "description": "An insurance quote that lists the coverages, limits, and premiums an insurer offers for a policy",
+      "configs": {
+        "anyco": "anyco.json",
+        "any_insurer": "any_insurer.json"
+      }
+    }
+  }
+}
