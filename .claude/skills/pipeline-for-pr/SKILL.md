@@ -23,7 +23,7 @@ End every step's report with its evidence block, which a script writes rather th
 python3 scripts/pipeline/step_evidence.py --checklist <checklist>
 ```
 
-It checks the current step, the first one neither ticked nor skipped, against `evidence.yaml` in this skill's folder: that you read the step's skill file in full, ran its commands, produced its files and commits, and filled its checklist fields. Each line links to the transcript line, file line, or commit that proves it. Paste the block verbatim. If a line is ❌ or ⚠️, explain it after the block, and don't edit the block. The `Stop` hook `.claude/hooks/pipeline_evidence_gate.py` runs the same check and won't let a turn end until the current block has been shown, so a step can't be reported without its evidence.
+It checks the current step, the first one neither ticked nor skipped, against `evidence.yaml` in this skill's folder: that you read the step's skill files in full, ran its commands and searches, produced its files and commits, and filled its checklist fields. Each line links to the transcript line, file line, or commit that proves it. Paste the block verbatim. If a line is ❌ or ⚠️, explain it after the block, and don't edit the block. The `Stop` hook `.claude/hooks/pipeline_evidence_gate.py` runs the same check and won't let a turn end until the current block has been shown, so a step can't be reported without its evidence.
 
 Keep one docs branch, one worktree, and one docs PR for the whole run. Step 4 creates them, and every later step reuses them.
 
@@ -31,26 +31,28 @@ Before step 1, copy `checklist-template.md` from this skill's folder to `.claude
 
 ## Step 1 — Research the PR
 
-Follow steps 1 and 2 of `.claude/skills/update-docs-from-pr/SKILL.md` to read the PR, its related PRs, and the docs it affects. Then find out where the change stands:
+Follow `.claude/skills/research-feature/SKILL.md` in full with the PR number and the hints, so the docs are written around a real customer need rather than around the diff. Then follow step 2 of `.claude/skills/update-docs-from-pr/SKILL.md` to find and read the docs the PR affects. Skip that skill's step 1, which research-feature's step 1 covers, but read the diff (`gh pr diff`) too, because the report lists every changed parameter and default. Then find out where the change stands:
 
 ```
 gh pr view <pr-number> --repo "$ENGINE_REPO" --json state,mergedAt,baseRefName,labels,files
 gh pr list --repo "$DOCS_REPO" --state all --search "sensible#<pr-number>" --json number,title,state
 ```
 
-Report:
+Report research-feature's five answers, with their source links and the sources that came up empty, then:
 - Whether the change is merged into the engine's default branch, or is still in an open PR.
 - What changed for users: new or changed parameters, behaviors, and defaults.
 - The doc pages it affects, and whether a docs PR already covers it.
 - Any extractor directories under `extractors/` in the PR. Step 2 uploads these.
 
+Record the research in the checklist, with customers anonymized as research-feature requires, because the checklist is committed.
+
 ## Step 2 — Upload the extractor
 
 Follow `.claude/skills/upload-pr-extractor/SKILL.md` with the PR number.
 
-If the PR has no extractor directory with both a config and a golden PDF, adapt instead of stopping. Build a config from the PR's tests and Frances's feedback on step 1, pick a sample PDF with her, and upload them with `scripts/upload_pr_extractor.py`.
+If the PR has no extractor directory with both a config and a golden PDF, adapt instead of stopping. Build a config from the PR's tests and Frances's feedback on step 1, pick a sample PDF with her that fits the use case step 1 found, and upload them with `scripts/upload_pr_extractor.py`.
 
-Report the Sensible app URLs. Frances works on the example in the app until she settles on a config. Her reply names that config: a file, a pasted config, or a document type and config name in her Sensible account.
+Report the Sensible app URLs, and say whether the uploaded example matches step 1's use case. Frances works on the example in the app until she settles on a config. Her reply names that config: a file, a pasted config, or a document type and config name in her Sensible account.
 
 ## Step 3 — Comment the example config
 
@@ -60,7 +62,7 @@ Report the commented config. Frances may change the comments. Repeat until she s
 
 ## Step 4 — Write the example page
 
-Create the docs branch and worktree as `CLAUDE.md` describes, then follow `.claude/skills/create-docs-example/SKILL.md`. Use the settled config and comments from step 3 rather than the extractor directory's config. If Frances wants a standalone example page rather than an example section on an existing page, create the page in the docs area she names and add it to that area's `index.md`.
+Create the docs branch and worktree as `CLAUDE.md` describes, then follow `.claude/skills/create-docs-example/SKILL.md`. Use the settled config and comments from step 3 rather than the extractor directory's config. Frame the example around step 1's real-world use case rather than an invented scenario, and if step 1 marked the use case inferred, say so in the report. If Frances wants a standalone example page rather than an example section on an existing page, create the page in the docs area she names and add it to that area's `index.md`.
 
 Commit, push, and open the docs PR. List the source PR as `sensible-hq/sensible#<pr-number>` in the body, because `close-docs-pr` finds the PRs to relabel from these references.
 

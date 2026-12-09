@@ -23,7 +23,7 @@ python3 scripts/pipeline/step_evidence.py --checklist <checklist> --step 3 --jso
 
 ## Adding a check
 
-Add an entry under the step in `evidence.yaml`. The kinds are `read`, `bash`, `file`, `commit`, `pr_body`, and `checklist`, described in `design.md`. Patterns are Python regular expressions; `{engine_pr}`, `{docs_pr}`, and `{branch}` fill in from the checklist header, escaped. A kind that doesn't exist yet needs a branch in `check()` in `step_evidence.py` and a test.
+Add an entry under the step in `evidence.yaml`. The kinds are `read`, `bash`, `tool`, `file`, `commit`, `pr_body`, and `checklist`, described in `design.md`. A `tool` check's `name` is a regular expression for the whole tool name, such as `mcp__\w*Notion\w*__notion-search`; find a tool's name in a session transcript's `tool_use` entries. Patterns are Python regular expressions; `{engine_pr}`, `{docs_pr}`, and `{branch}` fill in from the checklist header, escaped. A kind that doesn't exist yet needs a branch in `check()` in `step_evidence.py` and a test.
 
 ## Testing
 

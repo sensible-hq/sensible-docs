@@ -50,8 +50,9 @@ class Event:
     ts: datetime
     file: Path
     line: int
-    kind: str  # read, bash, skill, text
-    value: str
+    kind: str  # read, partial_read, bash, skill, text, tool
+    value: str  # the file, command, skill, or text; for a tool, its name
+    input: str = ""  # for a tool, its input as JSON
 
     @property
     def link(self) -> str:
@@ -157,6 +158,9 @@ def load_events(paths: list[Path]) -> list[Event]:
                         }.get(item.get("name"), (None, None))
                         if kind:
                             events.append(Event(ts, path, n, kind, value or ""))
+                        elif item.get("name"):
+                            # Any other tool, such as an MCP search: its name and its input, for `tool` checks.
+                            events.append(Event(ts, path, n, "tool", item["name"], json.dumps(inp, sort_keys=True)))
     events.sort(key=lambda e: e.ts)
     return events
 
@@ -182,14 +186,13 @@ def is_read(event: Event, path: str) -> bool:
 
 
 def step_windows(spec: dict, events: list[Event], upto: int) -> dict[int, tuple[datetime | None, Event | None]]:
-    """For each step, when its window opens and the read that opened it. A step's read only counts after the
-    previous step's window opened, so a later step can't reuse an earlier step's read of the same file."""
+    """For each step, when its window opens and the read that opened it. The window opens at the first read of
+    any of the step's skill files that comes after the previous step's window opened, so a later step can't
+    reuse an earlier step's read of the same file."""
     windows, start = {}, None
     for n in sorted(k for k in spec if k <= upto):
-        path = next((c["path"] for c in spec[n] if c["kind"] == "read"), None)
-        hit = None
-        if path:
-            hit = next((e for e in events if (start is None or e.ts > start) and is_read(e, path)), None)
+        paths = [c["path"] for c in spec[n] if c["kind"] == "read"]
+        hit = next((e for e in events if (start is None or e.ts > start) and any(is_read(e, p) for p in paths)), None)
         if hit:
             start = hit.ts
         windows[n] = (start, hit)
@@ -233,7 +236,8 @@ def check(c: dict, ctx: dict) -> Result:
     try:
         if kind == "read":
             label = f"Read `{c['path']}`"
-            hit = ctx["read_hit"]
+            # A step with several skill files opens its window at the first one read; each must be read in it.
+            hit = ctx["read_hit"] and next((e for e in ctx["events"] if e.ts >= start and is_read(e, c["path"])), None)
             if not hit:
                 return Result("missing", label, "no read of the skill file in this step's part of the transcript")
             return Result("pass", label, hit.ts.strftime("%Y-%m-%d %H:%M UTC"), hit.link)
@@ -246,6 +250,20 @@ def check(c: dict, ctx: dict) -> Result:
                 return Result("missing", c["label"], f"no command matching `{pattern.pattern}` during this step")
             command = " ".join(hit.value.split())
             return Result("pass", c["label"], f"`{command[:70]}{'…' if len(command) > 70 else ''}`", hit.link)
+
+        if kind == "tool":
+            name = re.compile(c["name"])
+            pattern = re.compile(fill(c["input"], checklist, regex=True)) if c.get("input") else None
+            hits = [e for e in ctx["events"] if e.kind == "tool" and (start is None or e.ts >= start)
+                    and name.fullmatch(e.value) and (pattern is None or pattern.search(e.input))]
+            # Calls with the same input are one call, so repeating a search doesn't count as a second phrasing.
+            distinct = list({e.input: e for e in reversed(hits)}.values())[::-1]
+            need = c.get("min", 1)
+            if len(distinct) < need:
+                return Result("missing", c["label"],
+                              f"{len(distinct)} of {need} distinct call(s) to `{name.pattern}` during this step",
+                              distinct[0].link if distinct else "")
+            return Result("pass", c["label"], f"{len(distinct)} distinct call(s)", distinct[0].link)
 
         if kind == "file":
             root = ctx["main"] if c.get("root", "main") == "main" else ctx["worktree"]

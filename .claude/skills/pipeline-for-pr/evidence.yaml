@@ -2,12 +2,32 @@
 # Kinds and placeholders are described in design/pipeline-step-evidence/design.md.
 # Placeholders: {engine_pr}, {docs_pr}, {branch}. A check whose placeholder has no value yet is unverified.
 
+# Step 1 follows research-feature in full, then update-docs-from-pr's step 2. research-feature asks for at least
+# 2 phrasings per source, so the Notion and Slack searches need 2 distinct calls each. A `gh search` counts only as a
+# command, not as text inside a heredoc or string, and only with the repo in the same command: by name or as
+# $APP_REPO or $ENGINE_REPO.
 1:
+  - kind: read
+    path: .claude/skills/research-feature/SKILL.md
   - kind: read
     path: .claude/skills/update-docs-from-pr/SKILL.md
   - kind: bash
     label: Fetched the engine PR's state
     pattern: 'gh pr view\s+{engine_pr}\b'
+  - kind: bash
+    label: Searched the app repo for UI changes
+    pattern: '(?:^|[;&|(\n]|\bdo|\bthen)\s*gh search (?:code|prs|issues)\b[^;&|\n]*(?:sensible-hq/sensible-app\b|\$\{?APP_REPO\b)'
+  - kind: tool
+    label: Searched Notion
+    name: 'mcp__\w*Notion\w*__notion-search'
+    min: 2
+  - kind: tool
+    label: Searched Slack
+    name: 'mcp__\w*Slack\w*__slack_search_public(_and_private)?'
+    min: 2
+  - kind: bash
+    label: Searched engine repo issues or PRs
+    pattern: '(?:^|[;&|(\n]|\bdo|\bthen)\s*gh search (?:issues|prs)\b[^;&|\n]*(?:sensible-hq/sensible(?![-\w])|\$\{?ENGINE_REPO\b)'
   - kind: bash
     label: Searched for an existing docs PR
     pattern: 'gh pr list.*sensible#{engine_pr}\b'

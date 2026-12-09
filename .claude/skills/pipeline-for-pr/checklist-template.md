@@ -8,8 +8,12 @@ Docs PR: <sensible-docs#number, once step 4 opens it>
 
 Tick an item only when its skill has run and Frances has replied to the report. Under each step, record what it produced. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
 
-- [ ] **1. Research the PR** (`update-docs-from-pr` steps 1–2)
+- [ ] **1. Research the PR** (`research-feature`, then `update-docs-from-pr` step 2)
   - Merged into the engine's default branch, or still in an open PR:
+  - Customer need, with source links:
+  - Real-world use case, with source links, or marked inferred:
+  - UI changes, with each app PR's state:
+  - Sources searched that came up empty:
   - Affected pages:
   - Existing docs PR, if any:
   - Extractor directories:
