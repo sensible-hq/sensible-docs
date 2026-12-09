@@ -4,12 +4,12 @@
     "sensible_example_per_scenario": {
       "type": "choice",
       "choice": "merged",
-      "confidence": 0.25,
+      "confidence": 0.27,
       "probabilities": {
-        "by-scenario": 0.42,
+        "by-scenario": 0.43,
         "by-difficulty": 0.02,
-        "merged": 0.44,
-        "other": 0.12
+        "merged": 0.45,
+        "other": 0.1
       }
     }
   },

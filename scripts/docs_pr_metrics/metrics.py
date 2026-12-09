@@ -37,6 +37,8 @@ BACKEND_REF = re.compile(
 LIST_TAIL = re.compile(r"(?:,\s*|,?\s+and\s+|\s*/\s*)#(\d+)")
 # The docs skill's own invocation, "/update-docs-from-pr 3235", names an engine PR.
 SKILL_REF = re.compile(r"update-docs-from-pr\s+((?:\d+[\s,]*)+)")
+# Claude Code sessions commit as the docs bot (GIT_AUTHOR_* in .claude/settings.json)
+BOT_AUTHOR_EMAIL = "364505239+sensible-docs-bot[bot]@users.noreply.github.com"
 CLAUDE_TRAILER = re.compile(r"^co-authored-by:\s*claude\b", re.I | re.M)
 
 
@@ -64,8 +66,10 @@ def is_doc_file(path: str) -> bool:
     return path.startswith("reference/") and path.count("/") == 1 and path.endswith(".json")
 
 
-def is_claude_commit(message: str) -> bool:
-    return bool(CLAUDE_TRAILER.search(message or ""))
+def is_claude_commit(message: str, author_email: str = "") -> bool:
+    """Claude's commits carry its trailer and, from 2026-12-03, the docs bot as author."""
+    return bool(CLAUDE_TRAILER.search(message or "")) or author_email == BOT_AUTHOR_EMAIL
+
 
 
 def draft_commit(commits: list[dict]) -> str | None:
@@ -213,10 +217,10 @@ class Git:
         return self("merge-base", a, b).strip()
 
     def commits(self, base: str, head: str) -> list[dict]:
-        out = self("log", "--reverse", "--no-merges", "--no-renames", "--format=%x1e%H%x1f%B%x1f", "--numstat", f"{base}..{head}")
+        out = self("log", "--reverse", "--no-merges", "--no-renames", "--format=%x1e%H%x1f%ae%x1f%B%x1f", "--numstat", f"{base}..{head}")
         commits = []
         for rec in out.split("\x1e")[1:]:
-            sha, msg, stat = rec.split("\x1f")
+            sha, author, msg, stat = rec.split("\x1f")
             doc_files, doc_lines = [], 0
             for row in stat.strip().splitlines():
                 parts = row.split("\t")
@@ -224,7 +228,9 @@ class Git:
                     doc_files.append(parts[2])
                     if parts[0] != "-":
                         doc_lines += int(parts[0]) + int(parts[1])
-            commits.append({"sha": sha, "claude": is_claude_commit(msg),
+            commits.append({"sha": sha, "claude": is_claude_commit(msg, author),
+                            "bot_author": author == BOT_AUTHOR_EMAIL,
+                            "mismatch": author == BOT_AUTHOR_EMAIL and not is_claude_commit(msg),
                             "doc_files": doc_files, "doc_lines": doc_lines})
         return commits
 

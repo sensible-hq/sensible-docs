@@ -1,6 +1,6 @@
 ---
 name: pipeline-for-pr
-description: Take one sensible-hq/sensible engine PR from research to a tested docs PR by running the docs skills in order, stopping for Frances's review after each step. Research the PR, upload its extractor, comment the example config, write the example page, draft the docs, extract testable claims, then add tests. Invoke when Frances asks to run the pipeline, or to take an engine PR "all the way" or "end to end".
+description: Take one sensible-hq/sensible engine PR from research to a tested docs PR by running the docs skills in order, stopping for Frances's review after each step. Research the PR, upload its extractor, comment the example config, write the example page, draft the docs, extract testable claims, add tests, then, after the merge and her post-merge edits, report the effort the PR took. Invoke when Frances asks to run the pipeline, or to take an engine PR "all the way" or "end to end".
 argument-hint: <engine-pr-number> [hints about affected doc areas or related PRs]
 disable-model-invocation: true
 ---
@@ -81,3 +81,7 @@ Follow `.claude/skills/add-doc-tests/SKILL.md` for the claims Frances picked, an
 Report the docs PR URL, the checklist, and anything still open. Frances reviews and merges the PR herself.
 
 When she says she has squashed and merged it, follow `.claude/skills/close-docs-pr/SKILL.md` with the docs PR number.
+
+## Step 9 — Report the effort
+
+When Frances says she's done with post-merge edits, follow `.claude/skills/effort-report/SKILL.md` with the docs PR number, and save her check of the numbers. Its post-merge window is 7 days. If she asks for the report sooner, run it, and leave this step unticked until a rerun after the window closes.

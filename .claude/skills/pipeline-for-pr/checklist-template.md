@@ -33,3 +33,6 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [ ] **8. Hand off for merge**
   - Frances merged the docs PR:
   - `close-docs-pr` ran:
+- [ ] **9. Report the effort** (`effort-report`, after post-merge edits)
+  - Claim coverage:
+  - Frances's check:

@@ -4,12 +4,12 @@
     "sensible_explicit_actor": {
       "type": "choice",
       "choice": "sensible-hidden",
-      "confidence": 0.45,
+      "confidence": 0.43,
       "probabilities": {
         "user-hidden": 0.02,
-        "sensible-hidden": 0.59,
-        "adjective": 0.31,
-        "other": 0.08
+        "sensible-hidden": 0.57,
+        "adjective": 0.34,
+        "other": 0.07
       }
     }
   },

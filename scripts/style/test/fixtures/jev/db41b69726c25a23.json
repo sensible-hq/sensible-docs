@@ -4,11 +4,11 @@
     "sensible_opening_sentence": {
       "type": "choice",
       "choice": "mechanism",
-      "confidence": 0.81,
+      "confidence": 0.85,
       "probabilities": {
-        "third-person": 0.05,
-        "full-sentence": 0.08,
-        "mechanism": 0.86,
+        "third-person": 0.04,
+        "full-sentence": 0.06,
+        "mechanism": 0.89,
         "other": 0.01
       }
     }

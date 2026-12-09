@@ -719,6 +719,8 @@
       quote: 'Step 4 — Write the new page'
     - file: .claude/preferences/editorial-preferences.md
       quote: "**Use realistic, meaningful example data.**"
+    - file: .claude/skills/add-doc-tests/SKILL.md
+      quote: 'Test documents, doc types, and configs look like real business documents'
 
 - id: sensible-compare-only-with-choice
   statement: Compare Sensible features only when the reader chooses between them, and say when to pick each.
