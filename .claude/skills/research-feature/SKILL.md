@@ -77,6 +77,8 @@ Answer these six, in this order, each under its own heading:
 5. **UI changes.** What a user sees or does in the Sensible app because of this feature, with each app PR's state, and any UI work that is planned but not yet in a PR. If the feature is API-only with nothing planned, say so, because the docs then have no screenshots to show.
 6. **Related engine PRs.** Each PR from Step 5, with its state and what it changes in this feature's behavior, so the docs can hold that behavior back or note that it's changing. If there are none, say so.
 
+If no source names who needs the feature or why, don't leave the customer need and use case empty. Write a hypothesis instead: why might a developer building on Sensible want this? Reason from what you know of Sensible's product and its users, such as teams that automate extraction from loan files, insurance submissions, or logistics paperwork, and from developer experience: what the feature lets a developer stop doing by hand, what failure or workaround it removes, and where it fits in their pipeline. Label it **Hypothesis**, give the reasoning in one or two sentences, and name what would confirm it, such as a question for the engineer who wrote the PR.
+
 For each claim, link its source. Mark anything you inferred rather than read as inferred. List the sources you searched that turned up nothing, so the technical writer knows the gaps.
 
 ## Keep customers anonymous
