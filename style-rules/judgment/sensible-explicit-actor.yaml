@@ -32,11 +32,11 @@ examples:
 fix: 'name the actor as the subject: "you" for choices the user makes, "Sensible" for what the platform does'
 calibration:
   precision: 1.0
-  recall: 0.6
+  recall: 0.8
   violations: 5
-  agreement: 0.75
-  choice_agreement: 0.5
+  agreement: 0.88
+  choice_agreement: 0.62
   cases: 8
   model: jev-1.14.0
-  date: '2026-11-18'
+  date: '2026-12-01'
   labels: labels/sensible-explicit-actor.yaml

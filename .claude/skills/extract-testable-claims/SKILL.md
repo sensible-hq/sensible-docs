@@ -87,6 +87,7 @@ Frances approves, edits, rejects, or changes the priority of each entry. Then, f
 1. Write each record to `scripts/doc-detective/testable-claims/pr-<docs PR number>-<feature>/<claim_id>.json` (for example `testable-claims/pr-825-ocr-if-missing/`; the feature, in kebab case, is what the PR documents), with `docs_pr` set to that number, and its files to `files/` beside it (shape: `scripts/doc-detective/schemas/evidence.schema.json`), with `approval` set to Frances and the date she approved.
 2. Add the approved comments to the page.
 3. Run `python3 scripts/doc-detective/codetests/evidence.py check` and `python3 scripts/doc-detective/test_matrix.py`, and fix anything `check` reports.
+4. Save the full claims list from Step 2 and Jev's scores from Step 3 to `claims/pr<docs PR number>-claims.json` and `claims/pr<docs PR number>-scored.json` in the same folder. Do this even when she approved no record-only claims, so the folder holds only `claims/`. The `effort-report` skill divides the PR's tested claims by this list to give its claim coverage, and without it the coverage is unknown.
 
 For approved claims at priority 1 to 3, hand the approved table to the `add-doc-tests` skill, which writes the page markup, proves each test can fail, runs it, and registers the page for CI. Don't write that markup here.
 
