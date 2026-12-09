@@ -1,6 +1,6 @@
 ---
 name: grade-draft
-description: Grade the first draft of a sensible-docs PR on five goal-centered questions, Claude first and blind, then Frances, and save both to the private repo so the deltas show where Claude's judgment of a draft differs from hers. The questions ask whether the draft's information architecture fits the reader's goal, whether its example shows a real situation, whether it conveys the feature's purpose simply within the product's feature set, whether a reader hits a step or concept gap, and whether it's right-sized. Each answer is a probability between 0 and 1. Runs after the "Draft the docs" step of pipeline-for-pr. Invoke when Frances asks to grade or rate a docs draft, or asks for past draft grades. Not for comparing two versions of a section line by line; use the doc comparison rubric in .claude/style-guide/doc-comparison-rubric.md for that.
+description: Grade the first draft of a sensible-docs PR on five goal-centered questions, Claude first and blind, then Frances, and save both to the private repo so the deltas show where Claude's judgment of a draft differs from hers. The questions ask whether the draft's information architecture fits the reader's goal, whether its example shows a real situation, whether it conveys the feature's purpose simply within the product's feature set, whether a reader hits a step or concept gap, and whether it's right-sized. Each answer is a probability between 0 and 1. Runs after the "Draft the docs" step of pipeline-for-pr. Invoke when Frances asks to grade or rate a docs draft, or asks for past draft grades. Not for comparing two versions of a section line by line; use the doc comparison rubric in evals/rubric_doc_comparison.md for that.
 argument-hint: "<docs-pr-number> | list"
 allowed-tools: Bash(python3 scripts/docs_pr_metrics/draft_grade.py:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(git diff:*), Read, Glob, Grep
 ---
@@ -15,7 +15,7 @@ Find the docs PR's changed pages under `docs/` with `gh pr view <N> --json files
 
 ## Step 2 — Grade it yourself, blind
 
-The questions live in `evals/rubric_eval_1st_draft.md`; print them with `python3 scripts/docs_pr_metrics/draft_grade.py questions`. For each, write a calibrated probability that the answer is yes, and a one-sentence why that quotes the line or names the gap that decides it. Calibrate as `.claude/style-guide/doc-comparison-rubric.md` says: around 0.50 means you can't tell, and don't go above 0.80 on a judgment you can't check. Then guess what Frances will answer to each question.
+The questions live in `evals/rubric_eval_1st_draft.md`; print them with `python3 scripts/docs_pr_metrics/draft_grade.py questions`. For each, write a calibrated probability that the answer is yes, and a one-sentence why that quotes the line or names the gap that decides it. Calibrate as `evals/rubric_doc_comparison.md` says: around 0.50 means you can't tell, and don't go above 0.80 on a judgment you can't check. Then guess what Frances will answer to each question.
 
 Save both in one call, and don't repeat any number or why outside it:
 

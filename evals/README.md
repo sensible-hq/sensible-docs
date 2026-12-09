@@ -1,9 +1,21 @@
 # Evals
 
-Rubrics for grading docs and the tooling that writes them. Each rubric is a template here; the scripts that run it read its questions from the file, so editing a rubric changes what the next grading asks. Grades go to the private repo `fscelliott/sensible-docs-private`, not here.
+Rubrics and datasets for grading docs and the tooling that writes them. A script or skill that runs an eval reads it from here, so editing a rubric changes what the next grading asks. Grades and results go to the private repo `fscelliott/sensible-docs-private`, or to the eval's own results folder, not here.
 
-| Rubric | Grades | Run by |
+| Eval | Grades | Run by |
 | --- | --- | --- |
-| [rubric_eval_1st_draft.md](rubric_eval_1st_draft.md) | A docs PR's first draft, Claude blind and then Frances | the `grade-draft` skill, `scripts/docs_pr_metrics/draft_grade.py` |
+| [rubric_eval_1st_draft.md](rubric_eval_1st_draft.md) | A docs PR's first draft: Claude blind, then Frances | the `grade-draft` skill, `scripts/docs_pr_metrics/draft_grade.py` |
+| [rubric_doc_comparison.md](rubric_doc_comparison.md) | Two versions of one docs section, question by question | by hand, into the work's session folder |
+| [mcp-search/](mcp-search/) | Whether the docs MCP search returns the right pages for 30 questions | the `mcp-search-eval` skill |
 
-For comparing two versions of one section line by line, see `.claude/style-guide/doc-comparison-rubric.md`.
+## Evals that live elsewhere
+
+Their tools read them from fixed paths, so they stay put.
+
+| Eval | Where | Grades |
+| --- | --- | --- |
+| Testable-claim criteria | `.claude/skills/extract-testable-claims/criteria.md`, `cases.yaml` | Which doc claims are worth a test, scored by `score_claims.py` |
+| Skill routing requests | `style-rules/skill-requests.yaml` | Whether skill descriptions route requests to the right skill (`scripts/style/skill_overlap.py`) |
+| Judgment-rule calibration | `style-rules/judgment/`, `style-rules/corpus-*.tsv` | How well the Jev judge's verdicts match Frances's (`scripts/style/calibrate.py`) |
+| Effort size scale | `.claude/skills/effort-report/SKILL.md` | How much effort a PR took Frances, as a t-shirt size |
+| Skill test cases | `.claude/skills/*/evals/evals.json` | Each skill's behavior, in skill-creator's format |
