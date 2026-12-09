@@ -7,7 +7,7 @@ Docs branch: <branch, once step 4 creates it>
 Docs PR: <sensible-docs#number, once step 4 opens it>
 Run mode: attended
 
-Tick an item only when its skill has run and Frances has replied to the report. In an unattended run (`Run mode: unattended`, followed by what Frances said, quoted), tick it when its evidence block has no ❌ you can't explain, and record under the step each decision you made in her place. The checklist is an index: under each step, link the files it wrote, in backticks, rather than summarizing them, and in `Drew on:` name each input file and what the step took from it, such as the use case from the brief. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
+Tick an item only when its skill has run and Frances has replied to the report. Steps 6 and 7 don't stop for her: tick each when its evidence block has no ❌ you can't explain. In an unattended run (`Run mode: unattended`, followed by what Frances said, quoted), tick it when its evidence block has no ❌ you can't explain, and record under the step each decision you made in her place. The checklist is an index: under each step, link the files it wrote, in backticks, rather than summarizing them, and in `Drew on:` name each input file and what the step took from it, such as the use case from the brief. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
 
 - [ ] **1. Research the PR** (`research-feature`, then the "Identify affected docs" step of `update-docs-from-pr`)
   - Merged into the engine's default branch, or still in an open PR:
@@ -34,22 +34,24 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Vale and Jev judge results:
   - Full style pass:
   - Drew on:
-- [ ] **6. Grade the draft** (`grade-draft`)
-  - Claude graded blind:
-  - Frances's grades:
-- [ ] **7. Gemini review** (`gemini-review`)
+- [ ] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
+  - Iteration 0 commit:
+- [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
   - Rounds: `.claude/sessions/<session-name>/gemini-review-round-1.md`
   - Responses:
-  - Result:
-  - Frances's decision after the last round failed:
-- [ ] **8. Extract testable claims** (`extract-testable-claims`)
+  - Claude's iterations:
+- [ ] **8. Frances grades the final draft** (`grade-draft frances`)
+  - Claude's guess saved:
+  - Frances's grades saved, and the commit she graded:
+  - Frances's decision on items still in dispute:
+- [ ] **9. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked:
   - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
-- [ ] **9. Add tests** (`add-doc-tests`)
+- [ ] **10. Add tests** (`add-doc-tests`)
   - Tests added, or why not:
-- [ ] **10. Hand off for merge**
+- [ ] **11. Hand off for merge**
   - Frances merged the docs PR:
   - `close-docs-pr` ran:
-- [ ] **11. Report the effort** (`effort-report`, after post-merge edits)
+- [ ] **12. Report the effort** (`effort-report`, after post-merge edits)
   - Claim coverage:
   - Frances's check:

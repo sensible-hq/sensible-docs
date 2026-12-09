@@ -629,6 +629,9 @@ def check(c: dict, ctx: dict) -> Result:
         if kind == "review_rounds":
             return review_rounds(c, ctx)
 
+        if kind == "regrades":
+            return regrades(c, ctx, events)
+
         if kind == "gate":
             # A later step can't proceed until the gated step's evidence all passes. The Stop hook blocks a reply
             # while a started step's gate fails; see design.md.
@@ -680,24 +683,33 @@ def review_unanswered(feedback: str, response: str) -> list[str]:
     return missing
 
 
+def round_files(folder: Path) -> dict[int, str]:
+    """The Gemini review's feedback files in the checklist's folder, by round."""
+    return {int(m.group(1)): f.read_text() for f in folder.glob("gemini-review-round-*.md")
+            if (m := re.fullmatch(r"gemini-review-round-(\d+)\.md", f.name))}
+
+
+def round_header(text: str, name: str) -> str | None:
+    m = re.search(rf"^{re.escape(name)}:\s*(\S+)", text, re.M)
+    return m.group(1) if m else None
+
+
 def review_rounds(c: dict, ctx: dict) -> Result:
     """The Gemini review's rounds, from the files review.py and Claude leave in the checklist's folder: each round's
-    feedback file, a response answering every id of each failed round, a docs commit between a failed round and the
-    next, and an end: the last round passed, or the last allowed round failed and the checklist records Frances's
-    decision."""
+    feedback file, a response answering every id of each failed round before the last allowed one, a docs commit
+    between a failed round and the next, and an end: the last round passed, or the last allowed round failed."""
     checklist, label = ctx["checklist"], c.get("label") or "Gemini review rounds"
     folder = checklist["path"].parent
     limit = c.get("max_rounds", 3)
-    rounds = sorted(int(m.group(1)) for f in folder.glob("gemini-review-round-*.md")
-                    if (m := re.fullmatch(r"gemini-review-round-(\d+)\.md", f.name)))
+    texts = round_files(folder)
+    rounds = sorted(texts)
     if not rounds:
         return Result("missing", label, f"no `gemini-review-round-<k>.md` in `{folder.name}/`")
     if rounds != list(range(1, len(rounds) + 1)):
         return Result("missing", label, f"rounds aren't numbered 1 to {len(rounds)}: {rounds}")
     problems = []
-    texts = {k: (folder / f"gemini-review-round-{k}.md").read_text() for k in rounds}
-    results = {k: (re.search(r"^Result:\s*(\w+)", t, re.M) or [None, None])[1] for k, t in texts.items()}
-    commits = {k: (re.search(r"^Reviewed commit:\s*([0-9a-f]+)", t, re.M) or [None, ""])[1] for k, t in texts.items()}
+    results = {k: round_header(t, "Result") for k, t in texts.items()}
+    commits = {k: round_header(t, "Reviewed commit") or "" for k, t in texts.items()}
     worktree = ctx.get("worktree")
     for k in rounds:
         if results[k] not in ("pass", "fail"):
@@ -707,6 +719,8 @@ def review_rounds(c: dict, ctx: dict) -> Result:
             if k != rounds[-1]:
                 problems.append(f"round {k} passed, but round {k + 1} ran after it")
             continue
+        if k >= limit:
+            continue  # the last allowed round: Frances sees its items after she grades, and nothing is revised
         response = folder / f"gemini-review-round-{k}-response.md"
         if not response.is_file():
             problems.append(f"round {k} failed and has no `{response.name}`")
@@ -722,18 +736,39 @@ def review_rounds(c: dict, ctx: dict) -> Result:
     last = rounds[-1]
     if len(rounds) > limit:
         problems.append(f"{len(rounds)} rounds ran; the limit is {limit}")
-    if results[last] == "fail":
-        field = c.get("decision_field", "Frances's decision after the last round failed")
-        decided = any(name == field and filled for name, filled, _, _ in ctx["step"].fields)
-        if last < limit:
-            problems.append(f"round {last} failed; revise and run round {last + 1}")
-        elif not decided:
-            problems.append(f"round {last} failed; the checklist's `{field}:` field needs Frances's decision")
+    if results[last] == "fail" and last < limit:
+        problems.append(f"round {last} failed; revise, grade the revision, and run round {last + 1}")
     link = f"{folder / f'gemini-review-round-{last}.md'}:1"
     if problems:
         return Result("missing", label, "; ".join(problems), link)
-    end = "passed" if results[last] == "pass" else "failed, and Frances decided"
-    return Result("pass", label, f"{len(rounds)} round(s); round {last} {end}", link)
+    # Says how the review ended without pass or fail, which Frances shouldn't see before she grades.
+    return Result("pass", label, f"{len(rounds)} round(s), and the review ended", link)
+
+
+def regrades(c: dict, ctx: dict, events: list) -> Result:
+    """Claude's grade of each revision, saved before the next round: for each round k that has a round k + 1, a
+    `draft_grade.py claude <docs-pr> ... --iteration k` command that ran between round k's review and round k + 1's.
+    review.py refuses round k + 1 without iteration k in the record; this check reads the transcript, because the
+    record is in the private repo. The command isn't shown, because it carries the grades."""
+    checklist, label = ctx["checklist"], c.get("label") or "Claude graded each revision"
+    texts = round_files(checklist["path"].parent)
+    if not texts:
+        return Result("missing", label, "no Gemini review round has run")
+    rounds, missing, links = sorted(texts), [], []
+    for k in rounds[:-1]:
+        pattern = re.compile(fill(c["pattern"], checklist, regex=True).replace("{iteration}", str(k)))
+        lo, hi = (parse_ts(round_header(texts[n], "Reviewed at") or "") for n in (k, k + 1))
+        hit = next((e for e in events if e.kind == "bash" and pattern.search(executed_text(e.value))
+                    and in_window(e.ts, lo, hi)), None)
+        if hit:
+            links.append(hit.link)
+        else:
+            missing.append(f"iteration {k}, between round {k} and round {k + 1}")
+    if missing:
+        return Result("missing", label, "no grade saved for " + "; ".join(missing))
+    if not links:
+        return Result("pass", label, "one round, so no revision to grade")
+    return Result("pass", label, f"{len(links)} iteration(s), command not shown", links[-1])
 
 
 def prepare(checklist_path: Path, transcript: Path | None) -> dict:

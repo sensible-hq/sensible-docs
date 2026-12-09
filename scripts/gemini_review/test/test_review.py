@@ -29,6 +29,7 @@ Pass threshold: 0.7
 1. **example**: Does its example show a real situation?
 2. **size**: Is it right-sized?
 """
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 PAGE = "# Batch\n\nSend a portfolio in one batch request.\n\nThe batch takes up to 100 documents.\n"
 TOKEN = "ya29.secret-token-value"
 
@@ -69,18 +70,35 @@ class World:
         monkeypatch.setenv("PATH", f"{self.bin}:{os.environ['PATH']}")
         monkeypatch.setenv("GEMINI_REVIEW_BASE", "base")
         monkeypatch.setattr(review, "BASE_REF", "base")
-        self.save_grades()
+        self.save_record()
 
     def stub(self, name, body):
         path = self.bin / name
         path.write_text("#!/bin/sh\n" + body)
         path.chmod(0o755)
 
-    def save_grades(self, who=("claude", "frances")):
-        record = {"pr": 9, **{w: {"grades": []} for w in who}}
+    def save_record(self, record=None):
+        """A record as grade-draft saves it, from the fixture: Claude's iteration 0 of the draft commit."""
+        if record is None:
+            record = json.loads((FIXTURES / "record-iterations.json").read_text())
+            first = record["claude"]["iterations"][0]
+            record["claude"]["iterations"] = [{**first, "commit": git(self.wt, "rev-parse", "--short", "HEAD").strip()}]
         path = self.store / "records/pr-9.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(record))
+
+    def regrade(self, k, commit=None):
+        """Claude's iteration k, as draft_grade.py appends it."""
+        record = self.record()
+        its = record["claude"]["iterations"]
+        its.append({**its[0], "iteration": k, "commit": commit or git(self.wt, "rev-parse", "--short", "HEAD").strip()})
+        self.save_record(record)
+
+    def frances_grades(self):
+        record = self.record()
+        record["frances"] = {"at": "2026-12-09T21:00:00+00:00", "rubric": "draft-grade-v2", "commit": "abc1234",
+                             "grades": [0.5] * 5, "note": ""}
+        self.save_record(record)
 
     def record(self):
         return json.loads((self.store / "records/pr-9.json").read_text())
@@ -156,7 +174,7 @@ def test_a_round_runs_tools_writes_the_record_and_the_feedback_file(world, capsy
     assert graded["toolConfig"]["functionCallingConfig"]["mode"] == "NONE"
 
     rnd = world.record()["gemini"]["rounds"][0]
-    assert world.record()["claude"] == {"grades": []}  # grade-draft's keys are kept
+    assert [it["iteration"] for it in world.record()["claude"]["iterations"]] == [0]  # grade-draft's keys are kept
     assert (rnd["round"], rnd["rubric"], rnd["passed"], rnd["model"]) == (1, "test-v1", False, review.model_name())
     assert rnd["tool_calls"] == [{"n": 1, "name": "read_file", "args": {"path": "docs/batch.md"},
                                   "seconds": rnd["tool_calls"][0]["seconds"], "bytes": rnd["tool_calls"][0]["bytes"],
@@ -328,11 +346,103 @@ def test_missing_context_can_stand_in_for_feedback():
 
 # --- what a round needs first ------------------------------------------------------------------------------
 
-def test_a_round_waits_for_claudes_and_frances_grades(world, capsys):
-    world.save_grades(who=("claude",))
+def test_round_1_waits_for_claudes_blind_iteration_0(world, capsys):
+    world.save_record({"pr": 9})
     assert review.main(world.args(), Poster()) == 2
-    assert "no saved grades from frances" in capsys.readouterr().err
-    assert review.main(world.args(1, "--no-blind-check"), passing_poster()) == 1
+    assert "no Claude iteration 0" in capsys.readouterr().err
+    assert review.main(world.args(1, "--no-grade-check"), passing_poster()) == 1
+
+
+def test_no_round_runs_once_frances_has_graded(world, capsys):
+    world.frances_grades()
+    assert review.main(world.args(), Poster()) == 2
+    assert "Frances already graded #9" in capsys.readouterr().err
+
+
+def test_a_record_from_before_iterations_reads_as_iteration_0(world):
+    world.save_record(json.loads((FIXTURES / "record-before-iterations.json").read_text()))
+    (it,) = review.claude_iterations(world.record())
+    assert (it["iteration"], it["commit"], it["rubric"]) == (0, None, "draft-grade-v2")
+    assert review.main(world.args(), passing_poster()) == 1
+    assert world.record()["claude"]["guess"] == [0.5] * 5  # grade-draft's old keys are kept as they were
+
+
+def fail_round_1_and_answer(world):
+    review.main(world.args(), passing_poster())
+    sha = world.commit_docs("A lender sends its month's statements in one batch.\n")
+    (world.session / "gemini-review-round-1-response.md").write_text(
+        f"### round-1-example-1\n\nChanged: the lender example (commit {sha})\n")
+    return sha
+
+
+def test_round_2_waits_for_claudes_grade_of_the_revision(world, capsys):
+    fail_round_1_and_answer(world)
+    assert review.main(world.args(2), Poster()) == 2
+    assert "no Claude iteration 1" in capsys.readouterr().err
+    world.regrade(1)
+    assert review.main(world.args(2), passing_poster(example=0.8)) == 0
+    assert [it["iteration"] for it in world.record()["claude"]["iterations"]] == [0, 1]
+
+
+def test_the_regrade_must_be_of_a_commit_after_the_previous_round(world, capsys):
+    reviewed = git(world.wt, "rev-parse", "--short", "HEAD").strip()
+    fail_round_1_and_answer(world)
+    world.regrade(1, commit=reviewed)  # the draft round 1 already reviewed, not the revision
+    assert review.main(world.args(2), Poster()) == 2
+    assert "neither the commit under review nor a commit after" in capsys.readouterr().err
+
+
+def test_a_regrade_of_an_earlier_revision_commit_is_enough(world):
+    first = fail_round_1_and_answer(world)
+    world.commit_docs("A lender sends its month's statements in one batch, every month.\n")
+    world.regrade(1, commit=first)
+    assert review.main(world.args(2), passing_poster(example=0.8)) == 0
+
+
+def test_a_regrade_of_a_commit_outside_the_branch_is_refused(world, capsys):
+    fail_round_1_and_answer(world)
+    world.regrade(1, commit="deadbeef")
+    assert review.main(world.args(2), Poster()) == 2
+    assert "isn't in the docs worktree" in capsys.readouterr().err
+
+
+def test_a_saved_round_is_never_replaced(world, capsys):
+    review.main(world.args(), passing_poster())
+    assert review.main(world.args(), Poster()) == 2
+    assert "round 1 is already saved" in capsys.readouterr().err
+    assert len(world.record()["gemini"]["rounds"]) == 1
+
+
+def test_the_last_round_says_not_to_revise(world, monkeypatch):
+    monkeypatch.setattr(review, "MAX_ROUNDS", 1)
+    review.main(world.args(), passing_poster())
+    out = (world.session / "gemini-review-round-1.md").read_text()
+    assert "This was the last round. Don't revise from it" in out and "Answer every id" not in out
+
+
+def test_the_fixture_matches_what_draft_grade_writes(tmp_path, monkeypatch):
+    """The record's `claude` key is written by draft_grade.py, from grade-draft in sensible-docs#882. Once that is
+    in this branch, check the fixture against what it writes."""
+    script = review.REPO / "scripts/docs_pr_metrics/draft_grade.py"
+    if not script.exists():
+        pytest.skip("draft_grade.py comes with sensible-docs#882")
+    env = {**os.environ, "DOCS_EFFORT_DIR": str(tmp_path / "private" / "docs-effort")}
+    grades = json.dumps({"grades": [{"p": 0.5, "why": "w"}] * 5})
+    for k, sha in ((0, "0000000"), (1, "1111111")):
+        subprocess.run([sys.executable, str(script), "claude", "9", "--iteration", str(k), "--commit", sha,
+                        "docs/batch.md"], input=grades, text=True, check=True, env=env, capture_output=True)
+    subprocess.run([sys.executable, str(script), "guess", "9"], input=json.dumps({"guess": [0.5] * 5}), text=True,
+                   check=True, env=env, capture_output=True)
+    written = json.loads((tmp_path / "private/draft-grades/records/pr-9.json").read_text())
+    fixture = json.loads((FIXTURES / "record-iterations.json").read_text())
+
+    def shape(value):
+        if isinstance(value, dict):
+            return {k: shape(v) for k, v in value.items()}
+        return [shape(v) for v in value] if isinstance(value, list) else type(value).__name__
+
+    assert shape(written) == shape(fixture)
+    assert [it["commit"] for it in review.claude_iterations(written)] == ["0000000", "1111111"]
 
 
 def test_the_next_round_needs_an_answer_to_every_id_and_a_docs_commit(world, capsys):
@@ -349,6 +459,7 @@ def test_the_next_round_needs_an_answer_to_every_id_and_a_docs_commit(world, cap
     assert review.main(world.args(2), Poster()) == 2
     assert "uncommitted changes under docs/" in capsys.readouterr().err
     git(world.wt, "checkout", "--", "docs")
+    world.regrade(1)
     assert review.main(world.args(2), passing_poster(example=0.8)) == 0
     assert [r["round"] for r in world.record()["gemini"]["rounds"]] == [1, 2]
     second = (world.session / "gemini-review-round-2.md").read_text()
@@ -368,7 +479,7 @@ def test_no_round_after_a_pass_or_past_the_third(world, capsys):
     assert review.main(world.args(2), Poster()) == 2
     assert "round 1 passed" in capsys.readouterr().err
     assert review.main(world.args(4), Poster()) == 2
-    assert "stops for Frances" in capsys.readouterr().err
+    assert "Frances grades the final draft" in capsys.readouterr().err
 
 
 # --- the HTTP call -----------------------------------------------------------------------------------------

@@ -506,9 +506,9 @@ def test_a_step_that_hasnt_started_gets_a_one_line_status(world):
 
 
 def test_a_filled_checklist_field_starts_a_step_without_its_read(world):
-    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7), fields={"Claims Frances picked": "claims 1 and 3"})
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8), fields={"Claims Frances picked": "claims 1 and 3"})
     code, out = world.script()
-    assert (code, out["step"], out["started"]) == (1, 8, True)
+    assert (code, out["step"], out["started"]) == (1, 9, True)
     assert dict(statuses(out))["Read `.claude/skills/extract-testable-claims/SKILL.md`"] == "missing"
 
 
@@ -520,9 +520,9 @@ def test_a_field_the_template_fills_doesnt_start_a_step(world):
 
 
 def test_a_step_without_a_skill_file_has_always_started(world):
-    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8, 9))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
     _, out = world.script()
-    assert (out["step"], out["started"]) == (10, True)
+    assert (out["step"], out["started"]) == (11, True)
 
 
 # --- hook ---------------------------------------------------------------------------------------------------
@@ -620,7 +620,7 @@ def test_hook_finds_the_checklist_in_a_worktree(world, tmp_path):
 
 
 # Skills the pipeline runs that another open PR adds. Remove each once its PR merges.
-PENDING_SKILLS = {".claude/skills/grade-draft/SKILL.md"}  # sensible-docs#882
+PENDING_SKILLS = {".claude/skills/grade-draft/SKILL.md", ".claude/skills/grade-draft/frances.md"}  # sensible-docs#882
 
 
 def test_spec_matches_the_skill_steps():
@@ -682,16 +682,20 @@ def test_cross_skill_references_name_existing_headings():
     assert not re.search(r"\bsteps? \d+ of `?[a-z]+-[a-z-]+", skill), "name another skill's step by its heading"
 
 
-def test_the_grade_step_doesnt_show_claudes_grades(world):
+def test_the_blind_grade_step_doesnt_show_claudes_grades(world):
     # Step 6's report comes before Frances grades, so its block mustn't carry Claude's grades from the command.
     world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/grade-draft/SKILL.md"))
-    world.say("2026-11-24T10:01:00Z", ("Bash", "draft_grade.py claude 9 a.md <<'EOF'\n{\"grades\": [{\"p\": 0.7}]}\nEOF"))
     world.write_checklist(ticked=(1, 2, 3, 4, 5), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    label = "Saved Claude's blind iteration 0"
+    world.say("2026-11-24T10:01:00Z", ("Bash", "draft_grade.py claude 9 --iteration 1 --commit abc1234 a.md <<'EOF'\n"
+                                               "{\"grades\": [{\"p\": 0.7}]}\nEOF"))
     _, out = world.script()
-    result = {r["label"]: r for r in out["results"]}
-    assert result["Saved Claude's blind grades"]["status"] == "pass"
-    assert "0.7" not in json.dumps(out)
-    assert result["Saved Frances's grades"]["status"] == "missing"
+    assert dict(statuses(out))[label] == "missing"  # a re-grade isn't the blind one
+    world.say("2026-11-24T10:02:00Z", ("Bash", "draft_grade.py claude 9 --iteration 0 --commit abc1234 a.md <<'EOF'\n"
+                                               "{\"grades\": [{\"p\": 0.7}]}\nEOF"))
+    _, out = world.script()
+    assert dict(statuses(out))[label] == "pass"
+    assert "0.7" not in json.dumps(out) and "Frances" not in json.dumps(out)
 
 
 # --- handoffs -----------------------------------------------------------------------------------------------
@@ -785,15 +789,20 @@ EOF
 python3 scripts/style/check_registry.py | tail -1; python3 -m pytest -q scripts/style/test scripts/docs_pr_metrics/test 2>&1 | tail -1"""
 
 
-def at_step_8(world):
+FRANCES = "/r/.claude/skills/grade-draft/frances.md"
+
+
+def at_step_9(world):
     for n, skill in enumerate(["research-feature", "upload-pr-extractor", "json5-commenter", "create-docs-example",
-                               "update-docs-from-pr", "grade-draft", "gemini-review", "extract-testable-claims"]):
+                               "update-docs-from-pr", "grade-draft", "gemini-review"]):
         world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
-    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7))
+    world.say("2026-11-24T10:07:00Z", ("Read", FRANCES))
+    world.say("2026-11-24T10:08:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8))
 
 
 def test_a_script_named_in_a_heredoc_doesnt_count_as_run(world):
-    at_step_8(world)
+    at_step_9(world)
     world.say("2026-11-24T10:10:00Z", ("Bash", README_HEREDOC))
     _, out = world.script()
     assert dict(statuses(out))["Scored the claims"] == "missing"
@@ -867,22 +876,31 @@ def respond(world, k, answers):
     return path
 
 
-def fill_step_7(world, rounds, decision="none needed: the last round passed"):
+def fill_step_7(world, rounds, iterations="none: round 1 passed"):
     world.write_checklist(ticked=(1, 2, 3, 4, 5, 6), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
     set_field(world, "Rounds", ", ".join(f"`{RUN_DIR}/gemini-review-round-{k}.md`" for k in rounds))
     set_field(world, "Responses", "see the folder")
-    set_field(world, "Result", "done")
-    set_field(world, "Frances's decision after the last round failed", decision)
+    set_field(world, "Claude's iterations", iterations)
     for k in rounds:
         world.say(f"2026-11-24T12:0{k}:00Z", ("Read", f"/r/{RUN_DIR}/gemini-review-round-{k}.md"))
 
 
-ROUNDS = "Every failed round was answered and revised, and the review ended"
+ROUNDS = "Every failed round before the last was answered and revised, and the review ended"
+REGRADES = "Claude graded each revision before the next round"
+
+
+def step_7_results(world):
+    _, out = world.script("--step", "7")
+    return {r["label"]: r for r in out["results"]}
 
 
 def rounds_result(world):
-    _, out = world.script("--step", "7")
-    return {r["label"]: r for r in out["results"]}[ROUNDS]
+    return step_7_results(world)[ROUNDS]
+
+
+def regrade(world, k, ts):
+    world.say(ts, ("Bash", f"python3 scripts/docs_pr_metrics/draft_grade.py claude 9 --iteration {k} --commit "
+                           f"{head(world)} docs/a.md <<'EOF'\n{{\"grades\": [{{\"p\": 0.61}}]}}\nEOF"))
 
 
 def test_gemini_review_run_must_be_the_command_not_heredoc_text(world):
@@ -901,7 +919,8 @@ def test_a_passing_first_round_ends_the_review(world):
     feedback(world, 1, "pass")
     fill_step_7(world, [1])
     result = rounds_result(world)
-    assert (result["status"], result["detail"]) == ("pass", "1 round(s); round 1 passed")
+    assert (result["status"], result["detail"]) == ("pass", "1 round(s), and the review ended")
+    assert step_7_results(world)[REGRADES]["status"] == "pass"
 
 
 def test_a_failed_round_needs_a_response_to_every_id_and_a_docs_commit(world):
@@ -917,14 +936,42 @@ def test_a_failed_round_needs_a_response_to_every_id_and_a_docs_commit(world):
     assert "doesn't answer round-1-example-1" in rounds_result(world)["detail"]
     respond(world, 1, {"round-1-example-1": "Changed: used the lender case (commit 1a2b3c4)",
                        "round-1-gaps-missing": "Disagree: the prerequisite is linked on line 12."})
-    assert "revise and run round 2" in rounds_result(world)["detail"]
+    assert "revise, grade the revision, and run round 2" in rounds_result(world)["detail"]
     feedback(world, 2, "pass")  # same commit as round 1: nothing was revised
     fill_step_7(world, [1, 2])
     assert "no docs commit between round 1" in rounds_result(world)["detail"]
     docs_commit(world, "revision", "2026-11-24T11:30:00Z")
     feedback(world, 2, "pass")
     result = rounds_result(world)
-    assert (result["status"], result["detail"]) == ("pass", "2 round(s); round 2 passed")
+    assert (result["status"], result["detail"]) == ("pass", "2 round(s), and the review ended")
+
+
+def reviewed_at(world, k, ts):
+    path = world.repo / RUN_DIR / f"gemini-review-round-{k}.md"
+    path.write_text(path.read_text().replace(f"Round: {k}\n", f"Round: {k}\nReviewed at: {ts}\n"))
+
+
+def test_each_revision_needs_claudes_grade_between_the_rounds(world):
+    at_step_7(world)
+    docs_commit(world, "draft", "2026-11-24T10:30:00Z")
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    reviewed_at(world, 1, "2026-11-24T11:10:00+00:00")
+    respond(world, 1, {"round-1-example-1": "Changed: used the lender case (commit 1a2b3c4)"})
+    docs_commit(world, "revision", "2026-11-24T11:20:00Z")
+    regrade(world, 1, "2026-11-24T11:05:00Z")  # before round 1 was reviewed: not a grade of the revision
+    regrade(world, 2, "2026-11-24T11:25:00Z")  # the wrong iteration
+    feedback(world, 2, "pass")
+    reviewed_at(world, 2, "2026-11-24T11:40:00+00:00")
+    fill_step_7(world, [1, 2], iterations=f"1 at `{head(world)}`")
+    result = step_7_results(world)[REGRADES]
+    assert (result["status"], result["detail"]) == ("missing", "no grade saved for iteration 1, between round 1 and "
+                                                               "round 2")
+    regrade(world, 1, "2026-11-24T11:26:00Z")
+    world.say("2026-11-24T11:30:00Z", ("Bash", "python3 scripts/gemini_review/review.py 9 --engine-pr 4321 --round 2"))
+    results = step_7_results(world)
+    assert (results[REGRADES]["status"], results[REGRADES]["detail"]) == ("pass", "1 iteration(s), command not shown")
+    assert all(r["status"] == "pass" for r in results.values()), results
+    assert "0.61" not in json.dumps(results)
 
 
 def three_failed_rounds(world):
@@ -932,16 +979,19 @@ def three_failed_rounds(world):
     for k in (1, 2, 3):
         docs_commit(world, f"draft{k}", f"2026-11-24T10:3{k}:00Z")
         feedback(world, k, "fail", [f"round-{k}-size-1"])
-        respond(world, k, {f"round-{k}-size-1": "Disagree: the reader needs both examples."})
+        reviewed_at(world, k, f"2026-11-24T11:1{k}:30+00:00")
+        if k < 3:
+            regrade(world, k, f"2026-11-24T11:1{k}:40Z")
+            respond(world, k, {f"round-{k}-size-1": "Disagree: the reader needs both examples."})
 
 
-def test_three_failed_rounds_need_frances_decision(world):
+def test_three_failed_rounds_end_the_review_without_revising_the_last(world):
     three_failed_rounds(world)
-    fill_step_7(world, [1, 2, 3], decision="")
-    assert "needs Frances's decision" in rounds_result(world)["detail"]
-    fill_step_7(world, [1, 2, 3], decision="Frances: \"accept it, I'll trim the second example myself\"")
-    result = rounds_result(world)
-    assert (result["status"], result["detail"]) == ("pass", "3 round(s); round 3 failed, and Frances decided")
+    fill_step_7(world, [1, 2, 3], iterations="1 and 2")
+    results = step_7_results(world)
+    assert (results[ROUNDS]["status"], results[ROUNDS]["detail"]) == ("pass", "3 round(s), and the review ended")
+    assert results[REGRADES]["status"] == "pass"
+    assert "pass" not in results[ROUNDS]["detail"].replace("passes", "")  # no hint of how the last round went
 
 
 def test_rounds_must_be_numbered_from_one(world):
@@ -959,16 +1009,45 @@ def finish_step_7(world):
 
 
 GATE = "The Gemini review's evidence all passes"
+FRANCES_GATE = "Frances's grading step's evidence all passes"
 
 
-def test_the_next_step_is_gated_on_the_gemini_review(world):
+def tick(world, n):
+    world.checklist.write_text(world.checklist.read_text().replace(f"- [ ] **{n}.", f"- [x] **{n}."))
+
+
+def test_frances_grades_after_the_review_and_her_step_is_gated_on_it(world):
     finish_step_7(world)
     _, out = world.script("--step", "7")
     assert all(s == "pass" for _, s in statuses(out)), statuses(out)
-    world.checklist.write_text(world.checklist.read_text().replace("- [ ] **7.", "- [x] **7."))
-    world.say("2026-11-24T13:00:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    tick(world, 7)
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    world.say("2026-11-24T13:01:00Z", ("Bash", "python3 scripts/docs_pr_metrics/draft_grade.py guess 9 <<'EOF'\n"
+                                               "{\"guess\": [0.42, 0.5, 0.5, 0.5, 0.5]}\nEOF"))
     _, out = world.script()
-    assert (out["step"], dict(statuses(out))[GATE]) == (8, "pass")
+    results = {r["label"]: r for r in out["results"]}
+    assert out["step"] == 8 and results[GATE]["status"] == "pass"
+    assert results["Saved Claude's guess of Frances's grades"]["status"] == "pass" and "0.42" not in json.dumps(out)
+    assert results["Saved Frances's grades"]["status"] == "missing"
+    world.say("2026-11-24T13:05:00Z", ("Bash", "python3 scripts/docs_pr_metrics/draft_grade.py frances 9 --commit "
+                                               "abc1234 0.5 0.5 0.5 0.5 0.5"))
+    set_field(world, "Claude's guess saved", "yes")
+    set_field(world, "Frances's grades saved, and the commit she graded", "`abc1234`")
+    set_field(world, "Frances's decision on items still in dispute", "none needed: a round passed")
+    _, out = world.script()
+    assert all(s == "pass" for _, s in statuses(out)), statuses(out)
+
+
+def test_the_next_step_is_gated_on_the_gemini_review_and_frances_grades(world):
+    finish_step_7(world)
+    tick(world, 7)
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    tick(world, 8)
+    world.say("2026-11-24T13:10:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    _, out = world.script()
+    results = {r["label"]: r for r in out["results"]}
+    assert out["step"] == 9 and results[GATE]["status"] == "pass"
+    assert results[FRANCES_GATE]["status"] == "missing" and "step 8 is blocking" in results[FRANCES_GATE]["detail"]
     feedback(world, 1, "fail", ["round-1-example-1"])
     _, out = world.script()
     result = {r["label"]: r for r in out["results"]}[GATE]
@@ -979,7 +1058,7 @@ def test_the_hook_blocks_a_started_step_while_the_gate_fails(world):
     at_step_7(world)
     feedback(world, 1, "fail", ["round-1-example-1"])
     world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
-    world.say("2026-11-24T13:00:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
     decision = world.hook()
     assert decision["decision"] == "block"
     assert "Step 8 is blocked: The Gemini review's evidence all passes" in decision["reason"]
@@ -992,9 +1071,18 @@ def test_the_hook_blocks_a_started_step_while_the_gate_fails(world):
 
 def test_the_hook_blocks_a_later_step_started_without_ticking_the_gemini_review(world):
     at_step_7(world)
-    world.say("2026-11-24T13:00:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
     decision = world.hook()
     assert "Step 8 is blocked" in decision["reason"]
+
+
+def test_the_hook_blocks_extracting_claims_before_frances_grades(world):
+    finish_step_7(world)
+    tick(world, 7)
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    world.say("2026-11-24T13:10:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    decision = world.hook()
+    assert "Step 9 is blocked: Frances's grading step's evidence all passes" in decision["reason"]
 
 
 def test_the_hook_doesnt_gate_before_a_later_step_begins(world):
@@ -1004,11 +1092,13 @@ def test_the_hook_doesnt_gate_before_a_later_step_begins(world):
 
 
 def test_a_skipped_gemini_review_passes_the_gate_with_its_reason(world):
-    at_step_8(world)
-    text = world.checklist.read_text().replace("- [x] **7. Gemini review** (`gemini-review`)",
-                                               "- [ ] **7. Gemini review** (`gemini-review`)\n  - Skipped: Frances said no gcloud login today")
+    at_step_9(world)
+    text = world.checklist.read_text().replace("- [x] **7. Gemini review**",
+                                               "- [ ] **7. Gemini review**", 1)
+    text = text.replace("- [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)",
+                        "- [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)\n"
+                        "  - Skipped: Frances said no gcloud login today")
     world.checklist.write_text(text)
-    _, out = world.script()
+    _, out = world.script("--step", "8")
     result = {r["label"]: r for r in out["results"]}[GATE]
-    assert (out["step"], result["status"]) == (8, "pass")
-    assert "no gcloud login" in result["detail"]
+    assert result["status"] == "pass" and "no gcloud login" in result["detail"]

@@ -15,7 +15,7 @@ If a block is missing, blocks the stop and hands the blocks to the agent to past
 later stops pass until the evidence changes.
 
 Also blocks every stop while the current step, once it has started, has a failing `gate` check: a gated earlier step,
-such as the Gemini review, whose evidence isn't all ✅. Showing the block doesn't clear that; finishing the gated
+such as the Gemini review or Frances's grades, whose evidence isn't all ✅. Showing the block doesn't clear that; finishing the gated
 step does. Lets the stop through when stop_hook_active is set, so a turn can't loop.
 
 Design: design/pipeline-step-evidence/design.md.
@@ -120,8 +120,8 @@ def main() -> int:
     if gates:
         parts.append("This pipeline-for-pr run has gone past a step whose evidence fails, and the next step can't "
                      "proceed until it passes. Go back and finish it, and don't report the later step as done. If "
-                     "only Frances can unblock it, such as a decision after the last Gemini review round failed, ask "
-                     "her and say the run is stopped.\n\n" + "\n".join(gates))
+                     "only Frances can unblock it, such as her grades of the final draft, ask her and say the run "
+                     "is stopped.\n\n" + "\n".join(gates))
     if missing:
         numbers = ("step " if len(missing) == 1 else "steps ") + ", ".join(str(n) for n, _ in missing)
         parts.append(f"This is a pipeline-for-pr session, and the reply doesn't carry the evidence for {numbers}. "

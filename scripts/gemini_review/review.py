@@ -20,15 +20,17 @@ Outputs:
   - the feedback file, <session-dir>/gemini-review-round-<k>.md, which Claude revises from. Each item has a
     stable id that Claude's response file must answer. It carries no grades.
 
-The script prints only the round, pass or fail, and the feedback file's path, never a grade. It refuses to run
-before Claude's blind grades and Frances's grades of the PR are saved, so Gemini can't color either.
+The script prints only the round, pass or fail, and the feedback file's path, never a grade. It checks the grades
+grade-draft saved in the same record: round 1 needs Claude's blind iteration 0, so Gemini can't color it; round k > 1
+needs Claude's re-grade of the revision, iteration k - 1; and no round runs once Frances has graded, because her grade
+is the last step. The shared record schema is in design/gemini-review/design.md.
 
 Authenticates with the local gcloud login, as scripts/ask-gemini.sh does, fetching a fresh token for each call.
 GEMINI_PROJECT, GEMINI_LOCATION and GEMINI_MODEL override the defaults. Stdlib only.
 
 Usage:
   review.py <docs-pr> --engine-pr <n> --round <k> [--worktree DIR] [--session-dir DIR] [--store DIR]
-            [--rubric FILE] [--no-blind-check]
+            [--rubric FILE] [--no-grade-check]
 
 The record store is --store, else $GEMINI_REVIEW_STORE, else draft-grades/ next to $DOCS_EFFORT_DIR. Exits 0 when
 the round passes, 1 when it fails, 2 on bad input or a refused round, 3 when Gemini's reply never validates or
@@ -128,6 +130,18 @@ def load_record(store: Path, pr: int) -> dict:
     return json.loads(path.read_text()) if path.exists() else {"pr": pr}
 
 
+def claude_iterations(record: dict) -> list[dict]:
+    """Claude's grades of the draft, as grade-draft's draft_grade.py saves them: `claude.iterations`, numbered from 0.
+    A record from before iterations holds one grade under `claude`, with no commit; it reads as iteration 0."""
+    claude = record.get("claude")
+    if not claude:
+        return []
+    if "iterations" in claude:
+        return claude["iterations"]
+    return [{"iteration": 0, "at": claude.get("at"), "commit": None,
+             "rubric": claude.get("rubric", record.get("rubric")), "grades": claude.get("grades", [])}]
+
+
 def private_store():
     """effort.py's check that the store is in a private clone, and its commit and push."""
     sys.path.insert(0, str(REPO / "scripts/docs_pr_metrics"))
@@ -143,8 +157,9 @@ def save_round(store: Path, pr: int, entry: dict, error: bool = False) -> None:
     if error:
         gemini.setdefault("errors", []).append(entry)
     else:
-        gemini["rounds"] = [r for r in gemini.get("rounds", []) if r["round"] != entry["round"]] + [entry]
-        gemini["rounds"].sort(key=lambda r: r["round"])
+        if any(r["round"] == entry["round"] for r in gemini.get("rounds", [])):
+            raise Refused(f"round {entry['round']} is already saved for #{pr}, and saved rounds are never replaced")
+        gemini["rounds"] = sorted(gemini.get("rounds", []) + [entry], key=lambda r: r["round"])
     path = record_path(store, pr)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n")
@@ -223,7 +238,8 @@ def unanswered(feedback: str, response: str) -> list[str]:
 def check_protocol(k: int, session: Path, worktree: Path) -> None:
     """Round k may run only after round k-1 failed, Claude answered every item, and committed a docs revision."""
     if not 1 <= k <= MAX_ROUNDS:
-        raise Refused(f"round {k} isn't between 1 and {MAX_ROUNDS}; after {MAX_ROUNDS} rounds, the run stops for Frances")
+        raise Refused(f"round {k} isn't between 1 and {MAX_ROUNDS}; after {MAX_ROUNDS} rounds the review ends, and "
+                      "Frances grades the final draft")
     if git(worktree, "status", "--porcelain", "--", "docs/").strip():
         raise Refused("the worktree has uncommitted changes under docs/; commit the revision first")
     if k == 1:
@@ -245,12 +261,49 @@ def check_protocol(k: int, session: Path, worktree: Path) -> None:
         raise Refused(f"no docs commit since round {k - 1} reviewed {reviewed}; commit the revision first")
 
 
-def check_blind(store: Path, pr: int) -> None:
+def check_not_saved(store: Path, pr: int, k: int) -> None:
+    if any(r.get("round") == k for r in load_record(store, pr).get("gemini", {}).get("rounds", [])):
+        raise Refused(f"round {k} is already saved for #{pr}, and saved rounds are never replaced; run round {k + 1}")
+
+
+def commit_of(worktree: Path, rev: str | None) -> str | None:
+    if not rev:
+        return None
+    out = run(["git", "-C", str(worktree), "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"])
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def is_ancestor(worktree: Path, older: str, newer: str) -> bool:
+    return run(["git", "-C", str(worktree), "merge-base", "--is-ancestor", older, newer]).returncode == 0
+
+
+def check_grades(store: Path, pr: int, k: int, session: Path, worktree: Path) -> None:
+    """Claude's grades come before each round, and Frances's after the last. Round 1 needs Claude's blind
+    iteration 0. Round k > 1 needs iteration k - 1, Claude's grade of the revision: of the commit under review, or of
+    a docs commit after the one round k - 1 reviewed."""
     record = load_record(store, pr)
-    missing = [who for who in ("claude", "frances") if who not in record]
-    if missing:
-        raise Refused(f"#{pr} has no saved grades from {' or '.join(missing)}; grade-draft comes first, so Gemini's "
-                      "review can't color the blind grades")
+    if "frances" in record:
+        raise Refused(f"Frances already graded #{pr}; her grade is the last step, so the review can't run after it")
+    its = claude_iterations(record)
+    if not any(it.get("iteration") == 0 for it in its):
+        raise Refused(f"#{pr} has no Claude iteration 0; grade the draft blind with grade-draft first, so Gemini's "
+                      "review can't color it")
+    if k == 1:
+        return
+    it = next((i for i in its if i.get("iteration") == k - 1), None)
+    if it is None:
+        raise Refused(f"#{pr} has no Claude iteration {k - 1}; grade the revision with grade-draft's `claude` "
+                      f"invocation, --iteration {k - 1}, before round {k}")
+    graded = commit_of(worktree, it.get("commit"))
+    if graded is None:
+        raise Refused(f"iteration {k - 1}'s commit `{it.get('commit')}` isn't in the docs worktree")
+    head = commit_of(worktree, "HEAD")
+    prev = commit_of(worktree, header(feedback_path(session, k - 1).read_text(), "Reviewed commit"))
+    if graded == head or (prev and graded != prev and is_ancestor(worktree, prev, graded)
+                          and is_ancestor(worktree, graded, head)):
+        return
+    raise Refused(f"iteration {k - 1} graded `{it.get('commit')}`, which is neither the commit under review nor a "
+                  f"commit after the one round {k - 1} reviewed; grade the revision again")
 
 
 # --- the tools Gemini can call -----------------------------------------------------------------------------
@@ -679,10 +732,13 @@ def render_feedback(ctx: dict, entry: dict) -> str:
              f"Tool calls: {len(entry['tool_calls'])}", ""]
     if entry["passed"]:
         lines += ["Every rubric question passed. The review stops here.", ""]
+    elif k >= MAX_ROUNDS:
+        lines += ["This was the last round. Don't revise from it: Frances grades the draft next, and sees these items "
+                  "after she has graded.", ""]
     else:
         lines += [f"Answer every id below in `{response_path(ctx['session'], k).name}`: a `### <id>` heading, then "
                   "`Changed:` with what you changed and the commit, or `Disagree:` with why, and the evidence. "
-                  "Then commit the revision and run the next round.", ""]
+                  f"Then commit the revision, grade it with grade-draft as iteration {k}, and run the next round.", ""]
     if entry["feedback"]:
         lines += ["## Feedback on failing questions", ""]
         for f in entry["feedback"]:
@@ -710,7 +766,7 @@ def render_feedback(ctx: dict, entry: dict) -> str:
 
 def round_timing(started: float, started_at: str, result: dict, previous: dict | None) -> dict:
     """How long the round took and where the time went, plus the time since the previous round ended, which is
-    mostly Claude revising (and any wait for Frances)."""
+    mostly Claude revising and grading the revision."""
     total = time.monotonic() - started
     model = result.get("clock", {}).get("model_seconds", 0.0)
     tools = sum(c.get("seconds", 0.0) for c in result.get("tool_calls", []))
@@ -749,8 +805,8 @@ def main(argv: list[str] | None = None, poster=None) -> int:
     ap.add_argument("--session-dir", type=Path)
     ap.add_argument("--store", type=Path)
     ap.add_argument("--rubric", type=Path)
-    ap.add_argument("--no-blind-check", action="store_true",
-                    help="run before Claude's and Frances's grades are saved, such as on a PR outside the pipeline")
+    ap.add_argument("--no-grade-check", "--no-blind-check", dest="no_grade_check", action="store_true",
+                    help="skip the checks of Claude's and Frances's grades, such as on a PR outside the pipeline")
     args = ap.parse_args(argv)
     started, started_at = time.monotonic(), now()
     try:
@@ -758,9 +814,10 @@ def main(argv: list[str] | None = None, poster=None) -> int:
         session = (args.session_dir or find_session_dir(worktree, args.engine_pr)).resolve()
         store = store_dir(args.store)
         rubric = read_rubric(find_rubric(args.rubric, worktree))
-        if not args.no_blind_check:
-            check_blind(store, args.docs_pr)
         check_protocol(args.round, session, worktree)
+        if not args.no_grade_check:
+            check_grades(store, args.docs_pr, args.round, session, worktree)
+        check_not_saved(store, args.docs_pr, args.round)
         pages = changed_pages(worktree)
         if not pages:
             raise Refused(f"no changed pages under docs/ against {BASE_REF}")

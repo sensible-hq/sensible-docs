@@ -47,3 +47,12 @@ Gemini review, built in the gemini-review PR (stacked on sensible-docs#881), as 
 - [x] Tests in `scripts/gemini_review/test/` and `scripts/pipeline/test/`; live round on sensible-docs#858 with a scratch store
 - [x] Design: `design/gemini-review/design.md`, and the step evidence design and implementation docs
 - [ ] Frances reviews the PR
+
+Grading order, reordered on 2026-12-09 so Gemini and Claude loop on their own and Frances grades last (with sensible-docs#882):
+
+- [x] Pipeline: step 6 Claude grades the draft blind (iteration 0); step 7 Gemini review, with Claude's grade of each revision before the next round, never stopping for Frances; step 8 Frances grades the final draft, always stopping for her; later steps renumbered to 9 to 12
+- [x] `review.py`: round 1 needs Claude's iteration 0, round k needs iteration k - 1 of the reviewed commit or one after round k - 1's, no round after Frances's grades, no saved round replaced, and no revision after round 3
+- [x] Evidence: `regrades` check, `review_rounds` without a decision field and without pass or fail in its detail, step 8 checks, gates on steps 7 and 8; Stop hook message
+- [x] Shared record schema in both design docs; a fixture written by #882's `draft_grade.py`, and a test that compares them once both are in one branch
+- [x] End-to-end dry run of the loop with Gemini faked, in a scratch store
+- [ ] Frances reviews the reordering
