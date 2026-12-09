@@ -2,7 +2,7 @@
   "schema_version": 1,
   "claim_id": "tv_undefined_ref",
   "docs_pr": 879,
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "section": "Troubleshooting",
   "claim": "A ref to an undefined name publishes without an error, then returns null for the field with a configuration error when the field runs.",
   "claim_kind": "empty, null, or missing input",

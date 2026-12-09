@@ -1,0 +1,12 @@
+{
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "report": "docs-senseml-reference-concepts-variables.html",
+  "commit": "d5988b237",
+  "uncommitted": true,
+  "tested_at": "2026-12-09 19:51 UTC",
+  "environment": "prod",
+  "overall": "pass",
+  "tests": {
+    "extract_type_variables": "pass"
+  }
+}

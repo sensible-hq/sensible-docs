@@ -1,6 +1,6 @@
 <!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Docs tests: anchor-nuances.md</title><style>
+<title>Docs tests: variables.md</title><style>
 :root {
   --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --border: #e3e2dd;
   --code-bg: #f1f0ec; --pass: #1f7a4d; --pass-bg: #e3f3ea; --fail: #b3261e; --fail-bg: #fbe7e5;
@@ -68,9 +68,9 @@ summary:focus-visible, .toolbar button:focus-visible { outline: 2px solid var(--
 .muted { color: var(--muted); }
 ul { margin: 6px 0 0; padding-left: 20px; }
 </style></head><body><main>
-<div class="row"><h1>Docs tests: anchor-nuances.md</h1><span class="chip pass">All tests passed</span></div>
-<p class="sub">docs/Senseml reference/concepts/anchor-nuances.md · 2026-12-09 19:33 UTC · commit 8fd27e259 (with uncommitted changes) · Sensible prod</p>
-<div class="muted" style="margin:-16px 0 20px;display:grid;gap:4px"><div>This run: 1 extraction(s), at least 7 API request(s).<details style="margin:2px 0 0"><summary style="font-weight:normal">Requests by call</summary><ul><li><code>GET /document_types</code>: 2</li><li><code>GET /documents/{id}</code>: 2</li><li><code>POST /document_types</code>: 1</li><li><code>POST /document_types/{id}/configurations</code>: 1</li></ul></details></div><div>Test account since 2026-12-01: 194 extraction(s), 316 charged (108 from test runs, named <code>ci__…</code>; 86 other). <span title="Sensible charges a single-document extraction once, and a portfolio extraction once per document it returns (at least once), so charged can exceed extractions.">Why charged ≥ extractions?</span></div></div>
+<div class="row"><h1>Docs tests: variables.md</h1><span class="chip pass">All tests passed</span></div>
+<p class="sub">docs/Senseml reference/concepts/variables.md · 2026-12-09 19:51 UTC · commit d5988b237 (with uncommitted changes) · Sensible prod</p>
+<div class="muted" style="margin:-16px 0 20px;display:grid;gap:4px"><div>This run: 1 extraction(s), at least 7 API request(s).<details style="margin:2px 0 0"><summary style="font-weight:normal">Requests by call</summary><ul><li><code>GET /document_types</code>: 2</li><li><code>GET /documents/{id}</code>: 2</li><li><code>POST /document_types</code>: 1</li><li><code>POST /document_types/{id}/configurations</code>: 1</li></ul></details></div><div>Test account since 2026-12-01: 195 extraction(s), 317 charged (109 from test runs, named <code>ci__…</code>; 86 other). <span title="Sensible charges a single-document extraction once, and a portfolio extraction once per document it returns (at least once), so charged can exceed extractions.">Why charged ≥ extractions?</span></div></div>
 <p class="disclaimer">Every check is deterministic (an exact comparison) unless it&#x27;s labeled <span class="chip judge" title="Probabilistic: decided by an LLM judge">judge</span>. A judge result is probabilistic: an LLM decided it, and the same input can get a different verdict or confidence on another run. <span class="chip envelope" title="Compared with a baseline of earlier runs">envelope</span> An envelope result flags an LLM regression against an established baseline of acceptable variance; a result outside the baseline is a warning, not a failure.</p>
 <section class="card"><h2>Tests</h2><table><tr><th>Test</th><th>Type</th><th>Description</th><th>Result</th><th>Details</th></tr>
 <tr><td><code>extract_type_variables</code></td><td>Code test</td><td>Run the example config on the example document and check the documented output</td><td><span class="chip pass">Passed</span></td><td><a href="#extract_type_variables">extract_type_variables: output comparison</a></td></tr>
@@ -80,7 +80,7 @@ ul { margin: 6px 0 0; padding-left: 20px; }
 <summary><div class="row"><h2>extract_type_variables</h2><span class="chip pass">Passed</span><span class="muted">Code test</span></div></summary>
 <p class="muted" style="margin:6px 0 0">Docs output vs <code>parsed_document</code>: identical</p>
 <p class="muted" style="margin:4px 0 0">Example document: <a href="https://raw.githubusercontent.com/sensible-hq/sensible-docs/type-variables/assets/pdfs/type_variables.pdf">type_variables.pdf</a></p>
-<p class="muted" style="margin:4px 0 0">Config: <a href="https://app.sensible.so/editor/?d=docs_ci_sample_anchor_nuances__extract_type_variables&amp;c=extract_type_variables">open in the SenseML editor</a> (test account). Each run recreates the doc type from the page, so the link shows the latest run's config.</p>
+<p class="muted" style="margin:4px 0 0">Config: <a href="https://app.sensible.so/editor/?d=docs_ci_sample_variables__extract_type_variables&amp;c=extract_type_variables">open in the SenseML editor</a> (test account). Each run recreates the doc type from the page, so the link shows the latest run's config.</p>
 <h3>Layout fields</h3>
 <p>3 field(s), all an exact match.</p>
 <h3>LLM fields</h3>

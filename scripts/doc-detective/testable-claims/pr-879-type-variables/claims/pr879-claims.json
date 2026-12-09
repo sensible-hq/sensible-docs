@@ -2,169 +2,169 @@
  {
   "claim": "A typeDefinition entry requires the name parameter.",
   "sentence": "| name (**required**) | string | The name that fields use to refer to the type. |",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 26
  },
  {
   "claim": "A typeDefinition entry requires the definition parameter.",
   "sentence": "| definition (**required**) | [type](doc:types) | The type to reuse, in any form that the Type parameter accepts, for example, `\"number\"` or a Compose type object. |",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 27
  },
  {
   "claim": "The definition parameter of a typeDefinition accepts a type in any form the Type parameter accepts, such as the string \"number\" or a Compose type object.",
   "sentence": "| definition (**required**) | [type](doc:types) | The type to reuse, in any form that the Type parameter accepts, for example, `\"number\"` or a Compose type object. |",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 27
  },
  {
   "claim": "A field refers to a type variable by writing {\"ref\": \"<name>\"} as its type.",
   "sentence": "To use the type, write `{\"ref\": \"<name>\"}` where you'd otherwise write the type. The ref object takes no other parameters. For example, Sensible rejects `{\"ref\": \"euAmount\", \"roundTo\": 2}`. If a field needs a variation of a named type, define a second named type or write the type inline.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 29
  },
  {
   "claim": "Sensible rejects a ref object with other parameters, such as {\"ref\": \"euAmount\", \"roundTo\": 2}.",
   "sentence": "To use the type, write `{\"ref\": \"<name>\"}` where you'd otherwise write the type. The ref object takes no other parameters. For example, Sensible rejects `{\"ref\": \"euAmount\", \"roundTo\": 2}`. If a field needs a variation of a named type, define a second named type or write the type inline.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 29
  },
  {
   "claim": "A ref works in the Type parameter of a computed field.",
   "sentence": "- the Type parameter of a field or a [computed field](doc:computed-field-methods#parameters)",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 33
  },
  {
   "claim": "A ref works in the Type parameter of a table column.",
   "sentence": "- the Type parameter of a table column, a [List](doc:list) method property, or a [Query Group](doc:query-group) query",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 34
  },
  {
   "claim": "A ref works in the Type parameter of a List method property.",
   "sentence": "- the Type parameter of a table column, a [List](doc:list) method property, or a [Query Group](doc:query-group) query",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 34
  },
  {
   "claim": "A ref works in the Type parameter of a Query Group query.",
   "sentence": "- the Type parameter of a table column, a [List](doc:list) method property, or a [Query Group](doc:query-group) query",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 34
  },
  {
   "claim": "A ref works in the Type Filters parameter.",
   "sentence": "- the [Type Filters](doc:method#parameters) parameter",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 35
  },
  {
   "claim": "A ref works inside a Compose or Any type.",
   "sentence": "- inside a [Compose](doc:types#compose) or [Any](doc:types#any) type",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 36
  },
  {
   "claim": "A ref works inside another type definition.",
   "sentence": "- inside another type definition",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 37
  },
  {
   "claim": "A field can use a type variable only if its definition comes before the field in the same fields array.",
   "sentence": "- **Order matters.** A field can use a type variable only if the definition comes before the field in the same `fields` array. A definition can use definitions that come after it, as long as all of them come before the field that uses it.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 43
  },
  {
   "claim": "A type definition can use definitions that come after it, as long as all of them come before the field that uses it.",
   "sentence": "- **Order matters.** A field can use a type variable only if the definition comes before the field in the same `fields` array. A definition can use definitions that come after it, as long as all of them come before the field that uses it.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 43
  },
  {
   "claim": "A type definition inside Fields On Pass or Fields On Fail of a Conditional method is available to fields after the conditional field, so the same name can be defined differently in each branch.",
   "sentence": "- **Conditional fields share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of a [Conditional](doc:conditional) method is available to the fields after the conditional field. So you can define the same name differently in each branch.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 44
  },
  {
   "claim": "Fields in sections don't see type definitions from outside the section.",
   "sentence": "- **Sections don't see definitions from outside the section.** To use a type variable in [sections](doc:sections), define it in the section's `fields` array.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 45
  },
  {
   "claim": "Fields in the Add Computed Fields method don't see type definitions from outside it.",
   "sentence": "- **The Add Computed Fields method doesn't see definitions from outside it.** To use a type variable in the [Add Computed Fields](doc:add-computed-fields) method, define it in that method's `fields` array.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 46
  },
  {
   "claim": "Type definitions don't carry across configs.",
   "sentence": "- **Definitions don't cross configs.** Each config starts with no type variables.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 47
  },
  {
   "claim": "Sensible returns a configuration error for a ref to an undefined name.",
   "sentence": "Sensible returns a `configuration` error for a ref to an undefined name, for definitions that refer to each other in a cycle, and for a type that takes more than 1,000 ref lookups to resolve. For example:",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 51
  },
  {
   "claim": "Sensible returns a configuration error for type definitions that refer to each other in a cycle.",
   "sentence": "Sensible returns a `configuration` error for a ref to an undefined name, for definitions that refer to each other in a cycle, and for a type that takes more than 1,000 ref lookups to resolve. For example:",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 51
  },
  {
   "claim": "Sensible returns a configuration error for a type that takes more than 1,000 ref lookups to resolve.",
   "sentence": "Sensible returns a `configuration` error for a ref to an undefined name, for definitions that refer to each other in a cycle, and for a type that takes more than 1,000 ref lookups to resolve. For example:",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 51
  },
  {
   "claim": "Sensible doesn't report a bad ref when you save the config.",
   "sentence": "Sensible checks a ref when a field uses it, so it doesn't report a bad ref when you save the config, or in a field that it skips. When a ref fails, the field returns null, with the following differences:",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 61
  },
  {
   "claim": "Sensible doesn't report a bad ref in a field it skips.",
   "sentence": "Sensible checks a ref when a field uses it, so it doesn't report a bad ref when you save the config, or in a field that it skips. When a ref fails, the field returns null, with the following differences:",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 61
  },
  {
   "claim": "When a ref fails, the field returns null.",
   "sentence": "Sensible checks a ref when a field uses it, so it doesn't report a bad ref when you save the config, or in a field that it skips. When a ref fails, the field returns null, with the following differences:",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 61
  },
  {
   "claim": "When a ref fails in a Query Group method, all the fields in the query group return null.",
   "sentence": "- In a [Query Group](doc:query-group) method, all the fields in the query group return null.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 63
  },
  {
   "claim": "When a ref fails in a computed field in cell rows, the field returns null in each row.",
   "sentence": "- In [cell rows](doc:cell-rows), a computed field returns null in each row. If you list the field in the Required Fields parameter, Sensible drops every row and reports no error.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 64
  },
  {
   "claim": "When a ref fails in a cell rows computed field listed in Required Fields, Sensible drops every row and reports no error.",
   "sentence": "- In [cell rows](doc:cell-rows), a computed field returns null in each row. If you list the field in the Required Fields parameter, Sensible drops every row and reports no error.",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 64
  },
  {
   "claim": "The example config on the example document produces the Output block.",
   "sentence": "**Output**",
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "line": 171,
   "kind": "output"
  }

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "claim_id": "tv_ref_positions_match_inline_types",
   "docs_pr": 879,
-  "page": "docs/Senseml reference/concepts/anchor-nuances.md",
+  "page": "docs/Senseml reference/concepts/variables.md",
   "section": "Type variables",
   "claim": "Refs in a table column's Type parameter, in a field's Type parameter, inside a Compose type, and inside another type definition extract the same output as the same types written inline.",
   "claim_kind": "scope and order",

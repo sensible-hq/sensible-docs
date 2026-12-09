@@ -20,7 +20,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Draft: `drafts/3609-example.md`
   - Frances approved the comments: Frances unattended; Claude used the reference's canonical comments for `id`, `anchor`, `start`, `match`, `type`, and `row`, and wrote its own comments for the type definitions and refs, which the reference doesn't cover
 - [x] **4. Write the example page** (`create-docs-example`)
-  - Page: `docs/Senseml reference/concepts/anchor-nuances.md`, retitled Variables, covering anchor and type variables (Frances asked for one page on 2026-12-09; it was first a separate `type-variables.md`), example document `assets/pdfs/type_variables.pdf`
+  - Page: `docs/Senseml reference/concepts/variables.md` (new Variables page for anchor and type variables, per Frances on 2026-12-09; `anchor-nuances.md` unchanged), example document `assets/pdfs/type_variables.pdf`
   - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/879
 - [x] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed: `concepts/type-variables.md` (where refs go, scope, troubleshooting), `field-query-object/types.md` (pointer to Type variables)
@@ -29,7 +29,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Claims Frances picked: Frances unattended; Claude tested 9 of 28 claims (25 scored test, 3 unsure): the example output, ref with extra keys, refs in table columns and nested definitions, definition order, forward references, conditional branches, sections scope, undefined ref, cycles. All hold
   - Records: `scripts/doc-detective/testable-claims/pr-879-type-variables/` (12 record-only claims, 4 of them for anchor variables; approval marked as not yet reviewed by Frances)
 - [x] **7. Add tests** (`add-doc-tests`)
-  - Tests added, or why not: `extract_type_variables` code test at priority 2, seen to fail with OUTPUT_DRIFT, passes; report `scripts/doc-detective/reports/docs-senseml-reference-concepts-anchor-nuances.html`, run with the document link pointed at the branch because the PDF isn't on v0 until merge
+  - Tests added, or why not: `extract_type_variables` code test at priority 2, seen to fail with OUTPUT_DRIFT, passes; report `scripts/doc-detective/reports/docs-senseml-reference-concepts-variables.html`, run with the document link pointed at the branch because the PDF isn't on v0 until merge
 - [ ] **8. Hand off for merge**
   - Frances merged the docs PR:
   - `close-docs-pr` ran:
