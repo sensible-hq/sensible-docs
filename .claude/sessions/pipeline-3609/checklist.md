@@ -20,7 +20,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Draft: `drafts/3609-example.md`
   - Frances approved the comments: Frances unattended; Claude used the reference's canonical comments for `id`, `anchor`, `start`, `match`, `type`, and `row`, and wrote its own comments for the type definitions and refs, which the reference doesn't cover
 - [x] **4. Write the example page** (`create-docs-example`)
-  - Page: `docs/Senseml reference/concepts/variables.md` (new Variables page for anchor and type variables, per Frances on 2026-12-09; `anchor-nuances.md` unchanged), example document `assets/pdfs/type_variables.pdf`
+  - Page: `docs/Senseml reference/concepts/variables.md` (new Variables page for anchor and type variables, per Frances on 2026-12-09; Reuse anchor variables on `anchor-nuances.md` now links to it), example document `assets/pdfs/type_variables.pdf`
   - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/879
 - [x] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed: `concepts/type-variables.md` (where refs go, scope, troubleshooting), `field-query-object/types.md` (pointer to Type variables)

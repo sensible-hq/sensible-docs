@@ -95,4 +95,4 @@ Here's an example of an Anchor object that uses all these parameters:
 
 # Notes
 
-For information about complex anchor syntax, see [Variables](doc:variables#anchor-variables) and [Match arrays](doc:match-arrays).
+For information about complex anchor syntax, see [Anchor variables](doc:anchor-nuances) and .[Match arrays](doc:match-arrays).
