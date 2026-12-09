@@ -355,7 +355,10 @@ def field_paths(checklist: dict, name: str) -> list[str]:
     for step in checklist["steps"]:
         for field, _, _, value in step.fields:
             if field == name:
-                paths = [v for v in re.findall(r"`([^`]+)`", value) if not PLACEHOLDER_RE.search(v)]
+                # Backticked text that looks like a path: it has a slash or ends in an extension, so a heading
+                # such as `# Examples` in the same field isn't taken for one.
+                paths = [v for v in re.findall(r"`([^`]+)`", value)
+                         if not PLACEHOLDER_RE.search(v) and ("/" in v or re.search(r"\.\w+$", v))]
                 if paths:
                     return paths
     raise Missing(f"no path in the checklist's `{name}:` field yet")

@@ -761,7 +761,7 @@ def test_every_listed_page_must_exist(world):
     (wt / "docs").mkdir()
     (wt / "docs/a.md").write_text("a\n")
     world.write_checklist(ticked=(1, 2, 3, 4), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
-    set_field(world, "Pages changed", "`docs/a.md`, `docs/b c.md`")
+    set_field(world, "Pages changed", "`docs/a.md`, a new `# Examples` section, and `docs/b c.md`")
     _, out = world.script()
     result = {r["label"]: r for r in out["results"]}["The changed pages exist"]
     assert (result["status"], result["detail"]) == ("missing", "no file matching `docs/b c.md`")
