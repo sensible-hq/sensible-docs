@@ -87,3 +87,14 @@
 # Step 8 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
 8:
   - kind: checklist
+
+9:
+  - kind: read
+    path: .claude/skills/effort-report/SKILL.md
+  - kind: bash
+    label: Ran the effort report
+    pattern: 'effort\.py report\s+{docs_pr}\b'
+  - kind: bash
+    label: Saved Frances's check
+    pattern: 'effort\.py verdict\s+{docs_pr}\b'
+  - kind: checklist

@@ -1,0 +1,831 @@
+{
+ "date": "2026-11-18",
+ "model": "jev-1.14.0",
+ "calibration": [
+  {
+   "rule": "sensible-against-phrasing",
+   "cases": 8,
+   "violations": 4,
+   "precision": 1.0,
+   "recall": 1.0,
+   "stored_precision": 1.0,
+   "stored_recall": 1.0,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [],
+   "input_tokens": 3324
+  },
+  {
+   "rule": "sensible-context-terms",
+   "cases": 9,
+   "violations": 5,
+   "precision": 0.0,
+   "recall": 0.0,
+   "stored_precision": 0.0,
+   "stored_recall": 0.0,
+   "stored_trusted": false,
+   "trusted": false,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "The response contains each extracted field and its value.",
+     "expected": "synonym",
+     "got": "legitimate",
+     "p": 0.21
+    },
+    {
+     "text": "Sensible scores each segment of the document and sends the top segments to the LLM.",
+     "expected": "synonym",
+     "got": "legitimate",
+     "p": 0.48
+    },
+    {
+     "text": "Each key in the output is a field you defined in the config.",
+     "expected": "synonym",
+     "got": "legitimate",
+     "p": 0.01
+    },
+    {
+     "text": "If the anchor isn't found, the field is empty.",
+     "expected": "synonym",
+     "got": "legitimate",
+     "p": 0.01
+    },
+    {
+     "text": "Entirely free-form documents need an LLM-based method.",
+     "expected": "synonym",
+     "got": "legitimate",
+     "p": 0.04
+    }
+   ],
+   "input_tokens": 3881
+  },
+  {
+   "rule": "sensible-example-per-scenario",
+   "cases": 4,
+   "violations": 2,
+   "precision": 1.0,
+   "recall": 0.5,
+   "stored_precision": 1.0,
+   "stored_recall": 0.5,
+   "stored_trusted": false,
+   "trusted": false,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "## Example 1\n\nThe following example removes page numbers and a watermark and also flattens sections in one config.",
+     "expected": "merged",
+     "got": "merged",
+     "p": 0.51
+    }
+   ],
+   "input_tokens": 1668
+  },
+  {
+   "rule": "sensible-example-var",
+   "cases": 4,
+   "violations": 2,
+   "precision": 0.0,
+   "recall": 0.0,
+   "stored_precision": 0.0,
+   "stored_recall": 0.0,
+   "stored_trusted": false,
+   "trusted": false,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "{ \"attrs\": { \"type\": \"string\" } }",
+     "expected": "hardcoded",
+     "got": "intended",
+     "p": 0.29
+    },
+    {
+     "text": "{ \"attrs\": { \"confidence\": 0.9 } }",
+     "expected": "hardcoded",
+     "got": "intended",
+     "p": 0.32
+    }
+   ],
+   "input_tokens": 1543
+  },
+  {
+   "rule": "sensible-explicit-actor",
+   "cases": 8,
+   "violations": 5,
+   "precision": 1.0,
+   "recall": 0.8,
+   "stored_precision": 1.0,
+   "stored_recall": 0.6,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": true,
+   "disagreements": [
+    {
+     "text": "The region is defined in inches from the anchor.",
+     "expected": "user-hidden",
+     "got": "adjective",
+     "p": 0.19
+    }
+   ],
+   "input_tokens": 3374
+  },
+  {
+   "rule": "sensible-filler",
+   "cases": 8,
+   "violations": 6,
+   "precision": 1.0,
+   "recall": 0.83,
+   "stored_precision": 1.0,
+   "stored_recall": 0.67,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": true,
+   "disagreements": [
+    {
+     "text": "In this guide, you connect Zapier to Sensible.",
+     "expected": "filler",
+     "got": "filler",
+     "p": 0.56
+    }
+   ],
+   "input_tokens": 3262
+  },
+  {
+   "rule": "sensible-gerunds",
+   "cases": 7,
+   "violations": 4,
+   "precision": 1.0,
+   "recall": 0.5,
+   "stored_precision": 1.0,
+   "stored_recall": 0.5,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "This feature enables the configuration of multiple document types.",
+     "expected": "nominalization",
+     "got": "noun",
+     "p": 0.16
+    },
+    {
+     "text": "Sensible supports the classification of documents by type.",
+     "expected": "nominalization",
+     "got": "noun",
+     "p": 0.2
+    }
+   ],
+   "input_tokens": 2762
+  },
+  {
+   "rule": "sensible-integrate-before-heading",
+   "cases": 3,
+   "violations": 2,
+   "precision": 0.0,
+   "recall": 0.0,
+   "stored_precision": 0.0,
+   "stored_recall": 0.0,
+   "stored_trusted": false,
+   "trusted": false,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "### Portfolio support\n\nAn attachment spec can treat an attachment as a portfolio. Sensible segments it and extracts each document.",
+     "expected": "extends",
+     "got": "stands-alone",
+     "p": 0.24
+    },
+    {
+     "text": "### Case sensitivity\n\nThe Regex method's pattern is case-insensitive by default.",
+     "expected": "extends",
+     "got": "stands-alone",
+     "p": 0.2
+    }
+   ],
+   "input_tokens": 1149
+  },
+  {
+   "rule": "sensible-internal-terms",
+   "cases": 7,
+   "violations": 6,
+   "precision": 1.0,
+   "recall": 0.67,
+   "stored_precision": 1.0,
+   "stored_recall": 0.67,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "Pass auth tokens in the header.",
+     "expected": "implementation",
+     "got": "user-facing",
+     "p": 0.24
+    },
+    {
+     "text": "Sensible writes the output to your S3 bucket.",
+     "expected": "implementation",
+     "got": "user-facing",
+     "p": 0.1
+    }
+   ],
+   "input_tokens": 2957
+  },
+  {
+   "rule": "sensible-label-method",
+   "cases": 4,
+   "violations": 2,
+   "precision": 1.0,
+   "recall": 0.5,
+   "stored_precision": 1.0,
+   "stored_recall": 0.5,
+   "stored_trusted": false,
+   "trusted": false,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "Like the Label method, the Row method finds text near the anchor.",
+     "expected": "listed",
+     "got": "not-listed",
+     "p": 0.24
+    }
+   ],
+   "input_tokens": 1506
+  },
+  {
+   "rule": "sensible-no-table-for-unconfigurable",
+   "cases": 4,
+   "violations": 2,
+   "precision": 0.67,
+   "recall": 1.0,
+   "stored_precision": 0.67,
+   "stored_recall": 1.0,
+   "stored_trusted": false,
+   "trusted": false,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "| Option | Use when |\n| --- | --- |\n| Query Group | the document is free form |\n| Region | the layout is fixed |",
+     "expected": "configurable",
+     "got": "unconfigurable",
+     "p": 0.81
+    }
+   ],
+   "input_tokens": 1627
+  },
+  {
+   "rule": "sensible-opening-sentence",
+   "cases": 8,
+   "violations": 3,
+   "precision": 1.0,
+   "recall": 1.0,
+   "stored_precision": 1.0,
+   "stored_recall": 1.0,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [],
+   "input_tokens": 3290
+  },
+  {
+   "rule": "sensible-parent-link",
+   "cases": 4,
+   "violations": 2,
+   "precision": 0.0,
+   "recall": 0.0,
+   "stored_precision": 0.0,
+   "stored_recall": 0.0,
+   "stored_trusted": false,
+   "trusted": false,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [
+    {
+     "text": "Sensible returns [postprocessed](doc:json-postprocessor) output.\nNote: previous link targets on this page: doc:postprocessor",
+     "expected": "too-specific",
+     "got": "durable",
+     "p": 0.24
+    },
+    {
+     "text": "Transform the output with a [postprocessors](doc:postprocessors) setting.\nNote: previous link targets on this page: doc:postprocessor",
+     "expected": "mismatch",
+     "got": "mismatch",
+     "p": 0.59
+    }
+   ],
+   "input_tokens": 1823
+  },
+  {
+   "rule": "sensible-scenario-first",
+   "cases": 6,
+   "violations": 3,
+   "precision": 1.0,
+   "recall": 1.0,
+   "stored_precision": 1.0,
+   "stored_recall": 1.0,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [],
+   "input_tokens": 2393
+  },
+  {
+   "rule": "sensible-terminology",
+   "cases": 8,
+   "violations": 5,
+   "precision": 1.0,
+   "recall": 1.0,
+   "stored_precision": 1.0,
+   "stored_recall": 1.0,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [],
+   "input_tokens": 4195
+  },
+  {
+   "rule": "sensible-word-list",
+   "cases": 8,
+   "violations": 5,
+   "precision": 1.0,
+   "recall": 1.0,
+   "stored_precision": 1.0,
+   "stored_recall": 1.0,
+   "stored_trusted": true,
+   "trusted": true,
+   "model": "jev-1.14.0",
+   "drift": false,
+   "disagreements": [],
+   "input_tokens": 3600
+  }
+ ],
+ "corpus": {
+  "pages": 12,
+  "calls": 16,
+  "input_tokens": 8123,
+  "by_rule": {
+   "sensible-opening-sentence": {
+    "violation": 1,
+    "unsure": 0,
+    "review": 2,
+    "ok": 8
+   },
+   "sensible-word-list": {
+    "violation": 1,
+    "unsure": 0,
+    "review": 0,
+    "ok": 0
+   },
+   "sensible-explicit-actor": {
+    "violation": 0,
+    "unsure": 1,
+    "review": 0,
+    "ok": 0
+   },
+   "sensible-example-per-scenario": {
+    "violation": 0,
+    "unsure": 0,
+    "review": 0,
+    "ok": 1
+   },
+   "sensible-context-terms": {
+    "violation": 0,
+    "unsure": 0,
+    "review": 0,
+    "ok": 2
+   }
+  },
+  "flagged": [
+   {
+    "rule": "sensible-word-list",
+    "path": "docs/Senseml reference/advanced-computed-field-methods/add-computed-fields.md",
+    "line": 371,
+    "text": "This method is similar to adding a [computed fields array to sections](doc:sections-example-copy-to-section) in order to transform sections output.",
+    "choice": "targeted-sense",
+    "p_violation": 1.0,
+    "verdict": "violation",
+    "trusted": true
+   },
+   {
+    "rule": "sensible-opening-sentence",
+    "path": "docs/Senseml reference/advanced-computed-field-methods/copy-from-sections.md",
+    "line": 13,
+    "text": "Returns an array of the values for a field in a source section group.",
+    "choice": "returns-output",
+    "p_violation": 0.97,
+    "verdict": "violation",
+    "trusted": true
+   },
+   {
+    "rule": "sensible-explicit-actor",
+    "path": "docs/Senseml reference/advanced-computed-field-methods/copy-to-section.md",
+    "line": 28,
+    "text": "The policy number and name are listed once in the document and are globally applicable to every extracted claim.",
+    "choice": "sensible-hidden",
+    "p_violation": 0.65,
+    "verdict": "unsure",
+    "trusted": true
+   }
+  ]
+ },
+ "vale_clear_rate": {
+  "sensible-word-list": {
+   "checks": [
+    "Sensible.WordList",
+    "Google.WordListCase"
+   ],
+   "hits": 1,
+   "cleared": 0
+  },
+  "sensible-explicit-actor": {
+   "checks": [
+    "Google.Passive"
+   ],
+   "hits": 1,
+   "cleared": 0
+  }
+ },
+ "overlap": {
+  "problems": [],
+  "rows": [
+   [
+    "sensible-context-terms",
+    "legitimate",
+    "synonym",
+    1,
+    9,
+    false
+   ],
+   [
+    "sensible-example-per-scenario",
+    "by-scenario",
+    "merged",
+    1,
+    4,
+    false
+   ],
+   [
+    "sensible-example-var",
+    "hardcoded",
+    "intended",
+    3,
+    4,
+    false
+   ],
+   [
+    "sensible-explicit-actor",
+    "adjective",
+    "sensible-hidden",
+    2,
+    8,
+    false
+   ],
+   [
+    "sensible-explicit-actor",
+    "adjective",
+    "user-hidden",
+    1,
+    8,
+    false
+   ],
+   [
+    "sensible-filler",
+    "filler",
+    "meaningful",
+    2,
+    8,
+    false
+   ],
+   [
+    "sensible-gerunds",
+    "nominalization",
+    "noun",
+    1,
+    7,
+    false
+   ],
+   [
+    "sensible-integrate-before-heading",
+    "extends",
+    "stands-alone",
+    1,
+    3,
+    false
+   ],
+   [
+    "sensible-no-table-for-unconfigurable",
+    "configurable",
+    "unconfigurable",
+    1,
+    4,
+    false
+   ],
+   [
+    "sensible-parent-link",
+    "durable",
+    "mismatch",
+    2,
+    4,
+    false
+   ],
+   [
+    "sensible-scenario-first",
+    "mechanism",
+    "scenario",
+    1,
+    6,
+    false
+   ],
+   [
+    "sensible-terminology",
+    "avoided-term",
+    "defined-alias",
+    1,
+    8,
+    false
+   ],
+   [
+    "sensible-terminology",
+    "avoided-term",
+    "proper-name",
+    1,
+    8,
+    false
+   ]
+  ]
+ },
+ "catalog": {
+  "problems": [],
+  "copied": [
+   [
+    "sensible-against-phrasing",
+    "Validate extracted data against your business rules."
+   ],
+   [
+    "sensible-example-var",
+    "{ \"attrs\": { \"type\": \"string\" } }"
+   ],
+   [
+    "sensible-example-var",
+    "{ \"attrs\": { \"type\": { \"var\": \"field.type\" } } }"
+   ],
+   [
+    "sensible-filler",
+    "Please note that the Stop parameter is optional."
+   ],
+   [
+    "sensible-filler",
+    "Sensible stitches the scans into one seamless image before OCR."
+   ],
+   [
+    "sensible-gerunds",
+    "Sensible automates the extraction of structured data."
+   ],
+   [
+    "sensible-internal-terms",
+    "Extractions by Cognito users include an actor."
+   ],
+   [
+    "sensible-internal-terms",
+    "Sensible writes the output to your S3 bucket."
+   ],
+   [
+    "sensible-opening-sentence",
+    "Extracts data in a rectangular region, defined in inches."
+   ],
+   [
+    "sensible-scenario-first",
+    "You can configure an attachment spec to use portfolio extraction, where Sensible treats a single attachment as a multi-document file."
+   ],
+   [
+    "sensible-word-list",
+    "See the table above for the defaults."
+   ],
+   [
+    "sensible-word-list",
+    "The anchor appears above the value on the page."
+   ]
+  ]
+ },
+ "unreviewed": {
+  "sensible-against-phrasing": {
+   "claude": 8,
+   "total": 8
+  },
+  "sensible-context-terms": {
+   "claude": 9,
+   "total": 9
+  },
+  "sensible-example-per-scenario": {
+   "claude": 4,
+   "total": 4
+  },
+  "sensible-example-var": {
+   "claude": 4,
+   "total": 4
+  },
+  "sensible-explicit-actor": {
+   "claude": 8,
+   "total": 8
+  },
+  "sensible-filler": {
+   "claude": 8,
+   "total": 8
+  },
+  "sensible-gerunds": {
+   "claude": 7,
+   "total": 7
+  },
+  "sensible-integrate-before-heading": {
+   "claude": 3,
+   "total": 3
+  },
+  "sensible-internal-terms": {
+   "claude": 6,
+   "total": 7
+  },
+  "sensible-label-method": {
+   "claude": 4,
+   "total": 4
+  },
+  "sensible-no-table-for-unconfigurable": {
+   "claude": 4,
+   "total": 4
+  },
+  "sensible-opening-sentence": {
+   "claude": 8,
+   "total": 8
+  },
+  "sensible-parent-link": {
+   "claude": 4,
+   "total": 4
+  },
+  "sensible-scenario-first": {
+   "claude": 6,
+   "total": 6
+  },
+  "sensible-terminology": {
+   "claude": 8,
+   "total": 8
+  },
+  "sensible-word-list": {
+   "claude": 8,
+   "total": 8
+  }
+ },
+ "coverage": [
+  {
+   "file": ".claude/style-guide/blog-post-template.md",
+   "line": 82,
+   "text": "Use if the document type needs more background (for example, explaining what an EOB is, or why closing disclosures matter). Skip for straightforward document types."
+  },
+  {
+   "file": ".claude/style-guide/blog-post-template.md",
+   "line": 88,
+   "text": "Use this sentence verbatim, adapting bracketed parts:"
+  },
+  {
+   "file": ".claude/style-guide/blog-post-template.md",
+   "line": 92,
+   "text": "- Use \"a few\" when covering 3+ extraction methods; \"a couple of\" when covering 2."
+  },
+  {
+   "file": ".claude/style-guide/blog-post-template.md",
+   "line": 176,
+   "text": "Use ` ```json ` (always `json`, never `json5`). Include the `/* Sensible uses JSON5 to support in-line comments*/` header as the first line of the **first two code blocks only** \u2014 omit it from all subsequent blocks. Comments (` /* */ `) explain the \"why\", not the \"what.\" Show a complete runnable snippet \u2014 include a full `{ \"fields\": [...] }` wrapper. Reader should be able to paste and go."
+  },
+  {
+   "file": ".claude/style-guide/changelog-style-guide.md",
+   "line": 11,
+   "text": "- **Factual, present tense**: Describe what the feature does, not what was built. \"You can now extract\u2026\" not \"We built extraction for\u2026\""
+  },
+  {
+   "file": ".claude/style-guide/changelog-style-guide.md",
+   "line": 42,
+   "text": "**Ordering**: Lead with the most significant features. Group by theme if it helps readability."
+  },
+  {
+   "file": ".claude/style-guide/changelog-style-guide.md",
+   "line": 65,
+   "text": "- Use bullets only when listing multiple parallel sub-items"
+  },
+  {
+   "file": ".claude/style-guide/changelog-style-guide.md",
+   "line": 89,
+   "text": "Use readme short-link format \u2014 not full URLs. The prefix depends on which directory the file lives in, and the slug is the filename minus `.md`:"
+  },
+  {
+   "file": ".claude/style-guide/changelog-style-guide.md",
+   "line": 112,
+   "text": "Only include images if URLs are explicitly provided. No trailing `<br />` unless it immediately precedes an image."
+  },
+  {
+   "file": ".claude/style-guide/concept-topic-template.md",
+   "line": 67,
+   "text": "Use bold \"**Limitations:**\" (not an H2) followed by a bullet list when there are hard constraints on the feature. Place this in the opening section, not as a footer."
+  },
+  {
+   "file": ".claude/style-guide/concept-topic-template.md",
+   "line": 78,
+   "text": "Use `## Notes` (H2) for miscellaneous callouts that don't fit in the body. For very short notes lists, use bold `**Notes**` (not H2) followed by bullets."
+  },
+  {
+   "file": ".claude/style-guide/concept-topic-template.md",
+   "line": 100,
+   "text": "Use fenced ` ```json ` blocks. Inline `/* */` comments are acceptable (never `//`) \u2014 Sensible accepts relaxed JSON."
+  },
+  {
+   "file": ".claude/style-guide/concept-topic-template.md",
+   "line": 110,
+   "text": "Always use `![Click to enlarge]`. Images live in `assets/images/final/`."
+  },
+  {
+   "file": ".claude/style-guide/doc-comparison-rubric.md",
+   "line": 3,
+   "text": "Use this rubric to compare two versions of the same docs section, for example a new draft against the published page, or a skill's output against an earlier hand-written draft. Copy the template into the work's session folder (`.claude/sessions/<work>/rubric.md`), fill it in, and commit it to the docs PR."
+  },
+  {
+   "file": ".claude/style-guide/doc-comparison-rubric.md",
+   "line": 12,
+   "text": "2. **Answer each question with a probability.** Write a number between 0 and 1 that the answer is yes, to two decimal places. Don't add up the probabilities or average them: the questions overlap, so a total double counts."
+  },
+  {
+   "file": ".claude/style-guide/integration-guide-template.md",
+   "line": 3,
+   "text": "Use this template when creating a new Sensible integration guide. Replace all `[PLACEHOLDER]` text. Comments in `<!-- -->` are guidance \u2014 remove them from the final file."
+  },
+  {
+   "file": ".claude/style-guide/integration-guide-template.md",
+   "line": 125,
+   "text": "- Don't start with \"In this guide\" or \"This guide will show you.\""
+  },
+  {
+   "file": ".claude/style-guide/integration-guide-template.md",
+   "line": 147,
+   "text": "- Always use `![Click to enlarge](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/images/final/[filename].png)`."
+  },
+  {
+   "file": ".claude/style-guide/integration-guide-template.md",
+   "line": 170,
+   "text": "- Omit the \"Zap 1 / Zap 2\" headings"
+  },
+  {
+   "file": ".claude/style-guide/integration-guide-template.md",
+   "line": 171,
+   "text": "- Use a single `## Configure [Platform]` section for the main steps"
+  },
+  {
+   "file": ".claude/style-guide/reference-topic-template.md",
+   "line": 3,
+   "text": "Use this template when creating a new SenseML reference page. Replace all `[PLACEHOLDER]` text. Comments in `<!-- -->` are guidance \u2014 remove them from the final file."
+  },
+  {
+   "file": ".claude/style-guide/sentence-word-guidance.md",
+   "line": 67,
+   "text": "**Cross-references:** Link to related pages when mentioning a named concept: `[Match object](doc:match)`, `[types](doc:types)`, `[JsonLogic](doc:jsonlogic)`, `[context](doc:prompt)`."
+  },
+  {
+   "file": ".claude/style-guide/style-guide-overview.md",
+   "line": 128,
+   "text": "Use this sparingly \u2014 only when multiple parameters have documented incompatibilities that would clutter individual description cells."
+  },
+  {
+   "file": ".claude/style-guide/style-guide-overview.md",
+   "line": 148,
+   "text": "Use this pattern when a method's parameter table includes a global param for completeness but the full description lives on the method object page."
+  },
+  {
+   "file": ".claude/style-guide/style-guide-overview.md",
+   "line": 161,
+   "text": "Capitalize parameter names as Title Case when referring to them by name in running text:"
+  },
+  {
+   "file": ".claude/style-guide/style-guide-overview.md",
+   "line": 310,
+   "text": "Always use fenced ` ```json ` blocks. Inline comments in JSON configs (using `/* */`, never `//`) are acceptable and encouraged for complex configs \u2014 they help readers understand non-obvious choices. The Sensible engine accepts relaxed JSON."
+  }
+ ],
+ "input_tokens_approx": 50477,
+ "rule_pairs": {
+  "open": [],
+  "backlog": [],
+  "stale": [],
+  "quiet": 31,
+  "pairs": 862
+ }
+}

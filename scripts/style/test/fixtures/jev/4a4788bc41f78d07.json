@@ -1,0 +1,20 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_opening_sentence": {
+      "type": "choice",
+      "choice": "third-person",
+      "confidence": 0.89,
+      "probabilities": {
+        "third-person": 0.92,
+        "full-sentence": 0.05,
+        "returns-value": 0.01,
+        "other": 0.02
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 418,
+    "output_tokens": 56
+  }
+}
