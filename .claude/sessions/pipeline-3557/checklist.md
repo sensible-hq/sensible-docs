@@ -8,7 +8,7 @@ Docs PR: sensible-docs#878
 
 Tick an item only when its skill has run and Frances has replied to the report. Under each step, record what it produced. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
 
-Run mode: Frances started this run unattended ("I won't be monitoring so make your own decisions"), so each step is ticked on Claude's own review rather than her reply. She reviews everything at the docs PR.
+Run mode: started unattended ("I won't be monitoring so make your own decisions"); Frances is back in the loop from step 5 on. Handoff for the next session: `handoff.md` beside this file.
 
 - [x] **1. Research the PR** (`update-docs-from-pr` steps 1–2)
   - Merged into the engine's default branch, or still in an open PR: merged into `main` on 2026-11-20. Split out of sensible#3527 (closed, not merged). No schema change; the generated schema diff is hash churn only.
