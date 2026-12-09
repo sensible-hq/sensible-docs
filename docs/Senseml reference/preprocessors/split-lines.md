@@ -1,11 +1,11 @@
 ---
 title: Split lines
-excerpt: Split merged text lines
+excerpt: Split horizontally distributed lines in typewriter-style documents using whitespace or custom separator characters.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Split merged text lines'
+  description: Split horizontally distributed lines in typewriter-style documents using whitespace or custom separator characters.
   robots: index
 next:
   description: ''

@@ -1,11 +1,13 @@
 ---
 title: Troubleshooting
-excerpt: Common issues and solutions
+excerpt: Learn how to troubleshoot Sensible configs and extractions using API logging,
+  text inspection, SenseML linting, and visual query tracing tools.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Common issues and solutions'
+  description: Learn how to troubleshoot Sensible configs and extractions using API
+    logging, text inspection, SenseML linting, and visual query tracing tools.
   robots: index
 next:
   description: ''
@@ -51,7 +53,7 @@ You can inspect a line to see:
 
 ## Inspect source text
 
-The Sensible app visually represents SenseML queries in rendered documents using colored symbols. For more information, see [Source text traceability](doc:color).
+The Sensible app visually represents SenseML queries in rendered documents using colored symbols. For more information, see [Visual troubleshooting in the SenseML editor](doc:color).
 
 ## Lint SenseML
 
@@ -60,6 +62,10 @@ The SenseML pane has a built-in linter for both JSON and the SenseML model. If y
 ![Click to enlarge](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/images/final/ui_linter_SenseML.png)
 
 You can also use the linter to autocomplete parameters.
+
+## Troubleshoot extraction errors
+
+When a field fails, Sensible returns a message in the `errors` array of the extraction response and in the **Errors** tab of the SenseML editor. For more information about the fields in each error, see the `errors` schema in the [extraction API reference](ref:extract-data-from-a-document).
 
 ## Notes
 

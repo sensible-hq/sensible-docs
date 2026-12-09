@@ -203,6 +203,8 @@ review_triggers       object (NOT string[]):
 
 ### Key types
 
+<!-- rule: sensible-null-behavior -->
+
 **Request input** (`schemas.ts`):
 ```typescript
 processorUpsertSchema = z.union([
@@ -498,6 +500,8 @@ Note: `extra_data` is NOT echoed here. It is only returned by `GET /documents/{i
 
 #### GET /documents/{id}
 
+<!-- rule: sensible-boolean-description -->
+
 **Query params:** `{ withMetadata?: "true" }`
 
 **Response** — `SingleExtractionResponse` or `MultiExtractionResponse` (fully hydrated from S3). Key difference from POST responses: `parsed_document`/`documents` are populated, `download_url` is a signed S3 URL, and `extra_data` is present. `withMetadata=true` adds `parsed_document_with_metadata` (single) or per-doc `parsedDocumentWithMetadata` (portfolio).
@@ -579,7 +583,7 @@ interface DoctypeSettings {
 interface PostConfiguration {
   name: string;
   configuration: string;       // SenseML JSON serialized as a string
-  content_type?: TextContentType;  // "application/json" | "application/yaml"
+  content_type?: TextContentType;  // "application/json"
   publish_as?: string;         // publish to this environment immediately
 }
 

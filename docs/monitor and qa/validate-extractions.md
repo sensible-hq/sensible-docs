@@ -1,11 +1,11 @@
 ---
 title: Validating extractions
-excerpt: Validate extracted data programmatically
+excerpt: Write JsonLogic validation rules to check extracted data, including field-level validation of values and sums, and flag extractions for human review.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Validate extracted data programmatically
+  description: Write JsonLogic validation rules to check extracted data, including field-level validation of values and sums, and flag extractions for human review.
   robots: index
 next:
   description: ''

@@ -1,11 +1,11 @@
 ---
 title: Mapper
-excerpt: Map values to new values
+excerpt: Standardize extracted field output using a case-sensitive lookup table for consistent data formatting across document configs.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Map values to new values'
+  description: Standardize extracted field output using a case-sensitive lookup table for consistent data formatting across document configs.
   robots: index
 next:
   description: ''

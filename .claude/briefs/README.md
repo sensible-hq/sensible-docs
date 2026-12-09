@@ -2,7 +2,7 @@
 
 One brief per doc page. Briefs are **persistent** — they span releases and accumulate context over time. A brief is never thrown away when a page is updated; it's revised.
 
-**Naming:** `<page-slug>.md` where slug = the doc filename without extension (e.g., `region.md` for `docs/Senseml reference/layout-based-methods/region.md`). Slugs are unique across the docs tree.
+**Naming:** `brief-<slug>.md`, where the slug is the doc's file name without its extension: `brief-region.md` for `docs/Senseml reference/layout-based-methods/region.md`. Start from `brief-template.md`. If two docs share a file name, which `index.md` pages do, add the parent folder to the slug: `brief-preprocessors-index.md`.
 
 Briefs are about the **reader**, not the feature. They capture who lands on a page, how, what vocabulary they bring, and what questions they expect answered. Feature details belong in the doc itself; reader context belongs in the brief.
 

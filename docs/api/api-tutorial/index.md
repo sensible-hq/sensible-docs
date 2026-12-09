@@ -1,11 +1,11 @@
 ---
 title: API tutorial
-excerpt: Step-by-step API tutorial
+excerpt: 'Document extraction API tutorials: step-by-step guides to extracting structured data with the Sensible API via sync, async, and webhook extraction.'
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Step-by-step API tutorial'
+  description: 'Document extraction API tutorials: step-by-step guides to extracting structured data with the Sensible API via sync, async, and webhook extraction.'
   robots: index
 next:
   description: ''

@@ -1,11 +1,11 @@
 ---
 title: Advanced LLM prompt configuration
-excerpt: Configure LLM prompts
+excerpt: Configure advanced LLM prompt context in Sensible using embeddings, summarization, prompt chaining, or multimodal engines to improve extraction accuracy.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Configure LLM prompts
+  description: Configure advanced LLM prompt context in Sensible using embeddings, summarization, prompt chaining, or multimodal engines to improve extraction accuracy.
   robots: index
 next:
   description: ''

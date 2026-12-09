@@ -1,11 +1,11 @@
 ---
 title: Get file metadata
-excerpt: Extract file metadata
+excerpt: Retrieve document file metadata such as filename, MIME content type, and page count.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Extract file metadata'
+  description: Retrieve document file metadata such as filename, MIME content type, and page count.
   robots: index
 next:
   description: ''

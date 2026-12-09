@@ -1,11 +1,11 @@
 ---
 title: Custom computation
-excerpt: Transform extracted document data using JsonLogic.
+excerpt: Define calculated fields with JsonLogic for post-processing, such as summing fields, mapping arrays, or checking for nulls.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Custom JsonLogic computations
+  description: Define calculated fields with JsonLogic for post-processing, such as summing fields, mapping arrays, or checking for nulls.
   robots: index
 next:
   description: ''

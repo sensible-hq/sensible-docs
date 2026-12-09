@@ -1,11 +1,11 @@
 ---
 title: Getting started with email extraction
-excerpt: Extract structured data from emails and attachments
+excerpt: 'Email data extraction: forward emails to Sensible to extract structured data from email bodies and attachments, then get the results via webhook.'
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Extract structured data from emails and attachments
+  description: 'Email data extraction: forward emails to Sensible to extract structured data from email bodies and attachments, then get the results via webhook.'
   robots: index
 next:
   description: ''

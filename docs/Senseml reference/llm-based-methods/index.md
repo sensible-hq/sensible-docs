@@ -1,11 +1,11 @@
 ---
 title: LLM-based methods
-excerpt: Methods that use large language models for document data extraction
+excerpt: Compare Sensible's AI extraction methods for extracting lists, tables, and key-value pairs from unstructured documents like contracts and leases.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Methods that use large language models for document data extraction'
+  description: Compare Sensible's AI extraction methods for extracting lists, tables, and key-value pairs from unstructured documents like contracts and leases.
   robots: index
 next:
   description: ''

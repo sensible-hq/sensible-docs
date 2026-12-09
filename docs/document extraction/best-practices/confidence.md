@@ -1,11 +1,11 @@
 ---
 title: Qualifying LLM accuracy
-excerpt: Measuring and improving LLM extraction accuracy
+excerpt: Qualify extraction accuracy with LLM confidence signals like 'ambiguous query', which are more nuanced than numeric confidence scores.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Measuring and improving LLM extraction accuracy'
+  description: Qualify extraction accuracy with LLM confidence signals like 'ambiguous query', which are more nuanced than numeric confidence scores.
   robots: index
 next:
   description: ''

@@ -1,11 +1,11 @@
 ---
 title: Zip
-excerpt: Combine arrays into objects
+excerpt: Combine tables, arrays, and sections into rows using source field IDs, with regex support.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Combine arrays into objects'
+  description: Combine tables, arrays, and sections into rows using source field IDs, with regex support.
   robots: index
 next:
   description: ''

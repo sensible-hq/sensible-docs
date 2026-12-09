@@ -1,11 +1,11 @@
 ---
 title: API quickstart
-excerpt: Quick start guide for the Sensible API
+excerpt: 'Make your first Sensible API call: run one curl command on an example document and get a hello world JSON response with extracted data.'
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Quick start guide for the Sensible API
+  description: 'Make your first Sensible API call: run one curl command on an example document and get a hello world JSON response with extracted data.'
   robots: index
 next:
   description: ''

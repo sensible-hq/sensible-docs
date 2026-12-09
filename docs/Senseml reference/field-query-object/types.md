@@ -1,11 +1,11 @@
 ---
 title: Types
-excerpt: Data types for extracted fields
+excerpt: 'Normalize data: filter and format extracted values by data type, such as date, currency, and address, with custom date formats.'
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Data types for extracted fields'
+  description: 'Normalize data: filter and format extracted values by data type, such as date, currency, and address, with custom date formats.'
   robots: index
 next:
   description: ''

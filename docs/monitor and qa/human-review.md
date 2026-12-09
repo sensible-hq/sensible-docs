@@ -1,11 +1,11 @@
 ---
 title: Human review
-excerpt: Set up human review workflows
+excerpt: 'Use the Human Review tab for human-in-the-loop (HITL) manual review: correct flagged extractions, check failed validations, and approve or reject.'
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Set up human review workflows'
+  description: 'Use the Human Review tab for human-in-the-loop (HITL) manual review: correct flagged extractions, check failed validations, and approve or reject.'
   robots: index
 next:
   description: ''

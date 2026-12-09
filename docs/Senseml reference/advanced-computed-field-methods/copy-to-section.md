@@ -1,11 +1,11 @@
 ---
 title: Copy to section
-excerpt: Copy data to sections
+excerpt: Duplicate field output into each section of a section group, including parameters and configuration examples.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Copy data to sections'
+  description: Duplicate field output into each section of a section group, including parameters and configuration examples.
   robots: index
 next:
   description: ''

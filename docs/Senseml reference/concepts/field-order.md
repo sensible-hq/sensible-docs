@@ -1,11 +1,11 @@
 ---
 title: Field extraction order
-excerpt: Control field extraction order
+excerpt: How Sensible's field extraction order works, including default sequencing of fields, computed fields, and sections.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Control field extraction order'
+  description: How Sensible's field extraction order works, including default sequencing of fields, computed fields, and sections.
   robots: index
 next:
   description: ''

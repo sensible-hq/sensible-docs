@@ -1,11 +1,11 @@
 ---
 title: Scale
-excerpt: Scale document dimensions
+excerpt: Correct text size variations in scanned documents like ID cards and receipts.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Scale document dimensions'
+  description: Correct text size variations in scanned documents like ID cards and receipts.
   robots: index
 next:
   description: ''

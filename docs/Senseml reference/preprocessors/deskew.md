@@ -1,11 +1,11 @@
 ---
 title: Deskew
-excerpt: Correct skewed document images
+excerpt: For corner cases, correct skewed document alignment in Sensible.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Correct skewed document images'
+  description: For corner cases, correct skewed document alignment in Sensible.
   robots: index
 next:
   description: ''

@@ -1,11 +1,11 @@
 ---
 title: Multicolumn
-excerpt: Handle multi-column layouts
+excerpt: Ensure Sensible correctly sorts text lines into columns instead of across the full page width.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Handle multi-column layouts'
+  description: Ensure Sensible correctly sorts text lines into columns instead of across the full page width.
   robots: index
 next:
   description: ''

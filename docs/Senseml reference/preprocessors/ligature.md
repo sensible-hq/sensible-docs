@@ -1,11 +1,11 @@
 ---
 title: Ligature
-excerpt: Handle ligature characters
+excerpt: Intelligently replace Unicode ligatures in PDF text extraction using configurable mappings and dictionary lookups.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Handle ligature characters'
+  description: Intelligently replace Unicode ligatures in PDF text extraction using configurable mappings and dictionary lookups.
   robots: index
 next:
   description: ''

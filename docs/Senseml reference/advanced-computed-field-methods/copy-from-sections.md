@@ -1,11 +1,11 @@
 ---
 title: Copy from sections
-excerpt: Copy data from sections
+excerpt: Extract and flatten field values from a source section group.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Copy data from sections'
+  description: Extract and flatten field values from a source section group.
   robots: index
 next:
   description: ''

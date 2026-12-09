@@ -1,11 +1,11 @@
 ---
 title: Intelligent document processing
-excerpt: Intelligent document processing with Sensible
+excerpt: Intelligent document processing (IDP) automates data extraction. Use probabilistic or deterministic techniques depending on document variability.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Intelligent document processing with Sensible'
+  description: Intelligent document processing (IDP) automates data extraction. Use probabilistic or deterministic techniques depending on document variability.
   robots: index
 next:
   description: ''

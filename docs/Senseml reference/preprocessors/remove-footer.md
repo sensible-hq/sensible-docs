@@ -1,11 +1,11 @@
 ---
 title: Remove footer
-excerpt: Remove page footers
+excerpt: Strip repeating bottom-of-page elements automatically or via configurable text matching.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Remove page footers'
+  description: Strip repeating bottom-of-page elements automatically or via configurable text matching.
   robots: index
 next:
   description: ''

@@ -1,12 +1,11 @@
 ---
 title: Linearize
-excerpt: Advanced option for handling block layout and multicolumn layouts, alternative
-  to Multicolumn preprocessor
+excerpt: Break multi-column or block-layout document pages into coordinate-based blocks.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Advanced option for handling block layout and multicolumn layouts, alternative to Multicolumn preprocessor'
+  description: Break multi-column or block-layout document pages into coordinate-based blocks.
   robots: index
 next:
   description: ''

@@ -1,11 +1,11 @@
 ---
 title: Try a webhook
-excerpt: Webhook-based extraction workflow
+excerpt: Set a webhook URL on a Sensible extraction request and get the webhook payload pushed when extraction status changes, instead of polling.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Webhook-based extraction workflow'
+  description: Set a webhook URL on a Sensible extraction request and get the webhook payload pushed when extraction status changes, instead of polling.
   robots: index
 next:
   description: ''

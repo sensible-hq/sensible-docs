@@ -1,11 +1,11 @@
 ---
 title: Paragraph
-excerpt: Extract paragraph text
+excerpt: Extract paragraphs from documents, including multi-column layouts and page-spanning content, with configuration examples and output.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Extract paragraph text'
+  description: Extract paragraphs from documents, including multi-column layouts and page-spanning content, with configuration examples and output.
   robots: index
 next:
   description: ''

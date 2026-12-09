@@ -1,16 +1,16 @@
 ---
 title: Out-of-the-box extractions
-excerpt: Pre-built extraction templates for different document types
+excerpt: Import pre-built templates from Sensible's configuration library to extract data from bank statements, tax forms, pay stubs, and more in minutes.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Pre-built extraction templates for different document types
+  description: Import pre-built templates from Sensible's configuration library to extract data from bank statements, tax forms, pay stubs, and more in minutes.
   robots: index
 next:
   description: ''
 ---
-If you want to extract from any of the following document types, you can get started in minutes using the [Sensible configuration library](https://www.sensible.so/configuration-library). The library provides out-of-the-box support for common business forms:
+If you want to extract from any of the following document types, you can get started in minutes using prebuilt configs (also called templates) from the [Sensible configuration library](https://www.sensible.so/configuration-library). The library provides out-of-the-box support for common business forms:
 
 - auto policy declaration pages
 - balance sheet

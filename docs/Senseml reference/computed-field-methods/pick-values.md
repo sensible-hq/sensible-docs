@@ -1,11 +1,11 @@
 ---
 title: Pick values
-excerpt: Select values from arrays
+excerpt: Extract specific values from field groups, such as selected checkboxes or specific dropdown answers.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Select values from arrays
+  description: Extract specific values from field groups, such as selected checkboxes or specific dropdown answers.
   robots: index
 next:
   description: ''

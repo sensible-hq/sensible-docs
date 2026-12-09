@@ -1,11 +1,11 @@
 ---
 title: Merge lines
-excerpt: Merge split text lines
+excerpt: Fix broken text lines from poor quality scans and handwriting OCR by merging oversplit, overlapping, or misaligned lines.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Merge split text lines'
+  description: Fix broken text lines from poor quality scans and handwriting OCR by merging oversplit, overlapping, or misaligned lines.
   robots: index
 next:
   description: ''

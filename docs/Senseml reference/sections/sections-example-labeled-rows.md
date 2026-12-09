@@ -1,11 +1,11 @@
 ---
 title: Labeled rows example
-excerpt: 'Sections example: labeled row extraction'
+excerpt: Use vertical section groups to extract data from complex tables that have column labels and row labels.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Sections example: labeled row extraction'
+  description: Use vertical section groups to extract data from complex tables that have column labels and row labels.
   robots: index
 next:
   description: ''

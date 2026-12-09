@@ -1,11 +1,11 @@
 ---
 title: NLP
-excerpt: Configure LLM methods globally
+excerpt: Configuration reference for setting full prompt parameters across all LLM-based methods.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Configure LLM methods globally'
+  description: Configuration reference for setting full prompt parameters across all LLM-based methods.
   robots: index
 next:
   description: ''

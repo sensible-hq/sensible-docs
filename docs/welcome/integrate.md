@@ -1,11 +1,11 @@
 ---
 title: Integrating
-excerpt: Options for integrating Sensible with your application
+excerpt: Export extracted data or send it to any application with Sensible's SDKs, API, email forwarding, Zapier, MCP server, or quick extraction.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Options for integrating Sensible with your application'
+  description: Export extracted data or send it to any application with Sensible's SDKs, API, email forwarding, Zapier, MCP server, or quick extraction.
   robots: index
 next:
   description: ''

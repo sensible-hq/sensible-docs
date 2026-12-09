@@ -1,11 +1,11 @@
 ---
 title: Constant
-excerpt: Add constant values
+excerpt: Add fixed key/value pairs to document extractions, such as form names or policy durations not present in the document.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Add constant values'
+  description: Add fixed key/value pairs to document extractions, such as form names or policy durations not present in the document.
   robots: index
 next:
   description: ''

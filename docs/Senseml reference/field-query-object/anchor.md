@@ -1,11 +1,11 @@
 ---
 title: Anchor object
-excerpt: Define anchors to locate data in documents
+excerpt: Find data at variable positions by searching for a nearby keyword or landmark. Covers simple and complex syntax and search range parameters.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Define anchors to locate data in documents'
+  description: Find data at variable positions by searching for a nearby keyword or landmark. Covers simple and complex syntax and search range parameters.
   robots: index
 next:
   description: ''

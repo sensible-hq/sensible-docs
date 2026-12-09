@@ -1,0 +1,6 @@
+{
+  "name": "fixture_fallback_auto_insurance_quotes",
+  "schema": {
+    "ocr_engine": "amazon"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_filler": {
+      "type": "choice",
+      "choice": "filler",
+      "confidence": 0.86,
+      "probabilities": {
+        "filler": 0.91,
+        "meaningful": 0.09,
+        "other": 0.0
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 414,
+    "output_tokens": 46
+  }
+}

@@ -1,11 +1,11 @@
 ---
 title: Page range
-excerpt: Limit extraction to page ranges
+excerpt: Limit document extraction to specific pages using startPage and endPage parameters.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Limit extraction to page ranges'
+  description: Limit document extraction to specific pages using startPage and endPage parameters.
   robots: index
 next:
   description: ''

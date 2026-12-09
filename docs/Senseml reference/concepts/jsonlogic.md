@@ -1,11 +1,16 @@
 ---
 title: JsonLogic extensions
-excerpt: Custom JsonLogic operations
+excerpt: >-
+  Transform extracted data and validate it with JsonLogic, a JSON rules engine,
+  using Sensible's custom operators. Includes syntax tips and examples.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Custom JsonLogic operations
+  description: >-
+    Transform extracted data and validate it with JsonLogic, a JSON rules
+    engine, using Sensible's custom operators. Includes syntax tips and
+    examples.
   robots: index
 next:
   description: ''
@@ -30,7 +35,7 @@ Sensible supports both built-in and extended JsonLogic operators so that you can
 
 - Use dot notation to access properties of an object (by name) or items in an array (by index), for example, `test_table.columns.3.values` to access the 4th column in a table.
 - Double escape dots in field IDs. For example, `"delivery\\.zip\\.code.value"` to reference `87112` in the field `{"delivery.zip.code":{"value":87112}}`.
-- Use traversal notation to access data in hierarchies. For example, in a section, use `"../"` to access fields in the parent object.
+- Use traversal notation to access data in hierarchies. For example, in a section, use `"../"` to access fields in the parent object.g
 - To evaluate the current context, use `"var":""`.
 - The `"var"` operator returns null if you attempt to reference a field that Sensible can't find in the `parsed_document`.
 - Math that include a null return null. For example, `5 + null field = null`.  If you instead want `5 + null field = 5`, then implement logic to replace nulls with zeros. For an example, see [Example 1](doc:custom-computation#example-1).
@@ -39,28 +44,31 @@ Sensible supports both built-in and extended JsonLogic operators so that you can
 
 Sensible extends JsonLogic with custom operations. The following table lists these operations and where they're supported:
 
-| Operation                                    | [Validations](doc:validate-extractions) | [Custom computation](doc:custom-computation) methods | [Postprocessor](doc:postprocessor) |
-| -------------------------------------------- | --------------------------------------- | ---------------------------------------------------- | ---------------------------------- |
-| [Date Shift](doc:jsonlogic#date-shift)       | ✅                                       | ✅                                                    | ✅                                  |
-| [Exists](doc:jsonlogic#exists)               | ✅                                       | ✅                                                    | ✅                                  |
-| [Flatten](doc:jsonlogic#flatten)             | ✅                                       | ✅                                                    | ✅                                  |
-| [Group](doc:jsonlogic#group)                 | ✅                                       | ✅                                                    | ✅                                  |
-| [Join](doc:jsonlogic#join)                   | ✅                                       | ✅                                                    | ✅                                  |
-| [Let](doc:jsonlogic#let)                     | ✅                                       | ✅                                                    | ✅                                  |
-| [Log](doc:jsonlogic#log)                     | ✅                                       | ✅                                                    | ✅                                  |
-| [Map Object](doc:jsonlogic#map-object)       | ✅                                       | ✅                                                    | ✅                                  |
-| [Match](doc:jsonlogic#match)                 | ✅                                       | ✅                                                    | ✅                                  |
-| [Merge Objects](doc:jsonlogic#merge-objects) | ✅                                       | ✅                                                    | ✅                                  |
-| [Object](doc:jsonlogic#object)               | ✅                                       | ✅                                                    | ✅                                  |
-| [Omit fields](doc:jsonlogic#omit-fields)     | ✅                                       | ✅                                                    | ✅                                  |
-| [Pick Fields](doc:jsonlogic#pick-fields)     | ✅                                       | ✅                                                    | ✅                                  |
-| [Random](doc:jsonlogic#random)               | ✅                                       | ✅                                                    | ✅                                  |
-| [Replace](doc:jsonlogic#replace)             | ✅                                       | ✅                                                    | ✅                                  |
-| [Round](doc:jsonlogic#round)                 | ✅                                       | ✅                                                    | ✅                                  |
-| [Slice](doc:jsonlogic#slice)                 | ✅                                       | ✅                                                    | ✅                                  |
-| [Sort By](doc:jsonlogic#sort-by)             | ✅                                       | ✅                                                    | ✅                                  |
-| [Stateful Map](doc:jsonlogic#stateful-map)   | ✅                                       | ✅                                                    | ✅                                  |
-| [Today](doc:jsonlogic#today)                 | ✅                                       | ✅                                                    | ✅                                  |
+| Operation                                    | [Validations](doc:validate-extractions) | [Custom computation](doc:custom-computation) methods | [Postprocessors](doc:postprocessors) |
+| -------------------------------------------- | --------------------------------------- | ---------------------------------------------------- | ------------------------------------ |
+| [Date Shift](doc:jsonlogic#date-shift)       | ✅                                       | ✅                                                    | ✅                                    |
+| [Exists](doc:jsonlogic#exists)               | ✅                                       | ✅                                                    | ✅                                    |
+| [Flatten](doc:jsonlogic#flatten)             | ✅                                       | ✅                                                    | ✅                                    |
+| [Group](doc:jsonlogic#group)                 | ✅                                       | ✅                                                    | ✅                                    |
+| [Is Array](doc:jsonlogic#is-array)           | ✅                                       | ✅                                                    | ✅                                    |
+| [Join](doc:jsonlogic#join)                   | ✅                                       | ✅                                                    | ✅                                    |
+| [Let](doc:jsonlogic#let)                     | ✅                                       | ✅                                                    | ✅                                    |
+| [Log](doc:jsonlogic#log)                     | ✅                                       | ✅                                                    | ✅                                    |
+| [Map Object](doc:jsonlogic#map-object)       | ✅                                       | ✅                                                    | ✅                                    |
+| [Match](doc:jsonlogic#match)                 | ✅                                       | ✅                                                    | ✅                                    |
+| [Merge Objects](doc:jsonlogic#merge-objects) | ✅                                       | ✅                                                    | ✅                                    |
+| [Object](doc:jsonlogic#object)               | ✅                                       | ✅                                                    | ✅                                    |
+| [Omit fields](doc:jsonlogic#omit-fields)     | ✅                                       | ✅                                                    | ✅                                    |
+| [Pick Fields](doc:jsonlogic#pick-fields)     | ✅                                       | ✅                                                    | ✅                                    |
+| [Random](doc:jsonlogic#random)               | ✅                                       | ✅                                                    | ✅                                    |
+| [Replace](doc:jsonlogic#replace)             | ✅                                       | ✅                                                    | ✅                                    |
+| [Round](doc:jsonlogic#round)                 | ✅                                       | ✅                                                    | ✅                                    |
+| [Slice](doc:jsonlogic#slice)                 | ✅                                       | ✅                                                    | ✅                                    |
+| [Sort By](doc:jsonlogic#sort-by)             | ✅                                       | ✅                                                    | ✅                                    |
+| [Stateful Map](doc:jsonlogic#stateful-map)   | ✅                                       | ✅                                                    | ✅                                    |
+| [Today](doc:jsonlogic#today)                 | ✅                                       | ✅                                                    | ✅                                    |
+| [To Lower](doc:jsonlogic#to-lower)           | ✅                                       | ✅                                                    | ✅                                    |
+| [To Upper](doc:jsonlogic#to-upper)           | ✅                                       | ✅                                                    | ✅                                    |
 
 See the following sections for more information.
 
@@ -365,6 +373,64 @@ The preceding code sample returns the following output:
 ]
 ```
 
+## Is Array
+
+Returns `true` for arrays, including empty arrays. Returns `false` for `null`, objects, strings, and numbers.
+
+```json
+{ "is_array": JsonLogic }
+```
+
+Use Is Array to iterate over fields whose output can be either arrays or scalar values.  For an example use case, see the [XML postprocessor](doc:xml-postprocessor).
+
+### Example
+
+The following example shows using Is Array with the Map Object operation to transform values from a mix of scalar and array fields.
+
+```json
+/* Sensible uses JSON5 to support in-line comments*/
+{
+  "fields": [],
+  "postprocessor": {
+    "type": "jsonLogic",
+    "rule": {
+      "mapObject": [
+        {
+          /*
+            In practice, use {"var":""} to iterate over the entire parsed_document.
+            This example uses preserve to supply hardcoded values for demonstration.
+          */
+          "preserve": {
+            "order_status": { "value": "shipped", "type": "string" },
+            "line_items": ["keyboard", "mouse"]
+          }
+        },
+        [
+          { "var": "key" }, /* keep key unchanged */
+          {
+            "if": [
+              { "is_array": { "var": "value" } }, /* condition: true for array fields (e.g., line_items), false for scalar fields */
+              { "map": [{ "var": "value" }, { "cat": [{ "var": "" }, "_processed"] }] }, /* then: transform each array element */
+              { "cat": [{ "var": "value.value" }, "_processed"] } /* else: transform scalar field value */
+            ]
+          }
+        ]
+      ]
+    }
+  }
+}
+```
+
+The preceding code sample returns the following output:
+
+```json
+/* postprocessorOutput */
+[
+  ["order_status", "shipped_processed"],
+  ["line_items", ["keyboard_processed", "mouse_processed"]]
+]
+```
+
 ## Join
 
 Performs a left join on two arrays using a common key, and returns a new array containing elements of both.
@@ -584,9 +650,9 @@ Takes as input an array, where the first argument is the log message and the sec
 }
 ```
 
-The log operation doesn't modify extracted document data. It returns its results as part of the extraction errors. Sensible passes the data wrapped in a log operation to whatever other operations surround it as if "log" were not there. For example `{ "*": [{ "log": ["first multiplication item", { "+": [1, 2] }], 4}] }` returns `12` and a log in the extraction errors with the fields `"message": "first multiplication item"` and `"result": 3`.
+The log operation doesn't modify extracted document data. It returns its results in the **Errors** tab of the SenseML editor. Sensible passes the data wrapped in a log operation to whatever other operations surround it as if "log" were not there. For example `{ "*": [{ "log": ["first multiplication item", { "+": [1, 2] }], 4}] }` returns `12` and a log in the **Errors** tab with the fields `"message": "first multiplication item"` and `"result": 3`.
 
-To view the results of the Log operation, see the `errors` array of the API extraction response, or see the **Errors** tab of the SenseML editor's output pane.
+To view the results of the Log operation, see the **Errors** tab of the SenseML editor's output pane. The API extraction response omits log entries from its `errors` array. If the same log entry occurs more than once, for example, in each section of a section group, Sensible deduplicates the identical entries and displays them as one entry with a `quantity` field that counts the duplicates. The **Errors** tab shows up to 20 deduplicated entries. If there are more, Sensible omits the rest and adds a last entry with the message `Truncated error list`. For an example, see [Advanced: Transform sections data](doc:sections-example-copy-to-section).
 
 ### Examples
 
@@ -886,7 +952,7 @@ the rule outputs:
 
 #### Example 2
 
-The following example shows removing extracted IDs from the [postprocessed](doc:postprocessor) output for a W-2 form.
+The following example shows removing extracted IDs from the [postprocessed](doc:postprocessors) output for a W-2 form.
 
 **Config**
 
@@ -1640,4 +1706,116 @@ For an extraction run on July 7, 2026, this returns:
 }
 ```
 
-<br />
+## To Lower
+
+Converts a string to lowercase. Takes as input:
+
+- a string value: `{ "toLower": { "var": "field.value" } }`
+- a string value wrapped in a single-element array: `{ "toLower": [{ "var": "field.value" }] }`
+
+Returns null if the input is null or missing. Throws a configuration error if the input is not a string.
+
+### Example
+
+The following example shows using To Lower to compare an extracted state code case-insensitively.
+
+```json
+/* Sensible uses JSON5 to support in-line comments*/
+{
+  "fields": [
+    {
+      "id": "state_code", /* user-friendly ID for extracted target data */
+      "method": {
+        /*
+          In practice, you'd extract this field from the document
+          with a layout-based or LLM-based method.
+          This example uses `constant` to supply a fixed value for demonstration.
+        */
+        "id": "constant",
+        /* a document might output "CA", "ca", or "Ca" */
+        "value": "Ca"
+      }
+    },
+    {
+      "id": "is_california", /* user-friendly ID for extracted target data */
+      "method": {
+        "id": "customComputation",
+        "jsonLogic": {
+          "==": [
+            { "toLower": { "var": "state_code.value" } },
+            "ca"
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+The preceding code sample returns the following output:
+
+```json
+{
+  "state_code": {
+    "value": "Ca",
+    "type": "string"
+  },
+  "is_california": {
+    "value": true,
+    "type": "boolean"
+  }
+}
+```
+
+## To Upper
+
+Converts a string to uppercase. Follows the same conventions as [To Lower](doc:jsonlogic#to-lower) for input and output.
+
+### Example
+
+The following example shows using To Upper to normalize an extracted approval status to uppercase.
+
+```json
+/* Sensible uses JSON5 to support in-line comments*/
+{
+  "fields": [
+    {
+      "id": "approval_status", /* user-friendly ID for extracted target data */
+      "method": {
+        /*
+          In practice, you'd extract this field from the document
+          with a layout-based or LLM-based method.
+          This example uses `constant` to supply a fixed value for demonstration.
+        */
+        "id": "constant",
+        /* a document might say "approved", "APPROVED", or "Approved" */
+        "value": "approved"
+      }
+    },
+    {
+      "id": "normalized_status", /* user-friendly ID for extracted target data */
+      "method": {
+        "id": "customComputation",
+        "jsonLogic": {
+          "toUpper": { "var": "approval_status.value" }
+        }
+      }
+    }
+  ]
+}
+```
+
+This returns:
+
+```json
+{
+  "approval_status": {
+    "value": "approved",
+    "type": "string"
+  },
+  "normalized_status": {
+    "value": "APPROVED",
+    "type": "string"
+  }
+}
+```

@@ -1,11 +1,11 @@
 ---
 title: Concatenate
-excerpt: Join field values
+excerpt: Join outputs of two or more fields into a single string or array.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Join field values'
+  description: Join outputs of two or more fields into a single string or array.
   robots: index
 next:
   description: ''

@@ -1,11 +1,11 @@
 ---
 title: Document type descriptions
-excerpt: Describe document types for classification
+excerpt: Improve LLM-based page range segmentation and document classification in your Sensible account.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Describe document types for classification'
+  description: Improve LLM-based page range segmentation and document classification in your Sensible account.
   robots: index
 next:
   description: ''

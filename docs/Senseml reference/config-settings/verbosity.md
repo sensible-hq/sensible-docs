@@ -1,11 +1,11 @@
 ---
 title: Verbosity
-excerpt: Control extraction output detail
+excerpt: Configure output levels for document extraction that add source text lines, position data, and bounding polygon metadata.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Control extraction output detail'
+  description: Configure output levels for document extraction that add source text lines, position data, and bounding polygon metadata.
   robots: index
 next:
   description: ''

@@ -5,3 +5,13 @@ Thumbs.db
 
 # Probe script run outputs (raw API responses; not for version control)
 scripts/test/probe_endpoints/outputs/
+*.sublime-project
+*.sublime-workspace
+
+# Local secrets (Doc Detective test credentials)
+.env
+scripts/doc-detective/output/
+scripts/doc-detective/.deps
+.doc-detective/
+.cache/
+scripts/docs_pr_metrics/output/

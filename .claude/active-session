@@ -1,1 +1,3 @@
-update-skill sessions/update-skill/checklist.md
+session: google-ocr
+id: bc2d327b-1002-40d8-9161-f39ecf5a8273
+checklist: .claude/sessions/google-ocr/checklist.md

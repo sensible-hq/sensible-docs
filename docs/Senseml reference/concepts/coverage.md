@@ -1,11 +1,11 @@
 ---
 title: Extraction coverage
-excerpt: Understanding extraction coverage
+excerpt: How Sensible calculates extraction coverage scores, set human review thresholds by document type, and interpret coverage results.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Understanding extraction coverage'
+  description: How Sensible calculates extraction coverage scores, set human review thresholds by document type, and interpret coverage results.
   robots: index
 next:
   description: ''

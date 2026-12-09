@@ -1,11 +1,11 @@
 ---
 title: Query group
-excerpt: Group related LLM queries to extract facts
+excerpt: Use LLM extraction to pull facts and key-value pairs, such as an invoice date or policy limit, from documents and images. Includes prompt tips.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Group related LLM queries to extract facts
+  description: Use LLM extraction to pull facts and key-value pairs, such as an invoice date or policy limit, from documents and images. Includes prompt tips.
   robots: index
 next:
   description: ''

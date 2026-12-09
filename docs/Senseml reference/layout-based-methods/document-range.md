@@ -1,11 +1,11 @@
 ---
 title: Document range
-excerpt: Extract text from a document range defined by upper and lower bounds
+excerpt: Extract consecutive lines between upper and lower bounds.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Extract text from a document range defined by upper and lower bounds'
+  description: Extract consecutive lines between upper and lower bounds.
   robots: index
 next:
   description: ''

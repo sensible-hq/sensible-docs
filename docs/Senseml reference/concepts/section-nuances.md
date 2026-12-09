@@ -1,11 +1,11 @@
 ---
 title: Section nuances
-excerpt: Advanced section configuration
+excerpt: How Sensible handles sections and vertical sections, including range detection, column recognition, and column selection configuration.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Advanced section configuration'
+  description: How Sensible handles sections and vertical sections, including range detection, column recognition, and column selection configuration.
   robots: index
 next:
   description: ''

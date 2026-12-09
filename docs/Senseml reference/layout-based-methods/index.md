@@ -1,11 +1,11 @@
 ---
 title: Layout-based methods
-excerpt: Methods that use document layout for document data extraction
+excerpt: Positional, deterministic extraction methods in SenseML, such as Box, Table, Checkbox, Row, and Region, that extract data from documents by layout.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Methods that use document layout for document data extraction'
+  description: Positional, deterministic extraction methods in SenseML, such as Box, Table, Checkbox, Row, and Region, that extract data from documents by layout.
   robots: index
 next:
   description: ''

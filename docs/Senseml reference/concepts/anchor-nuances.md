@@ -1,11 +1,11 @@
 ---
 title: Anchor variables
-excerpt: Advanced anchor configuration
+excerpt: Define and reuse anchor variables in Sensible for concise syntax, including examples with named anchors and conditional extraction across multiple fields.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Advanced anchor configuration'
+  description: Define and reuse anchor variables in Sensible for concise syntax, including examples with named anchors and conditional extraction across multiple fields.
   robots: index
 next:
   description: ''

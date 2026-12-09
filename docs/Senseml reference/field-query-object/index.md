@@ -1,11 +1,11 @@
 ---
 title: Field query object
-excerpt: Structure of field queries in SenseML
+excerpt: Define an extraction field, the basic SenseML query unit. A field uses a layout- or LLM-based method and returns its data as JSON output.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Structure of field queries in SenseML'
+  description: Define an extraction field, the basic SenseML query unit. A field uses a layout- or LLM-based method and returns its data as JSON output.
   robots: index
 next:
   description: ''

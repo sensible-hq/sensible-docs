@@ -1,11 +1,11 @@
 ---
 title: Suppress output
-excerpt: Exclude fields from output
+excerpt: Keep extraction results clean by excluding specified intermediate fields from extraction output.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Exclude fields from output'
+  description: Keep extraction results clean by excluding specified intermediate fields from extraction output.
   robots: index
 next:
   description: ''

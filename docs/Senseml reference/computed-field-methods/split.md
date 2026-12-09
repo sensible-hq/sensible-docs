@@ -1,11 +1,11 @@
 ---
 title: Split
-excerpt: Split field values
+excerpt: Extract specific substrings from a field's string output by splitting on a delimiter.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Split field values
+  description: Extract specific substrings from a field's string output by splitting on a delimiter.
   robots: index
 next:
   description: ''

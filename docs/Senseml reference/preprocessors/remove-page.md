@@ -1,11 +1,11 @@
 ---
 title: Remove page
-excerpt: Remove specific pages
+excerpt: Delete PDF pages matching specified text, with parameters and examples for targeted page removal.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Remove specific pages'
+  description: Delete PDF pages matching specified text, with parameters and examples for targeted page removal.
   robots: index
 next:
   description: ''

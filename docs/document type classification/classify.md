@@ -1,14 +1,11 @@
 ---
 title: Classifying documents by type
-excerpt: Automatically classify documents by type, for example, 'bank statement' or 'driver's
-  license
+excerpt: Classify documents by type with Sensible's document classification API, or as you extract portfolios and emails.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: >-
-    Automatically classify documents by type, for example, 'bank statement' or
-    'driver's license
+  description: Classify documents by type with Sensible's document classification API, or as you extract portfolios and emails.
   robots: index
 next:
   description: ''

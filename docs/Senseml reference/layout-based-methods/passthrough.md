@@ -1,11 +1,11 @@
 ---
 title: Passthrough
-excerpt: Pass anchor text through as output
+excerpt: Return an anchor's regex match directly as output, for pattern matching without further extraction steps.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Pass anchor text through as output'
+  description: Return an anchor's regex match directly as output, for pattern matching without further extraction steps.
   robots: index
 next:
   description: ''

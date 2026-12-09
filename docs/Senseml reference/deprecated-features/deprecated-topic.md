@@ -1,11 +1,11 @@
 ---
-title: Topic
+title: (Deprecated) Topic
 excerpt: Deprecated topic method
 deprecated: true
 hidden: true
 metadata:
   title: ''
-  description: 'Deprecated topic method'
+  description: Deprecated topic method
   robots: index
 next:
   description: ''

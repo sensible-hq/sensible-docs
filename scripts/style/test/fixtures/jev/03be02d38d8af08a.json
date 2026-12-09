@@ -1,0 +1,20 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_parent_link": {
+      "type": "choice",
+      "choice": "mismatch",
+      "confidence": 0.23,
+      "probabilities": {
+        "durable": 0.38,
+        "too-specific": 0.18,
+        "mismatch": 0.42,
+        "other": 0.02
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 456,
+    "output_tokens": 56
+  }
+}

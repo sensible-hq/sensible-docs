@@ -1,11 +1,11 @@
 ---
 title: Row
-excerpt: Extract row data
+excerpt: Extract text next to a label, such as the value in a key-value pair, or every line to the left or right of an anchor on the same row.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Extract row data'
+  description: Extract text next to a label, such as the value in a key-value pair, or every line to the left or right of an anchor on the same row.
   robots: index
 next:
   description: ''

@@ -1,11 +1,11 @@
 ---
 title: Regex
-excerpt: Extract using regular expressions
+excerpt: Extract lines matching a regular expression, including parameters, capturing groups, flags, and usage examples.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Extract using regular expressions'
+  description: Extract lines matching a regular expression, including parameters, capturing groups, flags, and usage examples.
   robots: index
 next:
   description: ''

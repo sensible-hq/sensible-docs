@@ -1,11 +1,11 @@
 ---
 title: Method object
-excerpt: Extraction methods for retrieving data
+excerpt: Choose LLM-based or layout-based methods, and use global parameters like tiebreaker and lineFilters to extract target data.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Extraction methods for retrieving data'
+  description: Choose LLM-based or layout-based methods, and use global parameters like tiebreaker and lineFilters to extract target data.
   robots: index
 next:
   description: ''

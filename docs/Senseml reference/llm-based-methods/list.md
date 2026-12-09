@@ -1,11 +1,11 @@
 ---
 title: List
-excerpt: Extract lists using LLMs
+excerpt: Extract lists from PDFs with an LLM, such as invoice line items, resume work history, or vehicles on an insurance policy.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Extract lists using LLMs'
+  description: Extract lists from PDFs with an LLM, such as invoice line items, resume work history, or vehicles on an insurance policy.
   robots: index
 next:
   description: ''

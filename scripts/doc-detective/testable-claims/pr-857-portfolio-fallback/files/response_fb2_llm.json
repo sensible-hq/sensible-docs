@@ -1,0 +1,103 @@
+{
+ "extraction_id": "7709c8cc-d0ba-41ac-863e-5327861676c0",
+ "status": "COMPLETE",
+ "error": null,
+ "errors": [],
+ "documents": [
+  [
+   "w9_forms",
+   "catch_all",
+   0,
+   0
+  ],
+  [
+   "llm_auto_insurance_quotes",
+   "portfolio",
+   1,
+   1
+  ],
+  [
+   "w9_forms",
+   "catch_all",
+   2,
+   2
+  ],
+  [
+   "w9_forms",
+   "catch_all",
+   3,
+   3
+  ]
+ ],
+ "parsed": {
+  "w9_forms@0": {
+   "document_type": {
+    "value": "invoice",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "issuer": {
+    "value": "Anyco inc",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "document_date": {
+    "source": "06/21/21",
+    "value": "2021-06-21T00:00:00.000Z",
+    "type": "date",
+    "confidenceSignal": "confident_answer"
+   }
+  },
+  "llm_auto_insurance_quotes@1": {
+   "bodily_injury_premium": {
+    "source": "100",
+    "value": 100,
+    "unit": "$",
+    "type": "currency",
+    "confidenceSignal": "confident_answer"
+   },
+   "customer_service_phone": {
+    "value": "1800-123-4567",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "policy_period": {
+    "type": "string",
+    "value": "April 14, 2021 - Oct 14, 2021"
+   },
+   "comprehensive_premium": {
+    "source": "$150",
+    "value": 150,
+    "unit": "$",
+    "type": "currency"
+   },
+   "policy_number": {
+    "type": "string",
+    "value": "123456789"
+   }
+  },
+  "w9_forms@2": {
+   "document_type": {
+    "value": "bank statement",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "issuer": {
+    "value": "First Best Bank",
+    "type": "string",
+    "confidenceSignal": "confident_answer"
+   },
+   "document_date": {
+    "source": "March 31, 2023",
+    "value": "2023-03-31T00:00:00.000Z",
+    "type": "date",
+    "confidenceSignal": "confident_answer"
+   }
+  },
+  "w9_forms@3": {
+   "document_type": null,
+   "issuer": null,
+   "document_date": null
+  }
+ }
+}

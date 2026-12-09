@@ -1,11 +1,11 @@
 ---
 title: NLP table
-excerpt: Extract tables using natural language
+excerpt: 'Prompt-based LLM table extraction: describe each column in plain language to extract tables, including tables that span multiple pages.'
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Extract tables using natural language'
+  description: 'Prompt-based LLM table extraction: describe each column in plain language to extract tables, including tables that span multiple pages.'
   robots: index
 next:
   description: ''

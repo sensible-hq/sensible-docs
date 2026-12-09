@@ -2,6 +2,8 @@
 [cC]onfigs?
 [Ss]temmer
 [Rr]egexes?
+[Aa]sync
+[Oo]versplit
 [Vv]alidate
 [Aa]pplication
 [Bb]ooleans?
@@ -36,6 +38,9 @@ OCRing
 [Pp]reprocessor[s]?
 [Dd]eskews?
 JsonLogic
+prepends
+[Aa]ttrs
+eachKey
 
 # Sensible brand
 Sensible's
