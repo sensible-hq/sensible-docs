@@ -19,7 +19,8 @@ def test_claude_then_frances_gives_deltas(tmp_path):
     G.save(tmp_path, G.save_frances(tmp_path, 878, ["0.5", "0.2", "0.7", "0.6", "1"], "example felt made up"))
     rows = G.rows(tmp_path)
     assert len(rows) == 5
-    assert rows[1] == (878, "example", 0.4, 0.3, 0.2, -0.2, -0.1)
+    assert rows[1] == (878, "example", 0.4, 0.3, 0.2, -0.2, -0.1, False, True)
+    assert rows[4][7] is True  # 1 passes the 0.7 threshold
     assert G.load(tmp_path, 878)["frances"]["note"] == "example felt made up"
 
 
@@ -48,3 +49,16 @@ def test_bad_claude_input_is_refused(tmp_path, data, match):
 def test_store_sits_next_to_effort_records(monkeypatch, tmp_path):
     monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path / "private" / "docs-effort"))
     assert G.store_dir() == tmp_path / "private" / "draft-grades"
+
+
+def test_rubric_names_a_pass_threshold():
+    assert G.THRESHOLD == 0.7
+
+
+def test_grades_under_different_rubric_versions_are_flagged(tmp_path):
+    G.save(tmp_path, G.save_claude(tmp_path, 878, ["docs/a.md"], CLAUDE))
+    record = G.load(tmp_path, 878)
+    record["claude"]["rubric"] = "draft-grade-v0"
+    G.save(tmp_path, record)
+    G.save(tmp_path, G.save_frances(tmp_path, 878, ["0.5"] * 5, ""))
+    assert all(row[8] is False for row in G.rows(tmp_path))

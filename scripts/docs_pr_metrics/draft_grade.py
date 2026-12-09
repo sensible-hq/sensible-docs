@@ -13,7 +13,9 @@ Usage:
   draft_grade.py questions                      print the five questions
   draft_grade.py claude <pr> <page>... < json    save Claude's grades and guess: {"grades": [{"p", "why"} x5], "guess": [p x5]}
   draft_grade.py frances <pr> <p1..p5> [note]    save Frances's grades; refuses until Claude's are saved
-  draft_grade.py list                           one row per question per record with both grades
+  draft_grade.py list                           one row per question per record with both grades, whether
+                                                Frances's grade passes the rubric's threshold, and whether both
+                                                graded under the same rubric version
 """
 
 from __future__ import annotations
@@ -31,17 +33,15 @@ from effort import check_private, publish
 RUBRIC_FILE = Path(__file__).resolve().parents[2] / "evals" / "rubric_eval_1st_draft.md"
 
 
-def read_rubric(path: Path = RUBRIC_FILE) -> tuple[str, list[tuple[str, str]]]:
-    """The rubric's version and its numbered questions, as (key, question) pairs."""
+def read_rubric(path: Path = RUBRIC_FILE) -> tuple[str, float, list[tuple[str, str]]]:
+    """The rubric's version, its pass threshold, and its numbered questions, as (key, question) pairs."""
     text = path.read_text()
     version = re.search(r"^Version:\s*(\S+)", text, re.M)
+    threshold = re.search(r"^Pass threshold:\s*([0-9.]+)", text, re.M)
     questions = re.findall(r"^\d+\.\s+\*\*(.+?)\*\*:\s*(.+)$", text, re.M)
-    if not version or not questions:
-        raise SystemExit(f"draft_grade.py: {path} has no Version line or no numbered questions")
-    return version.group(1), questions
-
-
-RUBRIC, QUESTIONS = read_rubric()
+    if not version or not threshold or not questions:
+        raise SystemExit(f"draft_grade.py: {path} needs a Version line, a Pass threshold line, and numbered questions")
+    return version.group(1), probability(threshold.group(1)), questions
 
 
 def store_dir() -> Path:
@@ -81,6 +81,9 @@ def five(values: list) -> list[float]:
     return [probability(v) for v in values]
 
 
+RUBRIC, THRESHOLD, QUESTIONS = read_rubric()
+
+
 def save_claude(store: Path, pr: int, pages: list[str], data: dict) -> dict:
     record = load(store, pr)
     if "frances" in record:
@@ -92,6 +95,7 @@ def save_claude(store: Path, pr: int, pages: list[str], data: dict) -> dict:
         raise SystemExit("draft_grade.py: every grade needs a why")
     record.update(pages=pages, claude={
         "at": now(),
+        "rubric": RUBRIC,
         "grades": [{"q": q, "p": p, "why": w} for (q, _), p, w in zip(QUESTIONS, ps, whys)],
         "guess": five(data.get("guess", [])),
     })
@@ -102,7 +106,7 @@ def save_frances(store: Path, pr: int, values: list[str], note: str) -> dict:
     record = load(store, pr)
     if "claude" not in record:
         raise SystemExit(f"draft_grade.py: save Claude's blind grades for #{pr} first, so they're the experiment")
-    record["frances"] = {"at": now(), "grades": five(values), "note": note}
+    record["frances"] = {"at": now(), "rubric": RUBRIC, "grades": five(values), "note": note}
     return record
 
 
@@ -112,9 +116,12 @@ def rows(store: Path) -> list[tuple]:
         r = json.loads(path.read_text())
         if "frances" not in r or "claude" not in r:
             continue  # nothing to compare until both are saved
+        # records from before per-grader versions carry one top-level rubric
+        same = r["claude"].get("rubric", r.get("rubric")) == r["frances"].get("rubric", r.get("rubric"))
         for i, (q, _) in enumerate(QUESTIONS):
             mine, guess, hers = r["claude"]["grades"][i]["p"], r["claude"]["guess"][i], r["frances"]["grades"][i]
-            out.append((r["pr"], q, mine, guess, hers, round(hers - mine, 2), round(hers - guess, 2)))
+            out.append((r["pr"], q, mine, guess, hers, round(hers - mine, 2), round(hers - guess, 2),
+                        hers >= THRESHOLD, same))
     return out
 
 
@@ -138,7 +145,8 @@ def main() -> int:
             print(f"{n}. {q}: {text}")
         return 0
     if args.cmd == "list":
-        print("pr\tquestion\tclaude\tguess\tfrances\tfrances-claude\tfrances-guess")
+        print(f"pass threshold: {THRESHOLD}")
+        print("pr\tquestion\tclaude\tguess\tfrances\tfrances-claude\tfrances-guess\tfrances-passes\tsame-rubric")
         for row in rows(store):
             print("\t".join(str(v) for v in row))
         return 0
