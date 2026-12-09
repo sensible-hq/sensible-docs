@@ -15,7 +15,7 @@ Find the docs PR's changed pages under `docs/` with `gh pr view <N> --json files
 
 ## Step 2 — Grade it yourself, blind
 
-Print the questions with `python3 scripts/docs_pr_metrics/draft_grade.py questions`. For each, write a calibrated probability that the answer is yes, and a one-sentence why that quotes the line or names the gap that decides it. Calibrate as `.claude/style-guide/doc-comparison-rubric.md` says: around 0.50 means you can't tell, and don't go above 0.80 on a judgment you can't check. Then guess what Frances will answer to each question.
+The questions live in `evals/rubric_eval_1st_draft.md`; print them with `python3 scripts/docs_pr_metrics/draft_grade.py questions`. For each, write a calibrated probability that the answer is yes, and a one-sentence why that quotes the line or names the gap that decides it. Calibrate as `.claude/style-guide/doc-comparison-rubric.md` says: around 0.50 means you can't tell, and don't go above 0.80 on a judgment you can't check. Then guess what Frances will answer to each question.
 
 Save both in one call, and don't repeat any number or why outside it:
 

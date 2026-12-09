@@ -6,7 +6,7 @@ grades and its guess of Frances's grades before she sees the questions, and noth
 she has answered, so her grades are the control and Claude's are the experiment. `list` shows the
 deltas once both are saved.
 
-Records live in draft-grades/records/pr-<N>.json next to $DOCS_EFFORT_DIR (a clone of
+Questions come from evals/rubric_eval_1st_draft.md. Records live in draft-grades/records/pr-<N>.json next to $DOCS_EFFORT_DIR (a clone of
 fscelliott/sensible-docs-private), and each save is committed and pushed, as effort.py does.
 
 Usage:
@@ -21,21 +21,27 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 from effort import check_private, publish
 
-RUBRIC = "draft-grade-v1"
+RUBRIC_FILE = Path(__file__).resolve().parents[2] / "evals" / "rubric_eval_1st_draft.md"
 
-QUESTIONS = [
-    ("information architecture", "Is it placed and organized where a reader with this goal would look, and does it fit the goals they already bring to Sensible?"),
-    ("example", "Does its example or scenario show a real reader's situation and why the feature matters? If it has none, does it need none?"),
-    ("purpose", "Does it convey, clearly and as simply as possible, the purpose of the feature or the problem it solves, in the context of the product's overall feature set?"),
-    ("gaps", "Can a reader get from their goal to a result with no missing step and no missing concept?"),
-    ("size", "Is it right-sized: as long as the reader's goal needs, and no longer?"),
-]
+
+def read_rubric(path: Path = RUBRIC_FILE) -> tuple[str, list[tuple[str, str]]]:
+    """The rubric's version and its numbered questions, as (key, question) pairs."""
+    text = path.read_text()
+    version = re.search(r"^Version:\s*(\S+)", text, re.M)
+    questions = re.findall(r"^\d+\.\s+\*\*(.+?)\*\*:\s*(.+)$", text, re.M)
+    if not version or not questions:
+        raise SystemExit(f"draft_grade.py: {path} has no Version line or no numbered questions")
+    return version.group(1), questions
+
+
+RUBRIC, QUESTIONS = read_rubric()
 
 
 def store_dir() -> Path:
