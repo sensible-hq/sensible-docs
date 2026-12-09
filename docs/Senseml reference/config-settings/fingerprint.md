@@ -139,6 +139,8 @@ Sensible scores each test on each page of the portfolio. A test classifies a pag
 
 <br />
 
+Sensible tests every config's fingerprint, in every document type in the extraction request, on every page, so write each fingerprint so that it uniquely identifies its own documents' pages across all those document types. For more information, see [Fingerprint-segmented portfolios](doc:fingerprint-mode#fingerprint-segmented-portfolios).
+
 For more information, see [Troubleshooting portfolio fingerprints](doc:fingerprint#troubleshooting-portfolio-fingerprints).
 
 ## Chained matches

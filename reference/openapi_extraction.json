@@ -1714,7 +1714,7 @@
           },
           "errors": {
             "type": "array",
-            "description": "Errors that affect the portfolio as a whole rather than one extracted document.",
+            "description": "Problems that kept Sensible from using a document type or a config in the portfolio, or from extracting a page range.",
             "items": {
               "$ref": "#/components/schemas/PortfolioError"
             }
@@ -2174,12 +2174,12 @@
           "fingerprints_present": {
             "type": "integer",
             "example": 1,
-            "description": "The number of this config's fingerprints that Sensible found in the document."
+            "description": "The number of lines in the document in which Sensible found matches defined by this config's fingerprint. A match found on several lines counts once for each line, so this number can exceed the Fingerprints parameter's value. Absent if Sensible found no match."
           },
           "fingerprints": {
             "type": "integer",
             "example": 1,
-            "description": "The number of fingerprints defined in this config."
+            "description": "The number of matches defined in this config's fingerprint."
           },
           "score": {
             "$ref": "#/components/schemas/Score"
@@ -2739,7 +2739,7 @@
       },
       "PortfolioError": {
         "type": "object",
-        "description": "An error that affects the portfolio as a whole rather than one extracted document. For example, when you segment documents with fingerprints, Sensible reports each document type that has no fingerprints, because it can't match any page.",
+        "description": "A document type or config that Sensible couldn't use, or a page range it didn't extract.",
         "properties": {
           "documentType": {
             "type": "string",
