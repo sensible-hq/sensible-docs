@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "claim_id": "tv_conditional_branch_definitions",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Where a type variable is available",
+  "claim": "A definition in Fields On Pass or Fields On Fail is available to fields after the conditional field, so the same name can have a different definition in each branch.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "conditional_branches",
+      "role": "test",
+      "purpose": "The condition passes, so amt is the number type from Fields On Pass.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_conditional_branches",
+      "config": {
+        "path": "files/conditional_branches.json",
+        "sha256": "9e3adc5ecdfdcbe742caf7fdeecb6a764a772f5b16bf8553e64c3b0ebdb7da50"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_conditional_branches.json",
+        "sha256": "f5d3e405d88047022d8c6ed1941f5e1a80d37a46e5e063b02787f96d407750d0"
+      },
+      "fields": [
+        {
+          "field": "price",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ],
+      "extraction_id": "745beb1a-cc38-4efe-a450-895f0e6fc5f2"
+    },
+    {
+      "run_id": "conditional_branches_fail",
+      "role": "control",
+      "purpose": "The condition fails, so amt is the string type from Fields On Fail, which rules out the field ignoring the branches.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_conditional_branches_fail",
+      "config": {
+        "path": "files/conditional_branches_fail.json",
+        "sha256": "92e9041d1c7822f564da036f28feb9734fe2a1e58c6bd9530e0a99e053e73884"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_conditional_branches_fail.json",
+        "sha256": "3155ab84b5047c806f34ed5c5ae4707a5b87d3ecb419dd405f9754f4519f998e"
+      },
+      "fields": [
+        {
+          "field": "price",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ],
+      "extraction_id": "2a5e2e79-4fdd-4370-bdf8-6027fafe13ee"
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}

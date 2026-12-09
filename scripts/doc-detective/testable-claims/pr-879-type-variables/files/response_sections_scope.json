@@ -1,0 +1,23 @@
+{
+ "publish_status": 200,
+ "extract_status": 200,
+ "parsed_document": {
+  "prices": [
+   {
+    "outer_def": null,
+    "inner_def": {
+     "source": "24000.50",
+     "value": 24000.5,
+     "type": "number"
+    }
+   }
+  ]
+ },
+ "errors": [
+  {
+   "field_id": "prices.outer_def",
+   "message": "ConfigurationError: Undefined named type euAmount",
+   "type": "configuration"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "publish_status": 200,
+ "extract_status": 200,
+ "parsed_document": {
+  "price": {
+   "type": "string",
+   "value": "24 000,50"
+  }
+ },
+ "errors": []
+}

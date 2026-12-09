@@ -1,0 +1,96 @@
+{
+ "fields": [
+  {
+   "type": "typeDefinition",
+   "name": "commaDecimal",
+   "definition": {
+    "id": "replace",
+    "pattern": ",(\\d{2})$",
+    "replaceWith": ".$1"
+   }
+  },
+  {
+   "type": "typeDefinition",
+   "name": "euAmount",
+   "definition": {
+    "id": "compose",
+    "types": [
+     {
+      "id": "replace",
+      "pattern": " ",
+      "replaceWith": ""
+     },
+     {
+      "ref": "commaDecimal"
+     },
+     "number"
+    ]
+   }
+  },
+  {
+   "id": "prices",
+   "type": "sections",
+   "range": {
+    "anchor": {
+     "match": {
+      "type": "equals",
+      "text": "Price 2"
+     }
+    },
+    "stop": {
+     "type": "equals",
+     "text": "nonexistent stop text"
+    }
+   },
+   "fields": [
+    {
+     "id": "outer_def",
+     "anchor": "New Car",
+     "type": {
+      "ref": "euAmount"
+     },
+     "method": {
+      "id": "row"
+     }
+    },
+    {
+     "type": "typeDefinition",
+     "name": "commaDecimal",
+     "definition": {
+      "id": "replace",
+      "pattern": ",(\\d{2})$",
+      "replaceWith": ".$1"
+     }
+    },
+    {
+     "type": "typeDefinition",
+     "name": "inner",
+     "definition": {
+      "id": "compose",
+      "types": [
+       {
+        "id": "replace",
+        "pattern": " ",
+        "replaceWith": ""
+       },
+       {
+        "ref": "commaDecimal"
+       },
+       "number"
+      ]
+     }
+    },
+    {
+     "id": "inner_def",
+     "anchor": "New Car",
+     "type": {
+      "ref": "inner"
+     },
+     "method": {
+      "id": "row"
+     }
+    }
+   ]
+  }
+ ]
+}

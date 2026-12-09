@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "claim_id": "tv_ref_takes_no_other_parameters",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Type variables",
+  "claim": "Sensible doesn't publish a config whose ref object has other parameters, such as {\"ref\": \"euAmount\", \"roundTo\": 2}.",
+  "claim_kind": "type or shape",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "extra_keys",
+      "role": "test",
+      "purpose": "The ref has roundTo beside it, so publishing fails schema validation.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_extra_keys",
+      "config": {
+        "path": "files/extra_keys.json",
+        "sha256": "86d6bd6a21949c6574b8380e033cda269dfc3f18356ae2e8f4f4900b2ababd4f"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_extra_keys.json",
+        "sha256": "8b0845a94ee8a1e028762be07b973e51349e6d9e024b22a9829026fe5278d2c8"
+      },
+      "fields": [
+        {
+          "field": "publish_status",
+          "expected": 400,
+          "actual": 400
+        }
+      ]
+    },
+    {
+      "run_id": "extra_keys_control",
+      "role": "control",
+      "purpose": "The same config without roundTo publishes and extracts, which rules out another cause for the 400.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_extra_keys_control",
+      "config": {
+        "path": "files/extra_keys_control.json",
+        "sha256": "8c4748e96ce896d7777f4e8598f019bf116c3d9cd0d1df6281ddfc7d071ce58a"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_extra_keys_control.json",
+        "sha256": "8a361f8847b2c292fcade5411a50c094783f23f24f7664d45d7193520b53b1b9"
+      },
+      "fields": [
+        {
+          "field": "publish_status",
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "field": "price",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ],
+      "extraction_id": "067590a9-0e94-42af-863e-117b220de628"
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}

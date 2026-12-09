@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "claim_id": "av_circular_definitions",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Anchor variable errors",
+  "claim": "Anchor definitions that refer to each other in a cycle return null for the field with a configuration error.",
+  "claim_kind": "empty, null, or missing input",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "anchor_cycle",
+      "role": "test",
+      "purpose": "Anchors a and b refer to each other; the field is null with a circular error, and a control field extracts.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_anchor_cycle",
+      "extraction_id": "4f9c8117-1688-41d8-b855-0f0bbf506029",
+      "config": {
+        "path": "files/anchor_cycle.json",
+        "sha256": "c235e1ae53655897ea2e50fa34d9cac59eef530d59b78d7ed2b30b867aa2e894"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_anchor_cycle.json",
+        "sha256": "45cecf83bcd0b44ce9b49d237530f01346518d059c3cefc2e8966a323b31c441"
+      },
+      "fields": [
+        {
+          "field": "price",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "control",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        },
+        {
+          "field": "errors",
+          "expected": [
+            "ConfigurationError: Circular named anchor a -> b -> a"
+          ],
+          "actual": [
+            "ConfigurationError: Circular named anchor a -> b -> a"
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}

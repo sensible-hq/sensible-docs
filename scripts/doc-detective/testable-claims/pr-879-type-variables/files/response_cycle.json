@@ -1,0 +1,19 @@
+{
+ "publish_status": 200,
+ "extract_status": 200,
+ "parsed_document": {
+  "price": null,
+  "control": {
+   "source": "24000.50",
+   "value": 24000.5,
+   "type": "number"
+  }
+ },
+ "errors": [
+  {
+   "field_id": "price",
+   "message": "ConfigurationError: Circular named type loopA -> loopB -> loopA",
+   "type": "configuration"
+  }
+ ]
+}

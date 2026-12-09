@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "claim_id": "tv_circular_definitions",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Type variable errors",
+  "claim": "Definitions that refer to each other in a cycle return null for the field with a configuration error.",
+  "claim_kind": "empty, null, or missing input",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "cycle",
+      "role": "test",
+      "purpose": "loopA and loopB refer to each other; the field is null with a circular error, and a control field extracts.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_cycle",
+      "config": {
+        "path": "files/cycle.json",
+        "sha256": "b90090222136dd1324bcbb599fb6f3b4430b4411e1de34b9b1cd1184dce01a19"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_cycle.json",
+        "sha256": "36aae9f411cd7573b4f7379824d23a8bfa68dbeb91be835c3d2e386f203e2a66"
+      },
+      "fields": [
+        {
+          "field": "price",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "control",
+          "expected": 24000.5,
+          "actual": 24000.5
+        },
+        {
+          "field": "errors",
+          "expected": [
+            "ConfigurationError: Circular named type loopA -> loopB -> loopA"
+          ],
+          "actual": [
+            "ConfigurationError: Circular named type loopA -> loopB -> loopA"
+          ]
+        }
+      ],
+      "extraction_id": "6164a36f-5717-4e8b-9a82-566bd3513bbd"
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}

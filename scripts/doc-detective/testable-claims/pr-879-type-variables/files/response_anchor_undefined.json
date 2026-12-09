@@ -1,0 +1,18 @@
+{
+ "publish_status": 200,
+ "extract_status": 200,
+ "parsed_document": {
+  "price": null,
+  "control": {
+   "type": "string",
+   "value": "24 000,50"
+  }
+ },
+ "errors": [
+  {
+   "field_id": "price",
+   "message": "ConfigurationError: Undefined named anchor doesnt_exist",
+   "type": "configuration"
+  }
+ ]
+}

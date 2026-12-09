@@ -1,0 +1,44 @@
+{
+ "fields": [
+  {
+   "type": "typeDefinition",
+   "name": "commaDecimal",
+   "definition": {
+    "id": "replace",
+    "pattern": ",(\\d{2})$",
+    "replaceWith": ".$1"
+   }
+  },
+  {
+   "type": "typeDefinition",
+   "name": "euAmount",
+   "definition": {
+    "id": "compose",
+    "types": [
+     {
+      "id": "replace",
+      "pattern": " ",
+      "replaceWith": ""
+     },
+     {
+      "ref": "commaDecimal"
+     },
+     "number"
+    ]
+   }
+  },
+  {
+   "id": "price",
+   "anchor": {
+    "start": "Price 2",
+    "match": "New Car"
+   },
+   "type": {
+    "ref": "euAmount"
+   },
+   "method": {
+    "id": "row"
+   }
+  }
+ ]
+}

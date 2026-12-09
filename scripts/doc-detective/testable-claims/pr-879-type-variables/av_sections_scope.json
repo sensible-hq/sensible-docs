@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "claim_id": "av_sections_scope",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Where an anchor variable is available",
+  "claim": "Fields in sections don't see anchor definitions from outside the section, and see definitions in the section's own fields array.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "anchor_sections_scope",
+      "role": "test",
+      "purpose": "In one section, a field using an outer anchor definition returns null with an error, and a field using a definition inside the section extracts.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_anchor_sections_scope",
+      "extraction_id": "c8a34d35-e4b0-4da1-b406-73dcbf95019a",
+      "config": {
+        "path": "files/anchor_sections_scope.json",
+        "sha256": "a08dbac6eede01571dfa00f08861e2189b685d947bba31b6305247a6f080e3cd"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_anchor_sections_scope.json",
+        "sha256": "dfa6c2b1114a36dd42d548cfcded08b60d7cd45d70ca2ba1953ed6aed562a9a8"
+      },
+      "fields": [
+        {
+          "field": "prices[0].outer_def",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "prices[0].inner_def",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}

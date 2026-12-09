@@ -1,0 +1,4 @@
+{
+ "publish_status": 400,
+ "publish_error": "{\"message\":\"This request contains errors\",\"errors\":[\"the supplied configuration cannot be published due to errors\",\"configuration/fields/2/type must have required property 'id'\",\"configuration/fields/2/type must NOT have additional properties\",\"configuration/fields/2/type must have required property 'id'\",\"configuration/fields/2/type must NOT have additional properties\",\"configuration/fields/2/typ"
+}

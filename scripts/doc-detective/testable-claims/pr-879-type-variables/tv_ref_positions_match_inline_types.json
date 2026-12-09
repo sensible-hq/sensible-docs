@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "claim_id": "tv_ref_positions_match_inline_types",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Type variables",
+  "claim": "Refs in a table column's Type parameter, in a field's Type parameter, inside a Compose type, and inside another type definition extract the same output as the same types written inline.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "engine_named_types",
+      "role": "test",
+      "purpose": "The engine's named_types extractor; its golden was generated from the same config with every type inline, and the live output matches that golden exactly.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_engine_named_types",
+      "config": {
+        "path": "files/engine_named_types.json",
+        "sha256": "dbd6f394e3f5e673ed36dbc74a0014b76977e4a663317a825fc4051597408313"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_engine_named_types.json",
+        "sha256": "91fa4e461c37619f2215a26c8c59fef0b9b325546cda925928f3d874d9677168"
+      },
+      "fields": [
+        {
+          "field": "new_car_price",
+          "expected": 24000.5,
+          "actual": 24000.5
+        },
+        {
+          "field": "price_2[0].price",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ],
+      "extraction_id": "f7b93cc0-3328-44d2-aee2-69a0bc9644f5"
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}

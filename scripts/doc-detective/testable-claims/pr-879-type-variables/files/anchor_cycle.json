@@ -1,0 +1,44 @@
+{
+ "fields": [
+  {
+   "type": "anchorDefinition",
+   "name": "a",
+   "anchor": {
+    "ref": "b"
+   }
+  },
+  {
+   "type": "anchorDefinition",
+   "name": "b",
+   "anchor": {
+    "ref": "a"
+   }
+  },
+  {
+   "type": "anchorDefinition",
+   "name": "new_car",
+   "anchor": {
+    "start": "Price 2",
+    "match": "New Car"
+   }
+  },
+  {
+   "id": "price",
+   "anchor": {
+    "ref": "a"
+   },
+   "method": {
+    "id": "row"
+   }
+  },
+  {
+   "id": "control",
+   "anchor": {
+    "ref": "new_car"
+   },
+   "method": {
+    "id": "row"
+   }
+  }
+ ]
+}

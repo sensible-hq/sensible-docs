@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "claim_id": "tv_definition_uses_later_definition",
+  "docs_pr": 879,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Where a type variable is available",
+  "claim": "A definition can use a definition that comes after it, as long as both come before the field that uses it.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "forward_reference_between_definitions",
+      "role": "test",
+      "purpose": "euAmount refers to commaDecimal, which is defined after it; the field after both extracts with no error.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-09",
+      "engine": {
+        "note": "Production on 2026-12-09, after sensible-hq/sensible#3609 merged on 2026-12-04"
+      },
+      "doc_type": "tv_forward_reference_between_definitions",
+      "config": {
+        "path": "files/forward_reference_between_definitions.json",
+        "sha256": "9e8db41f44f452819fb6f90e214e5fe922f9b050ae1b68226e4bd4f9113ba211"
+      },
+      "document": {
+        "docs_pdf": "type_variables.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_forward_reference_between_definitions.json",
+        "sha256": "8a361f8847b2c292fcade5411a50c094783f23f24f7664d45d7193520b53b1b9"
+      },
+      "fields": [
+        {
+          "field": "price",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ],
+      "extraction_id": "1a8e35c9-549b-41d0-b884-d7c350f5081c"
+    }
+  ],
+  "approval": {
+    "by": "Claude, on Frances Elliott's instruction to run the pipeline unattended; not yet reviewed by her",
+    "date": "2026-12-09"
+  }
+}

@@ -71,6 +71,20 @@
       "ui": false,
       "propose_fixes": false,
       "envelope_issue": false
+    },
+    {
+      "page": "docs/Senseml reference/concepts/variables.md",
+      "priority": 2,
+      "name": "variables",
+      "title": "Variables",
+      "issue_label": "doc-tests-variables",
+      "watch": [
+        "assets/pdfs/type_variables.pdf"
+      ],
+      "timeout_minutes": 10,
+      "ui": false,
+      "propose_fixes": false,
+      "envelope_issue": false
     }
   ]
 }
