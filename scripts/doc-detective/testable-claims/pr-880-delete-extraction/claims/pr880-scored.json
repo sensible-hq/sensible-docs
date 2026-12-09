@@ -1,0 +1,130 @@
+[
+  {
+    "claim": "After deletion, Retrieve extraction by ID returns no extracted data and no download URLs.",
+    "sentence": "The Retrieve extraction by ID endpoint returns the record with a `deleted` timestamp and without extracted data or download URLs.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.84,
+    "verdict": "test"
+  },
+  {
+    "claim": "After deletion, Retrieve extraction by ID returns the record with a deleted timestamp.",
+    "sentence": "The Retrieve extraction by ID endpoint returns the record with a `deleted` timestamp and without extracted data or download URLs.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.81,
+    "verdict": "test"
+  },
+  {
+    "claim": "After deletion, Get Excel extraction and Get CSV extraction return 404 for any request that includes the deleted extraction.",
+    "sentence": "The Get Excel extraction and Get CSV extraction endpoints return 404 for any request that includes the extraction.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.8,
+    "verdict": "test"
+  },
+  {
+    "claim": "You can delete an extraction only once its status is COMPLETE or FAILED; otherwise the endpoint returns 409.",
+    "sentence": "You can delete an extraction once its status is `COMPLETE` or `FAILED`.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.79,
+    "verdict": "test"
+  },
+  {
+    "claim": "After deletion, Sensible rejects edits to the extraction's extracted data.",
+    "sentence": "Sensible rejects edits to the extraction's extracted data.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.79,
+    "verdict": "test"
+  },
+  {
+    "claim": "The deleted field is present only for deleted extractions, in the list and retrieval responses.",
+    "sentence": "Date and time you deleted the extraction's document and extracted data. Present only for deleted extractions.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.75,
+    "verdict": "test"
+  },
+  {
+    "claim": "The Delete extraction endpoint deletes Excel or CSV files Sensible generated from that extraction alone.",
+    "sentence": "Permanently deletes an extraction's document and extracted data, including the converted PDF and any Excel or CSV files Sensible generated from the extraction alone.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.73,
+    "verdict": "test"
+  },
+  {
+    "claim": "Sensible doesn't delete a spreadsheet generated from the deleted extraction together with other extractions, but stops serving it.",
+    "sentence": "Sensible doesn't delete a spreadsheet it generated from this extraction together with other extractions, but it stops serving that spreadsheet.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.73,
+    "verdict": "test"
+  },
+  {
+    "claim": "You can't delete an extraction that an email processor created; the endpoint returns 400.",
+    "sentence": "You can't delete an extraction that an email processor created.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.71,
+    "verdict": "test"
+  },
+  {
+    "claim": "A successful deletion returns 204 with no body.",
+    "sentence": "204: Extraction deleted",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.71,
+    "verdict": "test"
+  },
+  {
+    "claim": "The Delete extraction endpoint returns 403 unless Sensible turned it on for the account.",
+    "sentence": "Sensible turns on this endpoint per account. To turn it on for your Sensible account, contact Sensible support.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.68,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "Deleting an already deleted extraction succeeds and keeps the original deleted timestamp.",
+    "sentence": "If you delete an extraction again, Sensible repeats the deletion and keeps the original `deleted` timestamp.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.62,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "The Delete extraction endpoint permanently deletes the extraction's extracted data and converted PDF.",
+    "sentence": "Permanently deletes an extraction's document and extracted data, including the converted PDF and any Excel or CSV files Sensible generated from the extraction alone.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.59,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A deleted extraction still counts toward billing and statistics in your Sensible account.",
+    "sentence": "Sensible keeps a record of the extraction without its content, for example its document name, status, timestamps, and page count, so the extraction still counts toward billing and statistics in your Sensible account.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.55,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "The Delete extraction endpoint permanently deletes the extraction's document.",
+    "sentence": "Permanently deletes an extraction's document and extracted data, including the converted PDF and any Excel or CSV files Sensible generated from the extraction alone.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.52,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "After deletion, Sensible keeps the extraction's document name, status, timestamps, and page count.",
+    "sentence": "Sensible keeps a record of the extraction without its content, for example its document name, status, timestamps, and page count, so the extraction still counts toward billing and statistics in your Sensible account.",
+    "page": "reference/openapi_extraction.json",
+    "line": 0,
+    "p": 0.49,
+    "verdict": "unsure"
+  }
+]
