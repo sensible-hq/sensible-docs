@@ -28,6 +28,41 @@ To define a type variable, add an entry to the `fields` array with the following
 
 To use the type, write `{"ref": "<name>"}` where you'd otherwise write the type. The ref object takes no other parameters. For example, Sensible rejects `{"ref": "euAmount", "roundTo": 2}`. If a field needs a variation of a named type, define a second named type or write the type inline.
 
+You can use a ref in the following places:
+
+- the Type parameter of a field or a [computed field](doc:computed-field-methods#parameters)
+- the Type parameter of a table column, a [List](doc:list) method property, or a [Query Group](doc:query-group) query
+- the [Type Filters](doc:method#parameters) parameter
+- inside a [Compose](doc:types#compose) or [Any](doc:types#any) type
+- inside another type definition
+
+## Where a type variable is available
+
+Type variables follow the same rules as [anchor variables](doc:anchor-nuances):
+
+- **Order matters.** A field can use a type variable only if the definition comes before the field in the same `fields` array. A definition can use definitions that come after it, as long as all of them come before the field that uses it.
+- **Conditional fields share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of a [Conditional](doc:conditional) method is available to the fields after the conditional field. So you can define the same name differently in each branch.
+- **Sections don't see definitions from outside the section.** To use a type variable in [sections](doc:sections), define it in the section's `fields` array.
+- **The Add Computed Fields method doesn't see definitions from outside it.** To use a type variable in the [Add Computed Fields](doc:add-computed-fields) method, define it in that method's `fields` array.
+- **Definitions don't cross configs.** Each config starts with no type variables.
+
+## Troubleshooting
+
+Sensible returns a `configuration` error for a ref to an undefined name, for definitions that refer to each other in a cycle, and for a type that takes more than 1,000 ref lookups to resolve. For example:
+
+```json
+{
+  "field_id": "new_car_price",
+  "message": "ConfigurationError: Undefined named type euAmout",
+  "type": "configuration"
+}
+```
+
+Sensible checks a ref when a field uses it, so it doesn't report a bad ref when you save the config, or in a field that it skips. When a ref fails, the field returns null, with the following differences:
+
+- In a [Query Group](doc:query-group) method, all the fields in the query group return null.
+- In [cell rows](doc:cell-rows), a computed field returns null in each row. If you list the field in the Required Fields parameter, Sensible drops every row and reports no error.
+
 ## Example
 
 The following example defines a type that parses amounts with spaces between thousands and a comma before the decimals, such as `24 000,50`, and reuses it in two fields. A third field parses amounts with periods between thousands, such as `12.350,00`, using an inline type that reuses part of the first definition.
