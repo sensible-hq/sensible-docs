@@ -24,6 +24,10 @@
   heading: Step 6 — Write the example section
   rule: sensible-example-bold-labels
   reason: 'Review: the portfolio layout copies the Fingerprint example in portfolio.md, which labels its parts with ### Config and ### Output headings; single-config examples use bold labels. Surfaced when pipeline PR #881 changed the comment guidance in this section.'
+- file: .claude/skills/create-docs-example/SKILL.md
+  heading: Step 6 — Write the example section
+  rule: sensible-zero-based-index
+  reason: The portfolio layout tells the writer to say startPage and endPage are zero-based, which applies the rule to that layout; Jev scored it 0.81 on one run and under 0.80 on others.
 - file: .claude/skills/research-feature/SKILL.md
   heading: Step 6 — Report
   rule: sensible-internal-terms
