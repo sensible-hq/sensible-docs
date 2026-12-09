@@ -34,7 +34,7 @@ Frances asked for an unattended run ("make your own decisions, i won't be monito
   - Claims Frances picked: none yet. Claude picked the 10 claims Jev scored `test` (deletion status codes 204, 400, 409; the `deleted` field; retrieve, Excel, and CSV behavior after deletion; combined spreadsheets) for a live run once deletion is on for the test account. Evidence for all 16 claims is engine code and `src/api/extractions/delete.int.ts` in sensible#3535. One claim has a live run: the test account gets 403 `Feature not activated`.
   - Records: `scripts/doc-detective/testable-claims/pr-880-delete-extraction/claims/` (claims list and Jev scores only; no approved records)
 - [ ] **7. Add tests** (`add-doc-tests`)
-  - Skipped: the `extraction-deletion` feature is off for the docs test account, so every deletion test would get 403. Turning it on takes `scripts/accounts.ts extraction-deletion <account> --enable` in the engine repo against production, which is Sensible engineering's call.
+  - Skipped: the `extraction-deletion` feature is off for the docs test account, so every deletion test would get 403. Turning it on takes `scripts/accounts.ts extraction-deletion` with `--enable` in the engine repo against production, which is Sensible engineering's call.
   - Tests added, or why not: none; see the Skipped line
 - [ ] **8. Hand off for merge**
   - Frances merged the docs PR:
