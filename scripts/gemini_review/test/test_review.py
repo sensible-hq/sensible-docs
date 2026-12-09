@@ -159,7 +159,11 @@ def test_a_round_runs_tools_writes_the_record_and_the_feedback_file(world, capsy
     assert world.record()["claude"] == {"grades": []}  # grade-draft's keys are kept
     assert (rnd["round"], rnd["rubric"], rnd["passed"], rnd["model"]) == (1, "test-v1", False, review.model_name())
     assert rnd["tool_calls"] == [{"n": 1, "name": "read_file", "args": {"path": "docs/batch.md"},
-                                  "bytes": rnd["tool_calls"][0]["bytes"], "truncated": False}]
+                                  "seconds": rnd["tool_calls"][0]["seconds"], "bytes": rnd["tool_calls"][0]["bytes"],
+                                  "truncated": False}]
+    t = rnd["timing"]
+    assert (t["gemini_calls"], t["tool_calls"]) == (3, 1)
+    assert t["seconds"] >= t["gemini_seconds"] + t["tool_seconds"] - 0.2
     assert rnd["case_against"] == "The case against."
     assert [f["id"] for f in rnd["feedback"]] == ["round-1-example-1"]
     out = (world.session / "gemini-review-round-1.md").read_text()
@@ -173,7 +177,9 @@ def test_grades_are_never_printed_or_written_to_the_feedback_file(world, capsys)
     printed = capsys.readouterr()
     for text in (printed.out + printed.err, (world.session / "gemini-review-round-1.md").read_text()):
         assert "0.31" not in text and "0.84" not in text and "probability" not in text
-    assert printed.out.strip() == f"Round 1 failed. Feedback: {world.session / 'gemini-review-round-1.md'}"
+    first, timing = printed.out.strip().split("\n")
+    assert first == f"Round 1 failed. Feedback: {world.session / 'gemini-review-round-1.md'}"
+    assert timing.startswith("Round 1 took ") and "Gemini " in timing and "Review so far: 1 round(s)" in timing
 
 
 def test_a_round_where_every_question_passes(world, capsys):
@@ -416,3 +422,16 @@ def test_an_http_error_fails_the_round(world, monkeypatch, capsys):
         server.shutdown()
     err = capsys.readouterr().err
     assert "HTTP 429" in err and TOKEN not in err
+
+
+def test_round_timing_splits_the_time_and_measures_the_gap_since_the_last_round():
+    result = {"clock": {"model_seconds": 12.0, "model_calls": 4},
+              "tool_calls": [{"seconds": 1.5}, {"seconds": 0.5}]}
+    previous = {"round": 1, "at": "2026-12-09T20:00:00+00:00"}
+    t = review.round_timing(review.time.monotonic() - 20, "2026-12-09T20:10:00+00:00", result, previous)
+    assert (t["gemini_seconds"], t["gemini_calls"], t["tool_seconds"], t["tool_calls"]) == (12.0, 4, 2.0, 2)
+    assert 5.5 <= t["other_seconds"] <= 6.5
+    assert t["since_previous_round_seconds"] == 600.0
+    line = review.timing_line({"round": 2, "timing": t}, [{"timing": {"seconds": 30}}, {"timing": t}])
+    assert "Round 2 took 20s: Gemini 12s over 4 calls, tools 2s over 2 calls" in line
+    assert "2 round(s), 50s in review.py, 10m00s between rounds." in line

@@ -43,6 +43,10 @@ Frances's grades are the control. `review.py` refuses a round until Claude's and
 
 `review.py` refuses round `k` unless round `k-1` failed, its response file answers every id with `Changed:` and a commit or `Disagree:` and a reason, a docs commit has landed since the round's reviewed commit, and `docs/` has no uncommitted changes. It refuses a round after a pass and past round 3. The pipeline's `review_rounds` evidence check reads the same files and applies the same rules, and the steps after the review are gated on it; see `design/pipeline-step-evidence/design.md`.
 
+## Timing
+
+Each round's record has a `timing` object: the round's total seconds, the seconds spent waiting on Gemini and the number of calls, the seconds and number of tool calls, the rest (setup, git, gh and saving), and, from round 2, the seconds since the previous round ended, which is mostly Claude revising. Each tool call in the log carries its own seconds. `review.py` prints one line per round with the split and the running totals, so the cost of the review shows in every run. A live round on sensible-docs#858 took 16 seconds: 14 waiting on Gemini over 4 calls and 1 in tools over 2 calls.
+
 ## Limits
 
 - Gemini can be wrong. Claude may disagree with an item, with evidence, and Gemini sees the disagreement in the next round. Neither model settles a dispute that survives round 3; Frances does.

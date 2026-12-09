@@ -43,6 +43,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -385,7 +386,11 @@ def run_tool(root: Path, name: str, args: dict, log: list) -> str:
     try:
         if name not in TOOLS:
             raise ValueError(f"no tool named {name}")
-        result = TOOLS[name](root, args)
+        started = time.monotonic()
+        try:
+            result = TOOLS[name](root, args)
+        finally:
+            entry["seconds"] = round(time.monotonic() - started, 2)
         entry["bytes"] = len(result.encode())
     except (ValueError, OSError, subprocess.TimeoutExpired) as e:
         result = f"error: {e}"
@@ -574,7 +579,17 @@ GRADE_TEXT = ("Now grade the draft. For each rubric question, give the case agai
 def review(ctx: dict, poster=None) -> dict:
     """Run the tool phase, then the graded phase with one retry. Returns the validated reply, the tool log, and
     the case against."""
-    poster = poster or post
+    raw_poster = poster or post
+    clock = {"model_seconds": 0.0, "model_calls": 0}
+
+    def poster(body: dict) -> dict:
+        started = time.monotonic()
+        try:
+            return raw_poster(body)
+        finally:
+            clock["model_seconds"] += time.monotonic() - started
+            clock["model_calls"] += 1
+
     contents = [{"role": "user", "parts": [{"text": task_text(ctx)}]}]
     system = {"parts": [{"text": SYSTEM}]}
     log: list = []
@@ -610,7 +625,8 @@ def review(ctx: dict, poster=None) -> dict:
         except json.JSONDecodeError as e:
             data, errors = None, [f"the reply isn't valid JSON: {e}"]
         if not errors:
-            return {"data": data, "tool_calls": log, "case_against": case_against, "attempts": attempt}
+            return {"data": data, "tool_calls": log, "case_against": case_against, "attempts": attempt,
+                    "clock": clock}
         contents += [content, {"role": "user", "parts": [{"text": "Your reply doesn't match the schema:\n- "
                                                           + "\n- ".join(errors) + "\nAnswer again with JSON only."}]}]
     raise ReviewFailed("Gemini's reply didn't match the schema after one retry: " + "; ".join(errors[:5]))
@@ -648,7 +664,8 @@ def build_round(ctx: dict, result: dict) -> dict:
             "threshold": rubric["threshold"], "reviewed_commit": ctx["commit"], "pages": ctx["pages"],
             "engine_pr": ctx["engine_pr"], "passed": all(g["passes"] for g in grades), "grades": grades,
             "feedback": feedback, "could_not_judge": missing, "read_brief": read_brief, "brief_disagreements": briefs,
-            "case_against": result["case_against"], "tool_calls": result["tool_calls"], "attempts": result["attempts"]}
+            "case_against": result["case_against"], "tool_calls": result["tool_calls"], "attempts": result["attempts"],
+            "timing": result.get("timing", {})}
 
 
 def render_feedback(ctx: dict, entry: dict) -> str:
@@ -691,6 +708,38 @@ def render_feedback(ctx: dict, entry: dict) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def round_timing(started: float, started_at: str, result: dict, previous: dict | None) -> dict:
+    """How long the round took and where the time went, plus the time since the previous round ended, which is
+    mostly Claude revising (and any wait for Frances)."""
+    total = time.monotonic() - started
+    model = result.get("clock", {}).get("model_seconds", 0.0)
+    tools = sum(c.get("seconds", 0.0) for c in result.get("tool_calls", []))
+    timing = {"started_at": started_at, "seconds": round(total, 1), "gemini_seconds": round(model, 1),
+              "gemini_calls": result.get("clock", {}).get("model_calls", 0), "tool_seconds": round(tools, 1),
+              "tool_calls": len(result.get("tool_calls", [])),
+              "other_seconds": round(max(total - model - tools, 0.0), 1)}
+    if previous and previous.get("at"):
+        gap = datetime.fromisoformat(started_at) - datetime.fromisoformat(previous["at"])
+        timing["since_previous_round_seconds"] = round(gap.total_seconds(), 1)
+    return timing
+
+
+def duration(seconds: float) -> str:
+    seconds = int(round(seconds))
+    return f"{seconds // 60}m{seconds % 60:02d}s" if seconds >= 60 else f"{seconds}s"
+
+
+def timing_line(entry: dict, rounds: list[dict]) -> str:
+    t = entry.get("timing", {})
+    line = (f"Round {entry['round']} took {duration(t.get('seconds', 0))}: Gemini {duration(t.get('gemini_seconds', 0))}"
+            f" over {t.get('gemini_calls', 0)} calls, tools {duration(t.get('tool_seconds', 0))} over"
+            f" {t.get('tool_calls', 0)} calls, setup and saving {duration(t.get('other_seconds', 0))}.")
+    in_review = sum(r.get("timing", {}).get("seconds", 0) for r in rounds)
+    between = sum(r.get("timing", {}).get("since_previous_round_seconds", 0) for r in rounds)
+    line += f" Review so far: {len(rounds)} round(s), {duration(in_review)} in review.py"
+    return line + (f", {duration(between)} between rounds." if between else ".")
+
+
 def main(argv: list[str] | None = None, poster=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("docs_pr", type=int)
@@ -703,6 +752,7 @@ def main(argv: list[str] | None = None, poster=None) -> int:
     ap.add_argument("--no-blind-check", action="store_true",
                     help="run before Claude's and Frances's grades are saved, such as on a PR outside the pipeline")
     args = ap.parse_args(argv)
+    started, started_at = time.monotonic(), now()
     try:
         worktree = (args.worktree or find_worktree(args.docs_pr)).resolve()
         session = (args.session_dir or find_session_dir(worktree, args.engine_pr)).resolve()
@@ -728,13 +778,19 @@ def main(argv: list[str] | None = None, poster=None) -> int:
         print(f"review.py: round {args.round} failed: {e}. No feedback file was written; rerun the round.",
               file=sys.stderr)
         return 3
+    previous = next((r for r in load_record(store, args.docs_pr).get("gemini", {}).get("rounds", [])
+                     if r["round"] == args.round - 1), None)
+    result["timing"] = round_timing(started, started_at, result, previous)
     entry = build_round(ctx, result)
     session.mkdir(parents=True, exist_ok=True)
     out = feedback_path(session, args.round)
     out.write_text(render_feedback(ctx, entry))
     save_round(store, args.docs_pr, entry)
     verdict = "passed" if entry["passed"] else "failed"
+    rounds = [r for r in load_record(store, args.docs_pr).get("gemini", {}).get("rounds", [])
+              if r["round"] <= args.round]
     print(f"Round {args.round} {verdict}. Feedback: {out}")
+    print(timing_line(entry, rounds))
     return 0 if entry["passed"] else 1
 
 

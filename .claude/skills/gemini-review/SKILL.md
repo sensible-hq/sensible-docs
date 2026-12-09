@@ -6,7 +6,7 @@ argument-hint: "<docs-pr-number> <engine-pr-number>"
 
 Gemini is the outside judge of your writing, and its prompt tells it to assume the draft has problems. You don't choose what it sees: `scripts/gemini_review/review.py` assembles the seed pack and runs Gemini's tool calls. Your part is to revise honestly from its feedback, and to say where it's wrong.
 
-`review.py` refuses to run until your blind grades and Frances's grades of the PR are saved with `grade-draft`, so Gemini's review can't color either. It saves Gemini's grades to `draft-grades/records/pr-<N>.json` in the private repo `fscelliott/sensible-docs-private`, under the `gemini` key, and prints only the round, pass or fail, and the feedback file's path. Never read Gemini's grades from the record, and never show them in a reply.
+`review.py` refuses to run until your blind grades and Frances's grades of the PR are saved with `grade-draft`, so Gemini's review can't color either. It saves Gemini's grades to `draft-grades/records/pr-<N>.json` in the private repo `fscelliott/sensible-docs-private`, under the `gemini` key, and prints only the round, pass or fail, the feedback file's path, and how long the round took. Never read Gemini's grades from the record, and never show them in a reply.
 
 ## Step 1 — Run a round
 
@@ -46,4 +46,4 @@ Run Step 1 with the next round number. `review.py` won't run it until the previo
 
 Stop after a round passes, or after round 3 fails. A round 3 that fails stops the run for Frances, even in an unattended pipeline run: report the feedback files and your responses, say which items are still in dispute, and ask her whether to accept the draft as it stands or revise it herself. Her decision goes in the pipeline checklist. Don't run a fourth round on your own; `review.py` refuses it.
 
-Report the round count, whether the last round passed, the feedback and response files, and the commits, but not Gemini's grades.
+Report the round count, whether the last round passed, the feedback and response files, the commits, and the timing lines `review.py` printed, so Frances can see how much time the review adds, but not Gemini's grades.
