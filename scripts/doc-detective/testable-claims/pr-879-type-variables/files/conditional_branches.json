@@ -1,0 +1,73 @@
+{
+ "fields": [
+  {
+   "id": "flag",
+   "anchor": "Price 2",
+   "method": {
+    "id": "row"
+   },
+   "type": "string"
+  },
+  {
+   "id": "_cond",
+   "method": {
+    "id": "conditional",
+    "condition": {
+     "==": [
+      1,
+      1
+     ]
+    },
+    "fieldsOnPass": [
+     {
+      "type": "typeDefinition",
+      "name": "commaDecimal",
+      "definition": {
+       "id": "replace",
+       "pattern": ",(\\d{2})$",
+       "replaceWith": ".$1"
+      }
+     },
+     {
+      "type": "typeDefinition",
+      "name": "amt",
+      "definition": {
+       "id": "compose",
+       "types": [
+        {
+         "id": "replace",
+         "pattern": " ",
+         "replaceWith": ""
+        },
+        {
+         "ref": "commaDecimal"
+        },
+        "number"
+       ]
+      }
+     }
+    ],
+    "fieldsOnFail": [
+     {
+      "type": "typeDefinition",
+      "name": "amt",
+      "definition": "string"
+     }
+    ]
+   }
+  },
+  {
+   "id": "price",
+   "anchor": {
+    "start": "Price 2",
+    "match": "New Car"
+   },
+   "type": {
+    "ref": "amt"
+   },
+   "method": {
+    "id": "row"
+   }
+  }
+ ]
+}

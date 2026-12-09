@@ -1,0 +1,19 @@
+{
+ "publish_status": 200,
+ "extract_status": 200,
+ "parsed_document": {
+  "before": null,
+  "after": {
+   "source": "24000.50",
+   "value": 24000.5,
+   "type": "number"
+  }
+ },
+ "errors": [
+  {
+   "field_id": "before",
+   "message": "ConfigurationError: Undefined named type euAmount",
+   "type": "configuration"
+  }
+ ]
+}

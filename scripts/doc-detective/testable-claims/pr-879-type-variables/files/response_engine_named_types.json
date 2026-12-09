@@ -1,0 +1,106 @@
+{
+ "publish_status": 200,
+ "extract_status": 200,
+ "parsed_document": {
+  "new_car_price": {
+   "source": "24000.50",
+   "value": 24000.5,
+   "type": "number"
+  },
+  "inventory_2": [
+   {
+    "item": {
+     "value": "Apples",
+     "type": "string"
+    },
+    "count": {
+     "source": "300 000",
+     "value": 300000,
+     "type": "number"
+    }
+   },
+   {
+    "item": {
+     "value": "Peaches",
+     "type": "string"
+    },
+    "count": {
+     "source": "100 000",
+     "value": 100000,
+     "type": "number"
+    }
+   },
+   {
+    "item": {
+     "value": "Oranges",
+     "type": "string"
+    },
+    "count": {
+     "source": "210 000",
+     "value": 210000,
+     "type": "number"
+    }
+   },
+   {
+    "item": {
+     "value": "Pears",
+     "type": "string"
+    },
+    "count": {
+     "source": "275 123",
+     "value": 275123,
+     "type": "number"
+    }
+   }
+  ],
+  "price_1": [
+   {
+    "item": {
+     "value": "New Car",
+     "type": "string"
+    },
+    "price": {
+     "source": "24000.50",
+     "value": 24000.5,
+     "type": "number"
+    }
+   },
+   {
+    "item": {
+     "value": "Used Car",
+     "type": "string"
+    },
+    "price": {
+     "source": "12350.00",
+     "value": 12350,
+     "type": "number"
+    }
+   }
+  ],
+  "price_2": [
+   {
+    "item": {
+     "value": "New Car",
+     "type": "string"
+    },
+    "price": {
+     "source": "24000.50",
+     "value": 24000.5,
+     "type": "number"
+    }
+   },
+   {
+    "item": {
+     "value": "Used Car",
+     "type": "string"
+    },
+    "price": {
+     "source": "12350.00",
+     "value": 12350,
+     "type": "number"
+    }
+   }
+  ]
+ },
+ "errors": []
+}

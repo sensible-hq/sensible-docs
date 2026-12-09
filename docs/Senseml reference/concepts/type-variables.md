@@ -26,7 +26,7 @@ To define a type variable, add an entry to the `fields` array with the following
 | name (**required**) | string | The name that fields use to refer to the type. |
 | definition (**required**) | [type](doc:types) | The type to reuse, in any form that the Type parameter accepts, for example, `"number"` or a Compose type object. |
 
-To use the type, write `{"ref": "<name>"}` where you'd otherwise write the type. The ref object takes no other parameters. For example, Sensible rejects `{"ref": "euAmount", "roundTo": 2}`. If a field needs a variation of a named type, define a second named type or write the type inline.
+To use the type, write `{"ref": "<name>"}` where you'd otherwise write the type. The ref object takes no other parameters. For example, Sensible doesn't publish a config that contains `{"ref": "euAmount", "roundTo": 2}`. If a field needs a variation of a named type, define a second named type or write the type inline.
 
 You can use a ref in the following places:
 
@@ -35,6 +35,8 @@ You can use a ref in the following places:
 - the [Type Filters](doc:method#parameters) parameter
 - inside a [Compose](doc:types#compose) or [Any](doc:types#any) type
 - inside another type definition
+
+{/* tested claims {"ids": ["tv_ref_takes_no_other_parameters", "tv_ref_positions_match_inline_types"]} */}
 
 ## Where a type variable is available
 
@@ -45,6 +47,8 @@ Type variables follow the same rules as [anchor variables](doc:anchor-nuances):
 - **Sections don't see definitions from outside the section.** To use a type variable in [sections](doc:sections), define it in the section's `fields` array.
 - **The Add Computed Fields method doesn't see definitions from outside it.** To use a type variable in the [Add Computed Fields](doc:add-computed-fields) method, define it in that method's `fields` array.
 - **Definitions don't cross configs.** Each config starts with no type variables.
+
+{/* tested claims {"ids": ["tv_definition_before_field", "tv_definition_uses_later_definition", "tv_conditional_branch_definitions", "tv_sections_scope"]} */}
 
 ## Troubleshooting
 
@@ -63,12 +67,17 @@ Sensible checks a ref when a field uses it, so it doesn't report a bad ref when 
 - In a [Query Group](doc:query-group) method, all the fields in the query group return null.
 - In [cell rows](doc:cell-rows), a computed field returns null in each row. If you list the field in the Required Fields parameter, Sensible drops every row and reports no error.
 
+{/* tested claims {"ids": ["tv_undefined_ref", "tv_circular_definitions"]} */}
+
 ## Example
 
 The following example defines a type that parses amounts with spaces between thousands and a comma before the decimals, such as `24 000,50`, and reuses it in two fields. A third field parses amounts with periods between thousands, such as `12.350,00`, using an inline type that reuses part of the first definition.
 
+{/* code test {"testId": "extract_type_variables", "description": "Run the example config on the example document and check the documented output"} */}
+
 **Config**
 
+{/* inline config */}
 ```json
 /* Sensible uses JSON5 to support in-line comments*/
 {
@@ -165,11 +174,14 @@ The following image shows the example document used with this example config:
 
 ![Click to enlarge](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/images/final/type_variables.png)
 
+{/* inline document */}
+
 | Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/type_variables.pdf) |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
 
 **Output**
 
+{/* inline output */}
 ```json
 {
   "new_car_price": {
@@ -189,3 +201,4 @@ The following image shows the example document used with this example config:
   }
 }
 ```
+{/* code test end */}

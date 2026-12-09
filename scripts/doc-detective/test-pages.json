@@ -71,6 +71,20 @@
       "ui": false,
       "propose_fixes": false,
       "envelope_issue": false
+    },
+    {
+      "page": "docs/Senseml reference/concepts/type-variables.md",
+      "priority": 2,
+      "name": "type-variables",
+      "title": "Type variables",
+      "issue_label": "doc-tests-type-variables",
+      "watch": [
+        "assets/pdfs/type_variables.pdf"
+      ],
+      "timeout_minutes": 10,
+      "ui": false,
+      "propose_fixes": false,
+      "envelope_issue": false
     }
   ]
 }

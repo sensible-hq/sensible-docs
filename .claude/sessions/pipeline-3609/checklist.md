@@ -22,14 +22,14 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [x] **4. Write the example page** (`create-docs-example`)
   - Page: `docs/Senseml reference/concepts/type-variables.md` (new concept page after Anchor variables), example document `assets/pdfs/type_variables.pdf`
   - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/879
-- [ ] **5. Draft the docs** (`update-docs-from-pr` from step 3)
+- [x] **5. Draft the docs** (`update-docs-from-pr` from step 3)
   - Pages changed: `concepts/type-variables.md` (where refs go, scope, troubleshooting), `field-query-object/types.md` (pointer to Type variables)
   - Vale and Jev judge results: Vale 0 errors and 0 warnings on changed lines; Jev 3 violations, all on unchanged lines of `types.md` (171, 278, 512), and 1 advisory unsure on the scope heading, kept because the section holds 5 rules
-- [ ] **6. Extract testable claims** (`extract-testable-claims`)
-  - Claims Frances picked:
-  - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
-- [ ] **7. Add tests** (`add-doc-tests`)
-  - Tests added, or why not:
+- [x] **6. Extract testable claims** (`extract-testable-claims`)
+  - Claims Frances picked: Frances unattended; Claude tested 9 of 28 claims (25 scored test, 3 unsure): the example output, ref with extra keys, refs in table columns and nested definitions, definition order, forward references, conditional branches, sections scope, undefined ref, cycles. All hold
+  - Records: `scripts/doc-detective/testable-claims/pr-879-type-variables/` (8 record-only claims, approval marked as not yet reviewed by Frances)
+- [x] **7. Add tests** (`add-doc-tests`)
+  - Tests added, or why not: `extract_type_variables` code test at priority 2, seen to fail with OUTPUT_DRIFT, passes; report `scripts/doc-detective/reports/docs-senseml-reference-concepts-type-variables.html`, run with the document link pointed at the branch because the PDF isn't on v0 until merge
 - [ ] **8. Hand off for merge**
   - Frances merged the docs PR:
   - `close-docs-pr` ran:

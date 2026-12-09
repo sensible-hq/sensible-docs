@@ -1,0 +1,188 @@
+{
+  "fields": [
+    {
+      "type": "typeDefinition",
+      "name": "stripSpaces",
+      "definition": {
+        "id": "replace",
+        "pattern": " ",
+        "replaceWith": ""
+      }
+    },
+    {
+      "type": "typeDefinition",
+      "name": "commaDecimal",
+      "definition": {
+        "id": "replace",
+        "pattern": ",(\\d{2})$",
+        "replaceWith": ".$1"
+      }
+    },
+    {
+      "type": "typeDefinition",
+      "name": "euAmount",
+      "definition": {
+        "id": "compose",
+        "types": [
+          {
+            "ref": "stripSpaces"
+          },
+          {
+            "ref": "commaDecimal"
+          },
+          "number"
+        ]
+      }
+    },
+    {
+      "type": "typeDefinition",
+      "name": "spaceThousands",
+      "definition": {
+        "id": "number",
+        "thousandsSeparator": " "
+      }
+    },
+    {
+      "id": "raw_inventory_2",
+      "anchor": "Inventory 2",
+      "type": "table",
+      "method": {
+        "id": "textTable",
+        "columns": [
+          {
+            "id": "item",
+            "type": "string",
+            "minX": 0.79,
+            "maxX": 1.5
+          },
+          {
+            "id": "count",
+            "type": {
+              "ref": "spaceThousands"
+            },
+            "minX": 1.77,
+            "maxX": 2.5
+          }
+        ],
+        "stop": {
+          "type": "equals",
+          "text": "Price 1"
+        }
+      }
+    },
+    {
+      "id": "raw_price_1",
+      "anchor": "Price 1",
+      "type": "table",
+      "method": {
+        "id": "textTable",
+        "columns": [
+          {
+            "id": "item",
+            "type": "string",
+            "minX": 0.79,
+            "maxX": 1.5
+          },
+          {
+            "id": "price",
+            "type": {
+              "id": "compose",
+              "types": [
+                {
+                  "id": "replace",
+                  "pattern": "\\.",
+                  "replaceWith": ""
+                },
+                {
+                  "ref": "commaDecimal"
+                },
+                "number"
+              ]
+            },
+            "minX": 1.77,
+            "maxX": 2.5
+          }
+        ],
+        "stop": {
+          "type": "equals",
+          "text": "Price 2"
+        }
+      }
+    },
+    {
+      "id": "raw_price_2",
+      "anchor": "Price 2",
+      "type": "table",
+      "method": {
+        "id": "textTable",
+        "columns": [
+          {
+            "id": "item",
+            "type": "string",
+            "minX": 0.79,
+            "maxX": 1.5
+          },
+          {
+            "id": "price",
+            "type": {
+              "ref": "euAmount"
+            },
+            "minX": 1.77,
+            "maxX": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "new_car_price",
+      "anchor": {
+        "start": "Price 2",
+        "match": "New Car"
+      },
+      "type": {
+        "ref": "euAmount"
+      },
+      "method": {
+        "id": "row"
+      }
+    },
+    {
+      "id": "inventory_2",
+      "method": {
+        "id": "zip",
+        "source_ids": [
+          "raw_inventory_2"
+        ]
+      }
+    },
+    {
+      "id": "price_1",
+      "method": {
+        "id": "zip",
+        "source_ids": [
+          "raw_price_1"
+        ]
+      }
+    },
+    {
+      "id": "price_2",
+      "method": {
+        "id": "zip",
+        "source_ids": [
+          "raw_price_2"
+        ]
+      }
+    },
+    {
+      "id": "suppressed",
+      "method": {
+        "id": "suppressOutput",
+        "source_ids": [
+          "raw_inventory_2",
+          "raw_price_1",
+          "raw_price_2"
+        ]
+      }
+    }
+  ]
+}
