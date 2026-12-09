@@ -177,7 +177,33 @@
     path: '{field:Pages changed}'
   - kind: checklist
 
+# Step 7 runs gemini-review: rounds of Gemini's antagonistic review, each followed by Claude's revision and its
+# response, until a round passes or 3 have run. A `bash` check matches only the command that ran, not heredoc text,
+# so a README that names review.py doesn't count. `review_rounds` reads the round files in the checklist's folder.
+# Steps 8 to 10 each have a `gate` on step 7, and the Stop hook blocks a reply while a started step's gate fails.
 7:
+  - kind: read
+    path: .claude/skills/gemini-review/SKILL.md
+  - kind: bash
+    label: Ran the Gemini review on the docs PR
+    pattern: 'scripts/gemini_review/review\.py\s+{docs_pr}\b'
+  - kind: file
+    label: Each round's feedback file exists
+    root: worktree
+    path: '{field:Rounds}'
+  - kind: read
+    label: Read each round's feedback
+    path: '{field:Rounds}'
+  - kind: review_rounds
+    label: Every failed round was answered and revised, and the review ended
+    max_rounds: 3
+    decision_field: Frances's decision after the last round failed
+  - kind: checklist
+
+8:
+  - kind: gate
+    label: The Gemini review's evidence all passes
+    step: 7
   - kind: read
     path: .claude/skills/extract-testable-claims/SKILL.md
   - kind: bash
@@ -192,7 +218,10 @@
     path: '{field:Records}*.json'
   - kind: checklist
 
-8:
+9:
+  - kind: gate
+    label: The Gemini review's evidence all passes
+    step: 7
   - kind: read
     path: .claude/skills/add-doc-tests/SKILL.md
   - kind: file
@@ -210,11 +239,14 @@
     path: '{field:Records}*.json'
   - kind: checklist
 
-# Step 9 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
-9:
+# Step 10 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
+10:
+  - kind: gate
+    label: The Gemini review's evidence all passes
+    step: 7
   - kind: checklist
 
-10:
+11:
   - kind: read
     path: .claude/skills/effort-report/SKILL.md
   - kind: bash

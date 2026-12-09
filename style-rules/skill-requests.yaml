@@ -87,3 +87,7 @@
   expect: none
 - request: 'What does the Fingerprint parameter do?'
   expect: none
+- request: 'Have Gemini review the draft in docs PR 884 and send it back to you with its feedback'
+  expect: gemini-review
+- request: 'Run the Gemini review rounds on sensible-docs#879 and revise until it passes or stops for me'
+  expect: gemini-review

@@ -37,14 +37,19 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [ ] **6. Grade the draft** (`grade-draft`)
   - Claude graded blind:
   - Frances's grades:
-- [ ] **7. Extract testable claims** (`extract-testable-claims`)
+- [ ] **7. Gemini review** (`gemini-review`)
+  - Rounds: `.claude/sessions/<session-name>/gemini-review-round-1.md`
+  - Responses:
+  - Result:
+  - Frances's decision after the last round failed:
+- [ ] **8. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked:
   - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
-- [ ] **8. Add tests** (`add-doc-tests`)
+- [ ] **9. Add tests** (`add-doc-tests`)
   - Tests added, or why not:
-- [ ] **9. Hand off for merge**
+- [ ] **10. Hand off for merge**
   - Frances merged the docs PR:
   - `close-docs-pr` ran:
-- [ ] **10. Report the effort** (`effort-report`, after post-merge edits)
+- [ ] **11. Report the effort** (`effort-report`, after post-merge edits)
   - Claim coverage:
   - Frances's check:

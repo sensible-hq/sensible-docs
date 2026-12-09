@@ -506,10 +506,10 @@ def test_a_step_that_hasnt_started_gets_a_one_line_status(world):
 
 
 def test_a_filled_checklist_field_starts_a_step_without_its_read(world):
-    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6), fields={"Claims Frances picked": "claims 1 and 3"})
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7), fields={"Claims Frances picked": "claims 1 and 3"})
     code, out = world.script()
-    assert (code, out["started"]) == (1, True)
-    assert out["results"][0]["status"] == "missing"
+    assert (code, out["step"], out["started"]) == (1, 8, True)
+    assert dict(statuses(out))["Read `.claude/skills/extract-testable-claims/SKILL.md`"] == "missing"
 
 
 def test_a_field_the_template_fills_doesnt_start_a_step(world):
@@ -520,9 +520,9 @@ def test_a_field_the_template_fills_doesnt_start_a_step(world):
 
 
 def test_a_step_without_a_skill_file_has_always_started(world):
-    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8, 9))
     _, out = world.script()
-    assert (out["step"], out["started"]) == (9, True)
+    assert (out["step"], out["started"]) == (10, True)
 
 
 # --- hook ---------------------------------------------------------------------------------------------------
@@ -768,3 +768,247 @@ def test_every_listed_page_must_exist(world):
     (wt / "docs/b c.md").write_text("b\n")
     _, out = world.script()
     assert dict(statuses(out))["The changed pages exist"] == "pass"
+
+
+# --- bash checks match only the command that ran -------------------------------------------------------------
+
+# The sensible#3557 run's false pass: "Scored the claims" passed on this command, which only wrote a README that
+# names score_claims.py, through a heredoc.
+README_HEREDOC = """mkdir -p evals/mcp-search && git mv .claude/style-guide/doc-comparison-rubric.md evals/rubric_doc_comparison.md
+cat > evals/README.md <<'EOF'
+# Evals
+
+| Eval | Where | Grades |
+| --- | --- | --- |
+| Testable-claim criteria | `.claude/skills/extract-testable-claims/criteria.md`, `cases.yaml` | Which doc claims are worth a test, scored by `score_claims.py` |
+EOF
+python3 scripts/style/check_registry.py | tail -1; python3 -m pytest -q scripts/style/test scripts/docs_pr_metrics/test 2>&1 | tail -1"""
+
+
+def at_step_8(world):
+    for n, skill in enumerate(["research-feature", "upload-pr-extractor", "json5-commenter", "create-docs-example",
+                               "update-docs-from-pr", "grade-draft", "gemini-review", "extract-testable-claims"]):
+        world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7))
+
+
+def test_a_script_named_in_a_heredoc_doesnt_count_as_run(world):
+    at_step_8(world)
+    world.say("2026-11-24T10:10:00Z", ("Bash", README_HEREDOC))
+    _, out = world.script()
+    assert dict(statuses(out))["Scored the claims"] == "missing"
+    world.say("2026-11-24T10:11:00Z", ("Bash", "cd /r && python3 .claude/skills/extract-testable-claims/score_claims.py claims.json"))
+    _, out = world.script()
+    assert dict(statuses(out))["Scored the claims"] == "pass"
+
+
+@pytest.mark.parametrize("command,ran", [
+    (README_HEREDOC, False),
+    ("python3 scripts/x/score_claims.py a.json", True),
+    ("out=$(python3 scripts/x/score_claims.py a.json)", True),
+    # A shell's -c argument runs, as the doc tests do through `bash -ic`.
+    ("bash -ic 'cd /r && python3 scripts/x/score_claims.py \"docs/a b.md\"' 2>&1 | tail -5", True),
+    ("bash -c 'echo score_claims.py'", False),
+    ('git commit -m "$(cat <<\'EOF\'\nRan score_claims.py on the claims\nEOF\n)"', False),
+    ('git commit -qm "Ran score_claims.py"', False),
+    ('grep -rn "score_claims.py" .claude/skills', False),
+    ("echo score_claims.py", False),
+    ('python3 -c "import subprocess; subprocess.run([\'score_claims.py\'])"', False),
+    ("ls  # then run score_claims.py", False),
+    ('gh pr create --body "Runs score_claims.py on each claim"', False),
+])
+def test_executed_text_drops_text_that_doesnt_run(command, ran):
+    sys.path.insert(0, str(SCRIPT.parent))
+    import step_evidence
+    assert ("score_claims.py" in step_evidence.executed_text(command)) is ran
+
+
+@pytest.mark.parametrize("command", [
+    'vale "docs/document extraction/portfolio.md"',
+    'gh pr list --repo x --state all --search "sensible#4321"',
+    'gh search code "page_range" --repo "$APP_REPO"',
+])
+def test_executed_text_keeps_single_line_quoted_arguments(command):
+    sys.path.insert(0, str(SCRIPT.parent))
+    import step_evidence
+    assert step_evidence.executed_text(command) == command
+
+
+# --- the Gemini review step and its gate ---------------------------------------------------------------------
+
+GEMINI = "/r/.claude/skills/gemini-review/SKILL.md"
+RUN_DIR = ".claude/sessions/run"
+
+
+def at_step_7(world):
+    for n, skill in enumerate(["research-feature", "upload-pr-extractor", "json5-commenter", "create-docs-example",
+                               "update-docs-from-pr", "grade-draft"]):
+        world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
+    world.say("2026-11-24T11:00:00Z", ("Read", GEMINI))
+    git(world.repo, "checkout", "-qb", "feature")
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+
+
+def head(world):
+    return git(world.repo, "rev-parse", "--short=12", "HEAD").strip()
+
+
+def feedback(world, k, result, ids=(), commit=None):
+    path = world.repo / RUN_DIR / f"gemini-review-round-{k}.md"
+    items = "".join(f"### {i}\n\nProblem: x\n\n" for i in ids)
+    path.write_text(f"# Gemini review, round {k}\n\nRound: {k}\nResult: {result}\n"
+                    f"Reviewed commit: {commit or head(world)}\n\n## Feedback on failing questions\n\n{items}")
+    return path
+
+
+def respond(world, k, answers):
+    path = world.repo / RUN_DIR / f"gemini-review-round-{k}-response.md"
+    path.write_text("# Response\n\n" + "".join(f"### {i}\n\n{a}\n\n" for i, a in answers.items()))
+    return path
+
+
+def fill_step_7(world, rounds, decision="none needed: the last round passed"):
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    set_field(world, "Rounds", ", ".join(f"`{RUN_DIR}/gemini-review-round-{k}.md`" for k in rounds))
+    set_field(world, "Responses", "see the folder")
+    set_field(world, "Result", "done")
+    set_field(world, "Frances's decision after the last round failed", decision)
+    for k in rounds:
+        world.say(f"2026-11-24T12:0{k}:00Z", ("Read", f"/r/{RUN_DIR}/gemini-review-round-{k}.md"))
+
+
+ROUNDS = "Every failed round was answered and revised, and the review ended"
+
+
+def rounds_result(world):
+    _, out = world.script("--step", "7")
+    return {r["label"]: r for r in out["results"]}[ROUNDS]
+
+
+def test_gemini_review_run_must_be_the_command_not_heredoc_text(world):
+    at_step_7(world)
+    world.say("2026-11-24T11:01:00Z", ("Bash", "cat > notes.md <<'EOF'\npython3 scripts/gemini_review/review.py 9 --round 1\nEOF"))
+    _, out = world.script("--step", "7")
+    assert dict(statuses(out))["Ran the Gemini review on the docs PR"] == "missing"
+    world.say("2026-11-24T11:02:00Z", ("Bash", "python3 scripts/gemini_review/review.py 9 --engine-pr 4321 --round 1"))
+    _, out = world.script("--step", "7")
+    assert dict(statuses(out))["Ran the Gemini review on the docs PR"] == "pass"
+
+
+def test_a_passing_first_round_ends_the_review(world):
+    at_step_7(world)
+    assert rounds_result(world)["status"] == "missing"
+    feedback(world, 1, "pass")
+    fill_step_7(world, [1])
+    result = rounds_result(world)
+    assert (result["status"], result["detail"]) == ("pass", "1 round(s); round 1 passed")
+
+
+def test_a_failed_round_needs_a_response_to_every_id_and_a_docs_commit(world):
+    at_step_7(world)
+    docs_commit(world, "draft", "2026-11-24T10:30:00Z")
+    feedback(world, 1, "fail", ["round-1-example-1", "round-1-gaps-missing"])
+    fill_step_7(world, [1])
+    assert "round 1 failed and has no" in rounds_result(world)["detail"]
+    respond(world, 1, {"round-1-example-1": "Changed: used the lender case (commit 1a2b3c4)"})
+    assert "doesn't answer round-1-gaps-missing" in rounds_result(world)["detail"]
+    respond(world, 1, {"round-1-example-1": "Changed: used the lender case",  # no commit named
+                       "round-1-gaps-missing": "Disagree: the prerequisite is linked on line 12."})
+    assert "doesn't answer round-1-example-1" in rounds_result(world)["detail"]
+    respond(world, 1, {"round-1-example-1": "Changed: used the lender case (commit 1a2b3c4)",
+                       "round-1-gaps-missing": "Disagree: the prerequisite is linked on line 12."})
+    assert "revise and run round 2" in rounds_result(world)["detail"]
+    feedback(world, 2, "pass")  # same commit as round 1: nothing was revised
+    fill_step_7(world, [1, 2])
+    assert "no docs commit between round 1" in rounds_result(world)["detail"]
+    docs_commit(world, "revision", "2026-11-24T11:30:00Z")
+    feedback(world, 2, "pass")
+    result = rounds_result(world)
+    assert (result["status"], result["detail"]) == ("pass", "2 round(s); round 2 passed")
+
+
+def three_failed_rounds(world):
+    at_step_7(world)
+    for k in (1, 2, 3):
+        docs_commit(world, f"draft{k}", f"2026-11-24T10:3{k}:00Z")
+        feedback(world, k, "fail", [f"round-{k}-size-1"])
+        respond(world, k, {f"round-{k}-size-1": "Disagree: the reader needs both examples."})
+
+
+def test_three_failed_rounds_need_frances_decision(world):
+    three_failed_rounds(world)
+    fill_step_7(world, [1, 2, 3], decision="")
+    assert "needs Frances's decision" in rounds_result(world)["detail"]
+    fill_step_7(world, [1, 2, 3], decision="Frances: \"accept it, I'll trim the second example myself\"")
+    result = rounds_result(world)
+    assert (result["status"], result["detail"]) == ("pass", "3 round(s); round 3 failed, and Frances decided")
+
+
+def test_rounds_must_be_numbered_from_one(world):
+    at_step_7(world)
+    feedback(world, 2, "pass")
+    fill_step_7(world, [2])
+    assert "aren't numbered" in rounds_result(world)["detail"]
+
+
+def finish_step_7(world):
+    at_step_7(world)
+    world.say("2026-11-24T11:02:00Z", ("Bash", "python3 scripts/gemini_review/review.py 9 --engine-pr 4321 --round 1"))
+    feedback(world, 1, "pass")
+    fill_step_7(world, [1])
+
+
+GATE = "The Gemini review's evidence all passes"
+
+
+def test_the_next_step_is_gated_on_the_gemini_review(world):
+    finish_step_7(world)
+    _, out = world.script("--step", "7")
+    assert all(s == "pass" for _, s in statuses(out)), statuses(out)
+    world.checklist.write_text(world.checklist.read_text().replace("- [ ] **7.", "- [x] **7."))
+    world.say("2026-11-24T13:00:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    _, out = world.script()
+    assert (out["step"], dict(statuses(out))[GATE]) == (8, "pass")
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}[GATE]
+    assert result["status"] == "missing" and "step 7 is blocking" in result["detail"]
+
+
+def test_the_hook_blocks_a_started_step_while_the_gate_fails(world):
+    at_step_7(world)
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    world.say("2026-11-24T13:00:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    decision = world.hook()
+    assert decision["decision"] == "block"
+    assert "Step 8 is blocked: The Gemini review's evidence all passes" in decision["reason"]
+    blocks = decision["reason"].split("verbatim and unedited", 1)[1].split("\n\n", 1)[1]
+    world.say("2026-11-24T13:01:00Z", ("text", blocks))
+    decision = world.hook()  # showing the blocks doesn't clear the gate
+    assert decision["decision"] == "block" and "Step 8 is blocked" in decision["reason"]
+    assert world.hook(stop_hook_active=True) is None
+
+
+def test_the_hook_blocks_a_later_step_started_without_ticking_the_gemini_review(world):
+    at_step_7(world)
+    world.say("2026-11-24T13:00:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
+    decision = world.hook()
+    assert "Step 8 is blocked" in decision["reason"]
+
+
+def test_the_hook_doesnt_gate_before_a_later_step_begins(world):
+    at_step_7(world)
+    decision = world.hook()
+    assert "blocked" not in decision["reason"]  # it asks for step 7's block only
+
+
+def test_a_skipped_gemini_review_passes_the_gate_with_its_reason(world):
+    at_step_8(world)
+    text = world.checklist.read_text().replace("- [x] **7. Gemini review** (`gemini-review`)",
+                                               "- [ ] **7. Gemini review** (`gemini-review`)\n  - Skipped: Frances said no gcloud login today")
+    world.checklist.write_text(text)
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}[GATE]
+    assert (out["step"], result["status"]) == (8, "pass")
+    assert "no gcloud login" in result["detail"]

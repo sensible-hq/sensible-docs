@@ -1,6 +1,6 @@
 ---
 name: pipeline-for-pr
-description: Take one sensible-hq/sensible engine PR from research to a tested docs PR by running the docs skills in order, stopping for Frances's review after each step. Research the PR, upload its extractor, comment the example config, write the example page, draft the docs, grade the draft, extract testable claims, add tests, then, after the merge and her post-merge edits, report the effort the PR took. Invoke when Frances asks to run the pipeline, or to take an engine PR "all the way" or "end to end".
+description: Take one sensible-hq/sensible engine PR from research to a tested docs PR by running the docs skills in order, stopping for Frances's review after each step. Research the PR, upload its extractor, comment the example config, write the example page, draft the docs, grade the draft, revise it through Gemini's review, extract testable claims, add tests, then, after the merge and her post-merge edits, report the effort the PR took. Invoke when Frances asks to run the pipeline, or to take an engine PR "all the way" or "end to end".
 argument-hint: <engine-pr-number> [hints about affected doc areas or related PRs]
 disable-model-invocation: true
 ---
@@ -33,7 +33,8 @@ Frances may start a run, or switch one, to unattended, for example by saying she
 - Tick a step when its evidence block shows no ❌ that you can't explain, rather than after her reply.
 - Under the step, where her reply would go, record each decision you made in her place and why, such as the config you settled on or the comments you kept.
 - Go on to the next step without stopping. Every step's report and evidence block still goes in the reply, so a turn that finishes several steps ends with each of their blocks.
-- Still stop for step 6's grades, which only she can give, and before step 9's merge, which she does herself. Also stop before anything the repo's rules say needs her word, such as a missing test key or a rule pair to settle.
+- Still stop for step 6's grades, which only she can give, when step 7's Gemini review hasn't passed after its last round, and before step 10's merge, which she does herself. Also stop before anything the repo's rules say needs her word, such as a missing test key or a rule pair to settle.
+- Don't skip step 7 on your own. A later step's evidence is gated on it, and only Frances can skip it.
 
 Everything else stays the same: each step follows its skill in full, the evidence check and the `Stop` hook work as in an attended run, and a skipped step still gets its `Skipped:` line.
 
@@ -104,19 +105,27 @@ Read `.claude/skills/update-docs-from-pr/SKILL.md` in full, then follow it from 
 
 Follow `.claude/skills/grade-draft/SKILL.md` with the docs PR number: grade the draft yourself, blind, then ask Frances for her grades and save them. This step stops for her even in an unattended run, because her grades are the control and can't come from you. Until she has saved hers, keep your grades out of every reply, the step's report included.
 
-## Step 7 — Extract testable claims
+## Step 7 — Gemini review
+
+**Reads:** each round's feedback file. **Writes:** each round's feedback file, `.claude/sessions/<session-name>/gemini-review-round-<k>.md`, which `review.py` writes, and your response to each failed round, `gemini-review-round-<k>-response.md` beside it, in the worktree; the revision commits; and Gemini's grades, which `review.py` saves to the private repo.
+
+Follow `.claude/skills/gemini-review/SKILL.md` with the docs PR and engine PR numbers. Gemini grades the draft on the same rubric as step 6, as an outside judge, and you revise from its feedback until a round passes or 3 rounds have run. Step 6 graded the first draft as you wrote it, so this step's revisions come after those grades, and `review.py` won't run until your blind grades and Frances's are saved. Keep Gemini's grades out of every reply; `review.py` prints only pass or fail.
+
+List each round's feedback file in the checklist's `Rounds:` field and each response in `Responses:`. If the last round fails, the run stops for Frances, even in an unattended run, and her decision goes in the `Frances's decision after the last round failed:` field. If a round passes, write that no decision was needed. Steps 8, 9, and 10 can't proceed until this step's evidence is all ✅: each has a gate check on it, and the `Stop` hook blocks a reply while a started step's gate fails.
+
+## Step 8 — Extract testable claims
 
 **Reads:** the changed pages. **Writes:** the claim records, `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`.
 
 Follow `.claude/skills/extract-testable-claims/SKILL.md` with the docs PR number and the engine PR number. Frances picks the claims to test.
 
-## Step 8 — Add tests
+## Step 9 — Add tests
 
 **Reads:** the claim records. **Writes:** the tests in the changed pages, and the test report.
 
 Follow `.claude/skills/add-doc-tests/SKILL.md` for the claims Frances picked, and push the tests to the docs PR.
 
-## Step 9 — Hand off for merge
+## Step 10 — Hand off for merge
 
 **Reads:** the checklist. **Writes:** nothing; `close-docs-pr` writes its results after the merge.
 
@@ -124,7 +133,7 @@ Report the docs PR URL, the checklist, and anything still open. Frances reviews 
 
 When she says she has squashed and merged it, follow `.claude/skills/close-docs-pr/SKILL.md` with the docs PR number.
 
-## Step 10 — Report the effort
+## Step 11 — Report the effort
 
 **Reads:** the docs PR. **Writes:** the effort record, which `effort.py` saves to the private repo.
 

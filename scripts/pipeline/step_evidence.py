@@ -77,6 +77,7 @@ class Step:
     line: int
     fields: list  # (name, filled, line, value)
     skipped: bool
+    skip_reason: str = ""
 
 
 def header_value(text: str, name: str) -> str | None:
@@ -102,6 +103,7 @@ def parse_text(text: str) -> list[Step]:
             filled = bool(value) and not PLACEHOLDER_RE.search(value) or nested
             if name.lower() == "skipped":
                 steps[-1].skipped = filled
+                steps[-1].skip_reason = value if filled else ""
             else:
                 steps[-1].fields.append((name, filled, i, value))
     return steps
@@ -213,6 +215,103 @@ def shell_reads(command: str) -> list[str]:
             words = m.group(1).split()
         args += [w for w in words if not w.startswith("-")]
     return args
+
+
+# Commands that don't run their arguments: a `bash` check doesn't count a script named in them.
+NON_EXEC = {"echo", "printf", "grep", "egrep", "fgrep", "rg", "ag"}
+SHELLS = {"bash", "sh", "zsh"}
+# Options whose value is prose or code, not a command to run, such as a commit message or `python3 -c`.
+TEXT_FLAGS = {"-m", "--message", "-b", "--body", "-t", "--title", "--notes", "-c", "-e", "--jq", "-q"}
+HEREDOC_RE = re.compile(r"<<(-?)\s*(['\"]?)([A-Za-z_][\w.-]*)\2")
+SEPARATORS = set(";&|()\n")
+
+
+def executed_text(command: str) -> str:
+    """The parts of a shell command that run, for `bash` checks: the command with heredoc bodies and comments
+    removed, quoted strings that span lines blanked, and the arguments of commands that only print or search text
+    (echo, printf, grep, rg) or of options that take prose or code (-m, --body, -c) blanked. A script named in a
+    README written through a heredoc, a commit message, or a grep isn't a script that ran. Single-line quoted
+    arguments are kept, because paths in this repo have spaces."""
+    out: list[str] = []
+    words: list[str] = []  # the current simple command's words so far
+    word: list[str] = []  # the current word, as written
+    multiline = False  # the current word has a quoted part that spans lines
+    pending: list[tuple[str, bool]] = []  # heredoc delimiters whose bodies start at the next newline
+    i, n = 0, len(command)
+
+    def finish():
+        nonlocal word, multiline
+        if not word:
+            return
+        text = "".join(word)
+        head = next((w for w in words if not re.match(r"^[A-Za-z_]\w*=", w)), None)
+        prev = words[-1] if words else ""
+        text_flag = prev in TEXT_FLAGS or bool(re.fullmatch(r"-[A-Za-z]*[mbtceq]", prev))  # -m, or a cluster like -am
+        if head is not None and head.rsplit("/", 1)[-1] in SHELLS and re.fullmatch(r"-[A-Za-z]*c", prev):
+            # `bash -ic '...'` runs its argument, so the argument is scanned as a command of its own.
+            inner = text[1:-1] if len(text) > 1 and text[0] == text[-1] and text[0] in "'\"" else text
+            out.append(executed_text(inner))
+        elif (head is not None and head.rsplit("/", 1)[-1] in NON_EXEC) or multiline or text_flag:
+            out.append("…")
+        elif re.match(r"^--?[\w-]+=", text) and text.split("=", 1)[0] in TEXT_FLAGS:
+            out.append(text.split("=", 1)[0] + "=…")
+        else:
+            out.append(text)
+        words.append(text)
+        word, multiline = [], False
+
+    while i < n:
+        c = command[i]
+        if c == "\\" and i + 1 < n:
+            word.append(command[i:i + 2])
+            i += 2
+            continue
+        if c in "'\"":
+            j = i + 1
+            while j < n and command[j] != c:
+                j += 2 if c == '"' and command[j] == "\\" else 1
+            body = command[i + 1:j]
+            multiline = multiline or "\n" in body
+            word.append(command[i:j + 1])
+            i = j + 1
+            continue
+        if c == "<" and command.startswith("<<", i) and not command.startswith("<<<", i):
+            m = HEREDOC_RE.match(command, i)
+            if m:
+                finish()
+                pending.append((m.group(3), bool(m.group(1))))
+                out.append(m.group(0))
+                i = m.end()
+                continue
+        if c == "#" and not word:
+            j = command.find("\n", i)
+            i = n if j == -1 else j
+            continue
+        if c in " \t":
+            finish()
+            out.append(c)
+            i += 1
+            continue
+        if c in SEPARATORS:
+            finish()
+            out.append(c)
+            words.clear()
+            i += 1
+            if c == "\n" and pending:
+                for delimiter, dash in pending:
+                    while i < n:
+                        j = command.find("\n", i)
+                        j = n if j == -1 else j
+                        line = command[i:j]
+                        i = j + 1
+                        if (line.lstrip("\t") if dash else line) == delimiter:
+                            break
+                pending = []
+            continue
+        word.append(c)
+        i += 1
+    finish()
+    return "".join(out)
 
 
 def same_file(value: str, path: str) -> bool:
@@ -436,7 +535,7 @@ def check(c: dict, ctx: dict) -> Result:
 
         if kind == "bash":
             pattern = re.compile(fill(c["pattern"], checklist, regex=True))
-            hit = next((e for e in events if e.kind == "bash" and pattern.search(e.value)), None)
+            hit = next((e for e in events if e.kind == "bash" and pattern.search(executed_text(e.value))), None)
             if not hit:
                 return Result("missing", c["label"], f"no command matching `{pattern.pattern}` during this step")
             if c.get("show_command") is False:
@@ -527,6 +626,28 @@ def check(c: dict, ctx: dict) -> Result:
                 return Result("pass", c["label"], "", data.get("url", ""))
             return Result("missing", c["label"], f"PR body doesn't match `{pattern.pattern}`", data.get("url", ""))
 
+        if kind == "review_rounds":
+            return review_rounds(c, ctx)
+
+        if kind == "gate":
+            # A later step can't proceed until the gated step's evidence all passes. The Stop hook blocks a reply
+            # while a started step's gate fails; see design.md.
+            target = next((s for s in checklist["steps"] if s.number == c["step"]), None)
+            label = c.get("label") or f"Step {c['step']}'s evidence all passes"
+            if target is None:
+                return Result("missing", label, f"no step {c['step']} on the checklist")
+            if target.skipped:
+                return Result("pass", label, f"skipped: {target.skip_reason}", f"{checklist['path']}:{target.line}")
+            base = {k: ctx[k] for k in ("spec", "checklist", "events", "main", "roots", "worktree")}
+            outcome = outcome_for(base, target)
+            failing = [r.label for r in outcome["results"] if r.status != "pass"]
+            if not outcome["started"]:
+                return Result("missing", label, f"step {c['step']} hasn't started", f"{checklist['path']}:{target.line}")
+            if failing:
+                return Result("missing", label, f"step {c['step']} is blocking: " + "; ".join(failing),
+                              f"{checklist['path']}:{target.line}")
+            return Result("pass", label, f"{len(outcome['results'])} check(s)", f"{checklist['path']}:{target.line}")
+
         if kind == "checklist":
             step = ctx["step"]
             empty = [(name, line) for name, filled, line, _ in step.fields if not filled]
@@ -539,6 +660,80 @@ def check(c: dict, ctx: dict) -> Result:
         raise ValueError(f"unknown check kind {kind!r}")
     except Missing as e:
         return Result("unverified", c.get("label") or f"Read `{c.get('path')}`", str(e))
+
+
+REVIEW_ID_RE = re.compile(r"^### (round-\d+-[a-z0-9-]+)\s*$", re.M)
+
+
+def review_unanswered(feedback: str, response: str) -> list[str]:
+    """The feedback ids a Gemini review response doesn't answer: each needs a `### <id>` section that says
+    `Changed:` with a commit hash, or `Disagree:` with a reason. scripts/gemini_review/review.py applies the same
+    rule before it runs the next round."""
+    sections = {m.group(1): m for m in REVIEW_ID_RE.finditer(response)}
+    missing = []
+    for fid in REVIEW_ID_RE.findall(feedback):
+        m = sections.get(fid)
+        nxt = re.compile(r"^#{1,3} ", re.M).search(response, m.end()) if m else None
+        body = response[m.end(): nxt.start() if nxt else len(response)] if m else ""
+        if not (re.search(r"^Changed:.*\b[0-9a-f]{7,40}\b", body, re.M) or re.search(r"^Disagree:\s*\S", body, re.M)):
+            missing.append(fid)
+    return missing
+
+
+def review_rounds(c: dict, ctx: dict) -> Result:
+    """The Gemini review's rounds, from the files review.py and Claude leave in the checklist's folder: each round's
+    feedback file, a response answering every id of each failed round, a docs commit between a failed round and the
+    next, and an end: the last round passed, or the last allowed round failed and the checklist records Frances's
+    decision."""
+    checklist, label = ctx["checklist"], c.get("label") or "Gemini review rounds"
+    folder = checklist["path"].parent
+    limit = c.get("max_rounds", 3)
+    rounds = sorted(int(m.group(1)) for f in folder.glob("gemini-review-round-*.md")
+                    if (m := re.fullmatch(r"gemini-review-round-(\d+)\.md", f.name)))
+    if not rounds:
+        return Result("missing", label, f"no `gemini-review-round-<k>.md` in `{folder.name}/`")
+    if rounds != list(range(1, len(rounds) + 1)):
+        return Result("missing", label, f"rounds aren't numbered 1 to {len(rounds)}: {rounds}")
+    problems = []
+    texts = {k: (folder / f"gemini-review-round-{k}.md").read_text() for k in rounds}
+    results = {k: (re.search(r"^Result:\s*(\w+)", t, re.M) or [None, None])[1] for k, t in texts.items()}
+    commits = {k: (re.search(r"^Reviewed commit:\s*([0-9a-f]+)", t, re.M) or [None, ""])[1] for k, t in texts.items()}
+    worktree = ctx.get("worktree")
+    for k in rounds:
+        if results[k] not in ("pass", "fail"):
+            problems.append(f"round {k} has no `Result: pass` or `Result: fail` line")
+            continue
+        if results[k] == "pass":
+            if k != rounds[-1]:
+                problems.append(f"round {k} passed, but round {k + 1} ran after it")
+            continue
+        response = folder / f"gemini-review-round-{k}-response.md"
+        if not response.is_file():
+            problems.append(f"round {k} failed and has no `{response.name}`")
+        elif missing := review_unanswered(texts[k], response.read_text()):
+            problems.append(f"`{response.name}` doesn't answer " + ", ".join(missing))
+        if k + 1 in texts:
+            if worktree is None:
+                problems.append("the docs branch has no worktree to check the revision commits in")
+            elif not git("log", "--format=%h", f"{commits[k]}..{commits[k + 1]}", "--", "docs/",
+                         cwd=worktree).stdout.strip():
+                problems.append(f"no docs commit between round {k} ({commits[k] or 'no commit'}) "
+                                f"and round {k + 1} ({commits[k + 1] or 'no commit'})")
+    last = rounds[-1]
+    if len(rounds) > limit:
+        problems.append(f"{len(rounds)} rounds ran; the limit is {limit}")
+    if results[last] == "fail":
+        field = c.get("decision_field", "Frances's decision after the last round failed")
+        decided = any(name == field and filled for name, filled, _, _ in ctx["step"].fields)
+        if last < limit:
+            problems.append(f"round {last} failed; revise and run round {last + 1}")
+        elif not decided:
+            problems.append(f"round {last} failed; the checklist's `{field}:` field needs Frances's decision")
+    link = f"{folder / f'gemini-review-round-{last}.md'}:1"
+    if problems:
+        return Result("missing", label, "; ".join(problems), link)
+    end = "passed" if results[last] == "pass" else "failed, and Frances decided"
+    return Result("pass", label, f"{len(rounds)} round(s); round {last} {end}", link)
 
 
 def prepare(checklist_path: Path, transcript: Path | None) -> dict:
