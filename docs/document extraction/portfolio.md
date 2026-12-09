@@ -40,7 +40,7 @@ To extract from a portfolio, take the following steps:
 1. Enable segmentation with one of the following alternatives:
 
 - **LLM mode**: In the document type's **Settings** tab, describe the document type in the **Description** field. For examples of descriptions, see [LLM example](doc:portfolio#llm-example) and [Document type descriptions](doc:descriptions).
-- **Fingerprint mode**: Ensure every config in each of the portfolio's document types has a [fingerprint](doc:fingerprint#portfolios). Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint example](doc:portfolio#fingerprint-example). In the portfolio extraction response's `errors` array, Sensible lists each document type that has no fingerprints, other than the fallback document type, and if it finds no documents, each config that has no fingerprints. To extract the pages that no fingerprint matches, see the Fallback Type parameter in [Portfolio parameters](doc:portfolio#portfolio-parameters).
+- **Fingerprint mode**: Ensure every config in each of the portfolio's document types has a [fingerprint](doc:fingerprint#portfolios). Fingerprints test for text matches on first pages, last pages, and other page types. For an example of fingerprints, see [Fingerprint and fallback example](doc:portfolio#fingerprint-and-fallback-example). In the portfolio extraction response's `errors` array, Sensible lists each document type that has no fingerprints, other than the fallback document type, and if it finds no documents, each config that has no fingerprints. To extract the pages that no fingerprint matches, see the Fallback Type parameter in [Portfolio parameters](doc:portfolio#portfolio-parameters).
 
 2. Create an extraction request with one of the following alternatives:
 
@@ -82,7 +82,7 @@ The following table shows the portfolio parameters in an extraction request:
 | key | value | description |
 | :-- | :---- | :---------- |
 | segment_documents_with | `fingerprints`, `llm`. default: `fingerprints` | Specifies how to segment the page ranges of the documents in the portfolio. <br/>For `llm`, an LLM segments the portfolio and assigns each page range to one of your document types, using the document types' descriptions. Then Sensible chooses the configs in each document type using fingerprints. For more information, see [LLM-segmented portfolios](doc:fingerprint-mode#llm-segmented-portfolios). <br/>For `fingerprints`, Sensible segments the portfolio using the [fingerprints](doc:fingerprint#portfolios) in your document types' configs. |
-| fallback_type | string | Names a catch-all document type that extracts the pages none of your document types recognize. By default, Sensible leaves those pages out of the output. You must also list the fallback document type in the Types parameter. Generally, give the fallback document type an [LLM-based](doc:llm-based-methods) config, so it can extract from documents whose layouts you haven't seen. <br/>For `fingerprints` segmentation, Sensible extracts each run of consecutive unmatched pages as one document of the fallback type, and skips runs of blank pages. If no fingerprint matches, Sensible extracts the whole file as one document of the fallback type. <br/>As an example use case, you have a bank statement document type with 8 layout configs with fingerprints and one fallback LLM config without fingerprints, intended as the catch-all for layouts you don't have a fingerprint for. If you specify that document type in the Documents parameter of a fingerprint-segmented portfolio extraction request, the fallback LLM config never kicks in. You must instead define a new fallback document type, add the existing LLM config to it, and specify it in the Fallback Type parameter. <br/>If the fallback document type's [Fingerprint Mode](doc:fingerprint-mode#fallback-type-parameter) is Strict, Sensible extracts none of the unrecognized pages. <br/>For `llm` segmentation, Sensible extracts each document that the LLM can't assign to any of the portfolio's document types as a document of the fallback type. Sensible also offers the fallback document type to the LLM as a document type to classify pages into, so give it a description that doesn't overlap the other document types' descriptions. <br/>For an example, see [Fallback example](doc:portfolio#fallback-example). |
+| fallback_type | string | Names a catch-all document type that extracts the pages none of your document types recognize. By default, Sensible leaves those pages out of the output. You must also list the fallback document type in the Types parameter. Generally, give the fallback document type an [LLM-based](doc:llm-based-methods) config, so it can extract from documents whose layouts you haven't seen. <br/>For `fingerprints` segmentation, Sensible extracts each run of consecutive unmatched pages as one document of the fallback type, and skips runs of blank pages. If no fingerprint matches, Sensible extracts the whole file as one document of the fallback type. <br/>As an example use case, you have a bank statement document type with 8 layout configs with fingerprints and one fallback LLM config without fingerprints, intended as the catch-all for layouts you don't have a fingerprint for. If you specify that document type in the Documents parameter of a fingerprint-segmented portfolio extraction request, the fallback LLM config never kicks in. You must instead define a new fallback document type, add the existing LLM config to it, and specify it in the Fallback Type parameter. <br/>If the fallback document type's [Fingerprint Mode](doc:fingerprint-mode#fallback-type-parameter) is Strict, Sensible extracts none of the unrecognized pages. <br/>For `llm` segmentation, Sensible extracts each document that the LLM can't assign to any of the portfolio's document types as a document of the fallback type. Sensible also offers the fallback document type to the LLM as a document type to classify pages into, so give it a description that doesn't overlap the other document types' descriptions. <br/>For an example, see [Fingerprint and fallback example](doc:portfolio#fingerprint-and-fallback-example). |
 
 # Examples
 
@@ -216,11 +216,13 @@ You should see results like the following:
   },
 ```
 
-## Fingerprint example
+## Fingerprint and fallback example
 
-The following example shows extracting three one-page documents from a portfolio using fingerprints to segment the documents. The portfolio contains two car insurance quotes and one loss run.
+The following example shows extracting documents from a portfolio using fingerprints to segment the documents, and a fallback document type to extract the pages that no fingerprint matches. The portfolio contains a car insurance quote and a loss run, which the fingerprints match, interleaved with an invoice and a bank statement, which they don't. A third document type, `other_documents`, has an LLM-based config without a fingerprint that extracts basic facts from any document.
 
-<!-- code test {"testId": "fingerprint_example_portfolio", "segment_documents_with": "fingerprints", "description": "The two example fingerprints segment the portfolio into the documents the example response shows"} -->
+{/* tested claims {"ids": ["fallback_consecutive_run", "fallback_blank_run_skipped", "fallback_llm_unknown", "portfolio_error_no_page_range", "fallback_generate_upload_url"]} */}
+
+{/* code test {"testId": "fingerprint_fallback_example", "segment_documents_with": "fingerprints", "fallback_type": "other_documents", "description": "The two example fingerprints find the quote and the loss run, and the fallback document type extracts the other pages with the page's own catch_all config"} */}
 
 ### Config
 
@@ -340,316 +342,6 @@ To the config in the [Example loss run](doc:sections-example-loss-run) topic, ad
   ]
 },
 ```
-
-### Example document
-
-<!-- inline document -->
-| Example document | [Download link](https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio.pdf) |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-
-### Output
-
-For the preceding configurations, doc types, and example document portfolio, the following asynchronous request returns a list of document extractions:
-
-1. Make an extraction request. For example, through the API:
-
-```
-curl --request POST 'https://api.sensible.so/v0/extract_from_url' \
-  --header "Authorization: Bearer $SENSIBLE_API_KEY" \
-  --header 'Content-Type: application/json' \
-  --data-raw '{"document_url":"https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio.pdf","types":["auto_insurance_quotes","loss_run_reports"]}'
-```
-
-2. This request returns an extraction ID. Use it to retrieve the extractions by replacing _YOUR_EXTRACTION_ID_ with the returned ID in the following example code:
-
-```
-curl --request GET 'https://api.sensible.so/v0/documents/YOUR_EXTRACTION_ID' \
---header 'Authorization: Bearer YOUR_API_KEY'
-```
-
-The response contains extractions from three documents:
-
-<!-- inline output -->
-```json
-{
-    "id": "56a27285-9465-4781-82d1-3010bd5c589f",
-    "created": "2024-09-26T19:26:13.492Z",
-    "completed": "2024-09-26T19:26:21.691Z",
-    "status": "COMPLETE",
-    "types": [
-        "auto_insurance_quotes",
-        "loss_run_reports"
-    ],
-    "environment": "production",
-    "documents": [
-        {
-            "documentType": "auto_insurance_quotes",
-            "configuration": "anyco",
-            "startPage": 0,
-            "endPage": 0,
-            "output": {
-                "parsedDocument": {
-                    "bodily_injury_premium": {
-                        "source": "$100",
-                        "value": 100,
-                        "unit": "$",
-                        "type": "currency",
-                        "confidenceSignal": "confident_answer"
-                    },
-                    "customer_service_phone": {
-                        "value": "18001234567",
-                        "type": "string",
-                        "confidenceSignal": "confident_answer"
-                    },
-                    "policy_period": {
-                        "type": "string",
-                        "value": "April 14, 2021 - Oct 14, 2021"
-                    },
-                    "comprehensive_premium": {
-                        "source": "$150",
-                        "value": 150,
-                        "unit": "$",
-                        "type": "currency"
-                    },
-                    "policy_number": {
-                        "type": "string",
-                        "value": "123456789"
-                    }
-                },
-                "configuration": "anyco",
-                "validations": [],
-                "coverage": 1,
-                "fileMetadata": {
-                    "info": {
-                        "modification_date": "2021-09-29T10:51:49.000-07:00"
-                    }
-                },
-                "errors": [],
-                "needsReview": false,
-                "classificationSummary": [
-                    {
-                        "configuration": "anyco",
-                        "score": {
-                            "score": 5,
-                            "coverage": 1,
-                            "fieldsPresent": 5,
-                            "penalties": 0
-                        }
-                    }
-                ],
-                "validation_summary": {
-                    "fields": 5,
-                    "fields_present": 5,
-                    "errors": 0,
-                    "warnings": 0,
-                    "skipped": 0
-                }
-            }
-        },
-        {
-            "documentType": "auto_insurance_quotes",
-            "configuration": "anyco",
-            "startPage": 1,
-            "endPage": 1,
-            "output": {
-                "parsedDocument": {
-                    "bodily_injury_premium": {
-                        "source": "$90",
-                        "value": 90,
-                        "unit": "$",
-                        "type": "currency",
-                        "confidenceSignal": "confident_answer"
-                    },
-                    "customer_service_phone": {
-                        "value": "18001234567",
-                        "type": "string",
-                        "confidenceSignal": "confident_answer"
-                    },
-                    "policy_period": {
-                        "type": "string",
-                        "value": "May 20, 2021 - Nov 20,"
-                    },
-                    "comprehensive_premium": {
-                        "source": "$130",
-                        "value": 130,
-                        "unit": "$",
-                        "type": "currency"
-                    },
-                    "policy_number": {
-                        "type": "string",
-                        "value": "987654321"
-                    }
-                },
-                "configuration": "anyco",
-                "validations": [],
-                "coverage": 1,
-                "fileMetadata": {
-                    "info": {
-                        "modification_date": "2021-09-29T10:51:49.000-07:00"
-                    }
-                },
-                "errors": [],
-                "needsReview": false,
-                "classificationSummary": [
-                    {
-                        "configuration": "anyco",
-                        "score": {
-                            "score": 5,
-                            "coverage": 1,
-                            "fieldsPresent": 5,
-                            "penalties": 0
-                        }
-                    }
-                ],
-                "validation_summary": {
-                    "fields": 5,
-                    "fields_present": 5,
-                    "errors": 0,
-                    "warnings": 0,
-                    "skipped": 0
-                }
-            }
-        },
-        {
-            "documentType": "loss_run_reports",
-            "configuration": "acme",
-            "startPage": 2,
-            "endPage": 2,
-            "output": {
-                "parsedDocument": {
-                    "total_unprocessed_claims": {
-                        "source": "5",
-                        "value": 5,
-                        "type": "number"
-                    },
-                    "monthly_total_unprocessed_claims": [
-                        {
-                            "type": "string",
-                            "value": "Sept unprocessed claims: 2"
-                        },
-                        {
-                            "type": "string",
-                            "value": "Oct unprocessed claims: 1"
-                        },
-                        {
-                            "type": "string",
-                            "value": "Nov unprocessed claims: 2"
-                        }
-                    ],
-                    "unprocessed_sept_oct_claims_sections": [
-                        {
-                            "claim_number": {
-                                "source": "1223456789",
-                                "value": 1223456789,
-                                "type": "number"
-                            },
-                            "phone_number": {
-                                "type": "phoneNumber",
-                                "source": "512 409 8765",
-                                "value": "+15124098765"
-                            },
-                            "_everything_in_this_section": {
-                                "type": "string",
-                                "value": "Claim number: 1223456789 Claimant last name: Diaz Date of claim 09/15/2021 Phone number 512 409 8765"
-                            }
-                        },
-                        {
-                            "claim_number": {
-                                "source": "9876543211",
-                                "value": 9876543211,
-                                "type": "number"
-                            },
-                            "phone_number": null,
-                            "_everything_in_this_section": {
-                                "type": "string",
-                                "value": "Claim number: 9876543211 Claimant last name: Badawi Date of claim 09/08/2021 Phone number"
-                            }
-                        },
-                        {
-                            "claim_number": {
-                                "source": "6785439210",
-                                "value": 6785439210,
-                                "type": "number"
-                            },
-                            "phone_number": {
-                                "type": "phoneNumber",
-                                "source": "505 238 8765",
-                                "value": "+15052388765"
-                            },
-                            "_everything_in_this_section": {
-                                "type": "string",
-                                "value": "Claim number: 6785439210 Claimant last name: Levy Date of claim 10/03/2021 Phone number 505 238 8765"
-                            }
-                        }
-                    ]
-                },
-                "configuration": "acme",
-                "validations": [],
-                "coverage": 0.9090909090909091,
-                "fileMetadata": {
-                    "info": {
-                        "modification_date": "2021-09-29T10:51:49.000-07:00"
-                    }
-                },
-                "errors": [],
-                "needsReview": false,
-                "classificationSummary": [
-                    {
-                        "configuration": "acme",
-                        "score": {
-                            "score": 10,
-                            "coverage": 0.9090909090909091,
-                            "fieldsPresent": 10,
-                            "penalties": 0
-                        }
-                    }
-                ],
-                "validation_summary": {
-                    "fields": 7,
-                    "fields_present": 7,
-                    "errors": 0,
-                    "warnings": 0,
-                    "skipped": 0
-                }
-            }
-        }
-    ],
-    "page_count": 3,
-    "validation_summary": {
-        "fields": 17,
-        "fields_present": 17,
-        "errors": 0,
-        "warnings": 0,
-        "skipped": 0
-    },
-    "download_url": "REDACTED",
-    "coverage": 0.9696969696969697,
-    "charged": 3,
-    "version_id": "2ZjsLpUxhkv4SqiHxugHKXNhbV_S1jah",
-    "reviewStatuses": [
-        null,
-        null,
-        null
-    ]
-}
-```
-
-<!-- expect {"compare": "documents"} -->
-<!-- code test end -->
-
-## Fallback example
-
-The following example shows extracting pages that no fingerprint matches by naming a fallback document type. The portfolio contains the car insurance quote and the loss run from the [Fingerprint example](doc:portfolio#fingerprint-example), interleaved with an invoice and a bank statement that no fingerprint matches. A third document type, `other_documents`, has an LLM-based config without a fingerprint that extracts basic facts from any document.
-
-{/* tested claims {"ids": ["fallback_consecutive_run", "fallback_blank_run_skipped", "fallback_llm_unknown", "portfolio_error_no_page_range", "fallback_generate_upload_url"]} */}
-
-{/* code test {"testId": "extract_fallback_example_output", "segment_documents_with": "fingerprints", "fallback_type": "other_documents", "description": "The fallback document type extracts the pages no fingerprint matches, with the page's own catch_all config"} */}
-
-### Config
-
-**_Document types 1 and 2_**
-
-Create the `auto_insurance_quotes` and `loss_run_reports` document types and their configs as described in the [Fingerprint example](doc:portfolio#fingerprint-example).
 
 **_Document type 3_**
 
@@ -801,7 +493,5 @@ The response contains extractions from four documents. The fingerprints match pa
 
 If you leave out the Fallback Type parameter, the response contains only the two documents on pages 2 and 4. In the response's `errors` array, Sensible reports that `other_documents` has no fingerprints, so it can't match any page.
 
-{/* fixture {"name": "fixture_fallback_auto_insurance_quotes"} */}
-{/* fixture {"name": "fixture_fallback_loss_run_reports"} */}
-{/* expect {"compare": "documents", "documents": [["catch_all", 1, 1], ["fixture_anyco", 2, 2], ["catch_all", 3, 3], ["fixture_acme", 4, 4]]} */}
+{/* expect {"compare": "documents", "documents": [["catch_all", 1, 1], ["anyco", 2, 2], ["catch_all", 3, 3], ["acme", 4, 4]]} */}
 {/* code test end */}

@@ -3,7 +3,7 @@
   "claim_id": "fallback_consecutive_run",
   "docs_pr": 857,
   "page": "docs/document extraction/portfolio.md",
-  "section": "Fallback example",
+  "section": "Fingerprint and fallback example",
   "claim": "With fingerprint segmentation, Sensible extracts each run of consecutive unmatched pages as one document of the fallback type.",
   "claim_kind": "scope and order",
   "verdict": "holds",
