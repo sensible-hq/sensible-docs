@@ -38,7 +38,7 @@ Show Frances the sorted list, and agree with her which to fix, before you edit.
 
 ## Step 3 — Change the files together
 
-A change to what a step does usually changes what proves it. Change these together, in one PR:
+A change to what a step does usually changes what proves it. Keep each step's **Reads:** and **Writes:** lines, its checklist fields, and its `file`, `read`, and `cites` checks in step with each other. Change these together, in one PR:
 - `.claude/skills/pipeline-for-pr/SKILL.md`
 - `.claude/skills/pipeline-for-pr/checklist-template.md`
 - `.claude/skills/pipeline-for-pr/evidence.yaml`

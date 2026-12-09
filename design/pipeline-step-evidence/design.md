@@ -22,9 +22,18 @@ Each step lists its checks in `.claude/skills/pipeline-for-pr/evidence.yaml`. A 
 | `file` | A file matching a glob exists, and contains a pattern if one is given. | The file's `path:line` at the first match |
 | `commit` | The docs branch has a commit touching a path, made during the step. | The commit hash and subject |
 | `pr_body` | The docs PR body matches a pattern. Needs `gh` and the network. | The PR URL |
+| `cites` | The step's `Drew on:` checklist field names each of its input files, by file name. | The checklist `path:line` of the field |
 | `checklist` | Every field under the step in the checklist has a value. | The checklist `path:line` of each empty field |
 
+Paths and patterns take placeholders: `{engine_pr}`, `{docs_pr}`, and `{branch}` from the checklist header, and `{field:Name}`, each path in backticks in the checklist field with that name. A `file` check's `root` is `main`, `worktree`, or `any`, which looks in the worktree, then the main checkout, for files that move into the worktree at step 4, such as the briefs.
+
 A check passes, fails, or is **unverified**: its inputs don't exist yet (no docs PR number before step 4) or `gh` failed. Unverified is shown, never counted as a pass.
+
+## Handoffs
+
+Steps hand off through files. Each step in the skill has a **Reads:** line and a **Writes:** line, and its checklist field lists each file it wrote, so the checklist is an index of the run's files. Step 1 writes the research into the user brief of each main page, `.claude/briefs/brief-<slug>.md`, which the drafting skills read once sensible-docs#712 merges. Step 2 writes the settled config, step 3 the example draft, step 4 the example page, step 5 the changed pages, and step 7 the claim records.
+
+Three checks prove a handoff: a `file` check that each written file exists, a `read` check that the consuming step read each input in its own window, and a `cites` check that the consuming step's `Drew on:` field names each input. A read proves the file was opened, not that it was used, so `Drew on:` also says what the step took from each file, for a reviewer to judge. The checker can't judge that.
 
 Steps 4 and 5 commit docs, so they check the full style pass `CLAUDE.md` requires before a docs commit: a read of every `.claude/style-guide/*.md` file, of `.claude/preferences/editorial-preferences.md`, and of `.claude/skills/revise-doc-style/SKILL.md`. The reads show the guides were opened, not that each rule was applied.
 
@@ -53,6 +62,7 @@ Following Claude Code's guidance for `Stop` hooks, the hook lets the turn end wh
 
 ## Limits
 
+- A `read` check proves a file was opened, and a `cites` check proves the step named it. Neither proves the step used what's in it.
 - A step's window opens at the first read of its skill file. Reading a later step's skill ahead of time opens that step early and ends the current step's window, so the pipeline tells the agent to read a step's skill when the step starts.
 - A read in parts is measured against the file's current line count. If the skill file has changed since the run, an old read in parts may no longer cover it.
 - A shell loop such as `for f in .claude/style-guide/*.md; do cat "$f"; done` doesn't count as reading the files, because `cat "$f"` names no file. `cat .claude/style-guide/*.md` does.

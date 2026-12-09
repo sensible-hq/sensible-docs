@@ -104,12 +104,16 @@ def statuses(outcome):
 UPDATE_DOCS_READ = "Read `.claude/skills/update-docs-from-pr/SKILL.md`"
 
 
+BRIEF = ".claude/briefs/brief-a.md"
 STEP1_FIELDS = {"Merged into the engine's default branch, or still in an open PR": "merged",
-                "Customer need, with source links": "a lender, notion.so/x",
-                "Real-world use case, with source links, or marked inferred": "inferred",
-                "UI changes, with each app PR's state": "none", "Sources searched that came up empty": "Slack",
-                "Affected pages": "docs/a.md", "Existing docs PR, if any": "none", "Extractor directories": "none",
-                "Related open engine PRs": "none"}
+                "Affected pages": "`docs/a.md`", "Existing docs PR, if any": "none", "Extractor directories": "none"}
+
+
+def write_brief(world, text="# User brief: A\n\n## Research\n\n### Related engine PRs\n\nNone.\n"):
+    path = world.repo / BRIEF
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return path
 NOTION = "mcp__claude_ai_Notion__notion-search"
 SLACK = "mcp__claude_ai_Slack__slack_search_public_and_private"
 
@@ -131,12 +135,15 @@ def research(world, day="2026-11-24"):
 
 def test_step1_passes_with_links_to_the_transcript(world):
     research(world)
+    brief = write_brief(world)
     world.write_checklist(fields=STEP1_FIELDS)
+    world.checklist.write_text(world.checklist.read_text().replace("`.claude/briefs/brief-<slug>.md`", f"`{BRIEF}`"))
     code, out = world.script()
     assert code == 0, out
     assert out["step"] == 1
     t = world.transcript
-    assert [r["link"] for r in out["results"]][:9] == [f"{t}:{n}" for n in (1, 10, 2, 3, 4, 6, 8, 9, 11)]
+    assert [r["link"] for r in out["results"]][:11] == [f"{t}:{n}" for n in (1, 10, 2, 3, 4, 6, 8, 9, 11)] + [
+        f"{brief}:3", f"{brief}:5"]
 
 
 def test_step1_needs_both_skill_files_read(world):
@@ -623,7 +630,7 @@ def test_spec_matches_the_skill_steps():
     for n, checks in spec.items():
         assert f"## Step {n} " in skill
         for c in checks:
-            if c["kind"] == "read" and c["path"] not in PENDING_SKILLS:
+            if c["kind"] == "read" and c["path"] not in PENDING_SKILLS and "{field:" not in c["path"]:
                 assert list(REPO.glob(c["path"])), c["path"]
 
 
@@ -685,3 +692,79 @@ def test_the_grade_step_doesnt_show_claudes_grades(world):
     assert result["Saved Claude's blind grades"]["status"] == "pass"
     assert "0.7" not in json.dumps(out)
     assert result["Saved Frances's grades"]["status"] == "missing"
+
+
+# --- handoffs -----------------------------------------------------------------------------------------------
+
+def set_field(world, name, value):
+    text = world.checklist.read_text()
+    lines = text.splitlines()
+    i = next(i for i, l in enumerate(lines) if l.startswith(f"  - {name}:"))
+    lines[i] = f"  - {name}: {value}"
+    world.checklist.write_text("\n".join(lines) + "\n")
+
+
+def at_step_2(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.say("2026-11-24T11:00:00Z", ("Read", "/r/.claude/skills/upload-pr-extractor/SKILL.md"))
+    world.write_checklist(ticked=(1,))
+    write_brief(world)
+    set_field(world, "Brief", f"`{BRIEF}`")
+
+
+def test_a_step_must_read_its_input_in_its_own_window(world):
+    at_step_2(world)
+    world.say("2026-11-24T10:30:00Z", ("Read", f"/r/{BRIEF}"))  # step 1 wrote and read it; that isn't step 2's read
+    world.records.sort(key=lambda r: r["timestamp"])
+    world.say("2026-11-24T11:01:00Z", ("text", "ok"))
+    _, out = world.script()
+    assert dict(statuses(out))["Read the brief"] == "missing"
+    world.say("2026-11-24T11:02:00Z", ("Bash", f"cat {BRIEF}"))
+    _, out = world.script()
+    assert dict(statuses(out))["Read the brief"] == "pass"
+
+
+def test_an_output_is_found_from_its_checklist_field(world):
+    at_step_2(world)
+    _, out = world.script()
+    assert dict(statuses(out))["Saved the settled config"] == "unverified"  # the field still has the template's path
+    set_field(world, "Settled config", "`drafts/4321/cfg.json`")
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}["Saved the settled config"]
+    assert (result["status"], result["detail"]) == ("missing", "no file matching `drafts/4321/cfg.json`")
+    (world.repo / "drafts/4321").mkdir(parents=True)
+    (world.repo / "drafts/4321/cfg.json").write_text("{}\n")
+    _, out = world.script()
+    assert dict(statuses(out))["Saved the settled config"] == "pass"
+
+
+def test_drew_on_must_name_each_input(world):
+    at_step_2(world)
+    label = "`Drew on:` names the brief"
+    _, out = world.script()
+    assert dict(statuses(out))[label] == "missing"
+    set_field(world, "Drew on", "the lender use case")
+    _, out = world.script()
+    assert dict(statuses(out))[label] == "missing"
+    set_field(world, "Drew on", "`brief-a.md`: the lender use case, to pick a bank statement")
+    _, out = world.script()
+    assert dict(statuses(out))[label] == "pass"
+
+
+def test_every_listed_page_must_exist(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/update-docs-from-pr/SKILL.md"))
+    for n, skill in enumerate(["upload-pr-extractor", "json5-commenter", "create-docs-example",
+                               "update-docs-from-pr"], 1):
+        world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
+    wt = world.repo.parent / "wt"
+    git(world.repo, "worktree", "add", "-q", str(wt), "-b", "feature")
+    (wt / "docs").mkdir()
+    (wt / "docs/a.md").write_text("a\n")
+    world.write_checklist(ticked=(1, 2, 3, 4), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    set_field(world, "Pages changed", "`docs/a.md`, `docs/b c.md`")
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}["The changed pages exist"]
+    assert (result["status"], result["detail"]) == ("missing", "no file matching `docs/b c.md`")
+    (wt / "docs/b c.md").write_text("b\n")
+    _, out = world.script()
+    assert dict(statuses(out))["The changed pages exist"] == "pass"

@@ -75,7 +75,7 @@ class Step:
     title: str
     ticked: bool
     line: int
-    fields: list  # (name, filled, line)
+    fields: list  # (name, filled, line, value)
     skipped: bool
 
 
@@ -103,7 +103,7 @@ def parse_text(text: str) -> list[Step]:
             if name.lower() == "skipped":
                 steps[-1].skipped = filled
             else:
-                steps[-1].fields.append((name, filled, i))
+                steps[-1].fields.append((name, filled, i, value))
     return steps
 
 
@@ -273,7 +273,8 @@ def first_full_read(events: list[Event], path: str, lo: datetime | None, hi: dat
 
 def opens_window(c: dict) -> bool:
     """A step's own skill files open its window. Other reads, such as the style guides, don't."""
-    return c["kind"] == "read" and c.get("opens_window", True) and not GLOB_CHARS.search(c["path"])
+    return (c["kind"] == "read" and c.get("opens_window", True) and not GLOB_CHARS.search(c["path"])
+            and not FIELD_PLACEHOLDER_RE.search(c["path"]))
 
 
 @dataclass
@@ -327,7 +328,7 @@ def started(step: Step, spec: dict, window: Window | None) -> bool:
     if step.ticked or (window and window.hit) or not any(opens_window(c) for c in checks):
         return True
     prefilled = template_fields().get(step.number, set())
-    return any(filled and name not in prefilled for name, filled, _ in step.fields)
+    return any(filled and name not in prefilled for name, filled, _, _ in step.fields)
 
 
 # --- checks ------------------------------------------------------------------------------------------------
@@ -343,6 +344,31 @@ def fill(template: str, checklist: dict, regex: bool = False) -> str:
             raise Missing(f"no {m.group(1).replace('_', ' ')} on the checklist yet")
         return re.escape(value) if regex else value
     return re.sub(r"\{(engine_pr|docs_pr|branch)\}", sub, template)
+
+
+FIELD_PLACEHOLDER_RE = re.compile(r"\{field:([^}]+)\}")
+
+
+def field_paths(checklist: dict, name: str) -> list[str]:
+    """The paths in backticks in the checklist field with this name, in any step. A step's outputs are listed this
+    way, so the checklist is an index of the files each step wrote. Template placeholders don't count."""
+    for step in checklist["steps"]:
+        for field, _, _, value in step.fields:
+            if field == name:
+                paths = [v for v in re.findall(r"`([^`]+)`", value) if not PLACEHOLDER_RE.search(v)]
+                if paths:
+                    return paths
+    raise Missing(f"no path in the checklist's `{name}:` field yet")
+
+
+def expand(template: str, checklist: dict) -> list[str]:
+    """Fill a path template: {engine_pr}, {docs_pr}, and {branch} from the header, and {field:Name} with each path
+    in that checklist field, so one template can stand for several files."""
+    m = FIELD_PLACEHOLDER_RE.search(template)
+    if not m:
+        return [fill(template, checklist)]
+    return [p for value in field_paths(checklist, m.group(1))
+            for p in expand(template[:m.start()] + value + template[m.end():], checklist)]
 
 
 def git(*args, cwd: Path) -> subprocess.CompletedProcess:
@@ -377,11 +403,16 @@ def check(c: dict, ctx: dict) -> Result:
     try:
         if kind == "read":
             roots = ctx.get("roots") or [REPO]
-            if GLOB_CHARS.search(c["path"]):
-                # Every file the glob matches in the repo now must be read in full during the step.
+            if GLOB_CHARS.search(c["path"]) or FIELD_PLACEHOLDER_RE.search(c["path"]):
+                # Every file the glob or checklist field names must be read in full during the step.
                 label = c.get("label") or f"Read every `{c['path']}`"
-                root = next((r for r in roots if glob.glob(str(r / c["path"]))), roots[0])
-                paths = sorted(str(Path(f).relative_to(root)) for f in glob.glob(str(root / c["path"])))
+                paths = []
+                for pattern in expand(c["path"], checklist):
+                    if not GLOB_CHARS.search(pattern):
+                        paths.append(pattern)
+                        continue
+                    root = next((r for r in roots if glob.glob(str(r / pattern))), roots[0])
+                    paths += sorted(str(Path(f).relative_to(root)) for f in glob.glob(str(root / pattern)))
                 if not paths:
                     return Result("missing", label, f"no file matches `{c['path']}`")
                 hits = {p: first_full_read(events, p, start, end, roots) for p in paths}
@@ -426,20 +457,45 @@ def check(c: dict, ctx: dict) -> Result:
             return Result("pass", c["label"], f"{len(distinct)} distinct call(s)", distinct[0].link)
 
         if kind == "file":
-            root = ctx["main"] if c.get("root", "main") == "main" else ctx["worktree"]
-            if root is None:
+            # root: main (the main checkout), worktree (the docs branch's), or any (the worktree, then main), for
+            # files that move into the worktree when step 4 creates it, such as the brief.
+            where = c.get("root", "main")
+            roots = {"main": [ctx["main"]], "worktree": [ctx["worktree"]],
+                     "any": [ctx["worktree"], ctx["main"]]}[where]
+            roots = [r for r in roots if r is not None]
+            if not roots:
                 raise Missing("the docs branch has no worktree yet")
-            matches = sorted(glob.glob(str(root / fill(c["path"], checklist))))
-            if not matches:
-                return Result("missing", c["label"], f"no file matching `{fill(c['path'], checklist)}`")
-            if "contains" not in c:
-                return Result("pass", c["label"], f"{len(matches)} file(s)", f"{matches[0]}:1")
-            pattern = re.compile(c["contains"])
-            for match in matches:
-                for n, line in enumerate(Path(match).read_text(errors="replace").splitlines(), 1):
-                    if pattern.search(line):
-                        return Result("pass", c["label"], "", f"{match}:{n}")
-            return Result("missing", c["label"], f"no line matching `{c['contains']}`", f"{matches[0]}:1")
+            pattern = re.compile(c["contains"]) if "contains" in c else None
+            found = []
+            for path in expand(c["path"], checklist):
+                matches = next((m for r in roots if (m := sorted(glob.glob(str(r / path))))), [])
+                if not matches:
+                    return Result("missing", c["label"], f"no file matching `{path}`")
+                if pattern is None:
+                    found.append(f"{matches[0]}:1")
+                    continue
+                hit = next((f"{m}:{n}" for m in matches
+                            for n, line in enumerate(Path(m).read_text(errors="replace").splitlines(), 1)
+                            if pattern.search(line)), None)
+                if hit is None:
+                    return Result("missing", c["label"], f"no line matching `{c['contains']}` in `{path}`",
+                                  f"{matches[0]}:1")
+                found.append(hit)
+            detail = f"{len(found)} file(s)" if pattern is None else ""
+            return Result("pass", c["label"], detail, found[0])
+
+        if kind == "cites":
+            # The step's output names what it drew on: its `Drew on:` field names each input file.
+            step = ctx["step"]
+            name = c.get("field", "Drew on")
+            line, value = next(((ln, v) for f, _, ln, v in step.fields if f == name), (step.line, ""))
+            label = c.get("label") or f"`{name}:` names the step's inputs"
+            inputs = [p for template in c["inputs"] for p in expand(template, checklist)]
+            unnamed = [p for p in inputs if p.rsplit("/", 1)[-1].rstrip("/") not in value]
+            if unnamed:
+                return Result("missing", label, "doesn't name " + ", ".join(f"`{p}`" for p in unnamed),
+                              f"{checklist['path']}:{line}")
+            return Result("pass", label, f"{len(inputs)} input(s)", f"{checklist['path']}:{line}")
 
         if kind == "commit":
             branch = fill("{branch}", checklist)
@@ -470,7 +526,7 @@ def check(c: dict, ctx: dict) -> Result:
 
         if kind == "checklist":
             step = ctx["step"]
-            empty = [(name, line) for name, filled, line in step.fields if not filled]
+            empty = [(name, line) for name, filled, line, _ in step.fields if not filled]
             label = "Checklist fields filled"
             if not empty:
                 return Result("pass", label, f"{len(step.fields)} field(s)", f"{checklist['path']}:{step.line}")
@@ -488,9 +544,10 @@ def prepare(checklist_path: Path, transcript: Path | None) -> dict:
     checklist = parse_checklist(checklist_path)
     events = load_events(transcripts(checklist, transcript))
     main = main_root(checklist_path)
-    roots = list(dict.fromkeys([main, REPO]))
+    worktree = worktree_for(main, checklist["branch"]) if checklist["branch"] else None
+    roots = list(dict.fromkeys([r for r in (worktree, main, REPO) if r]))
     return {"spec": spec, "checklist": checklist, "events": events, "main": main, "roots": roots,
-            "worktree": worktree_for(main, checklist["branch"]) if checklist["branch"] else None}
+            "worktree": worktree}
 
 
 def outcome_for(base: dict, step: Step) -> dict:

@@ -1,6 +1,11 @@
 # What scripts/pipeline/step_evidence.py checks for each step of pipeline-for-pr.
 # Kinds and placeholders are described in design/pipeline-step-evidence/design.md.
-# Placeholders: {engine_pr}, {docs_pr}, {branch}. A check whose placeholder has no value yet is unverified.
+# Placeholders: {engine_pr}, {docs_pr}, {branch}, and {field:Name}, each path in backticks in the checklist field
+# with that name. A check whose placeholder has no value yet is unverified.
+
+# Handoffs: each step's Writes are checked with a `file` check on the paths in its checklist field, and each later
+# step's Reads with a `read` check of those paths in its own window. A `cites` check proves the step's `Drew on:`
+# field names each input file. A read proves the file was opened, not that it was used.
 
 # A `read` check of a step's skill file opens the step's window. A `read` with `opens_window: false`, or with a glob
 # path, is a file the step must read in its window but that doesn't open it, such as the style guides.
@@ -37,6 +42,16 @@
   - kind: bash
     label: Searched for an existing docs PR
     pattern: 'gh pr list.*sensible#{engine_pr}\b'
+  - kind: file
+    label: Wrote the brief, with the research
+    root: any
+    path: '{field:Brief}'
+    contains: '^## Research'
+  - kind: file
+    label: The brief lists related engine PRs
+    root: any
+    path: '{field:Brief}'
+    contains: '^### Related engine PRs'
   - kind: checklist
 
 2:
@@ -45,6 +60,16 @@
   - kind: bash
     label: Ran the upload script
     pattern: 'upload_pr_extractor\.py'
+  - kind: read
+    label: Read the brief
+    path: '{field:Brief}'
+  - kind: file
+    label: Saved the settled config
+    root: main
+    path: '{field:Settled config}'
+  - kind: cites
+    label: '`Drew on:` names the brief'
+    inputs: ['{field:Brief}']
   - kind: checklist
 
 3:
@@ -60,6 +85,12 @@
     root: main
     path: drafts/{engine_pr}-example.md
     contains: '/\*|//'
+  - kind: read
+    label: Read the settled config
+    path: '{field:Settled config}'
+  - kind: cites
+    label: '`Drew on:` names the settled config'
+    inputs: ['{field:Settled config}']
   - kind: checklist
 
 # Steps 4 and 5 commit docs, so they need the full style pass that CLAUDE.md requires before a docs commit.
@@ -81,6 +112,19 @@
   - kind: pr_body
     label: Docs PR body lists the engine PR
     pattern: 'sensible-hq/sensible#{engine_pr}\b'
+  - kind: read
+    label: Read the brief
+    path: '{field:Brief}'
+  - kind: read
+    label: Read the example draft
+    path: '{field:Draft}'
+  - kind: file
+    label: Wrote the example page
+    root: worktree
+    path: '{field:Page}'
+  - kind: cites
+    label: '`Drew on:` names the brief and the example draft'
+    inputs: ['{field:Brief}', '{field:Draft}']
   - kind: checklist
 
 5:
@@ -104,6 +148,16 @@
   - kind: commit
     label: Committed the docs draft
     path: docs/
+  - kind: read
+    label: Read the brief
+    path: '{field:Brief}'
+  - kind: file
+    label: The changed pages exist
+    root: worktree
+    path: '{field:Pages changed}'
+  - kind: cites
+    label: '`Drew on:` names the brief'
+    inputs: ['{field:Brief}']
   - kind: checklist
 
 # Step 6 runs grade-draft: Claude's blind grades, then Frances's. Her grades stop even an unattended run. Claude's
@@ -118,6 +172,9 @@
   - kind: bash
     label: Saved Frances's grades
     pattern: 'draft_grade\.py frances\s+{docs_pr}\b'
+  - kind: read
+    label: Read the changed pages
+    path: '{field:Pages changed}'
   - kind: checklist
 
 7:
@@ -126,6 +183,13 @@
   - kind: bash
     label: Scored the claims
     pattern: 'score_claims\.py'
+  - kind: read
+    label: Read the changed pages
+    path: '{field:Pages changed}'
+  - kind: file
+    label: Wrote the claim records
+    root: worktree
+    path: '{field:Records}*.json'
   - kind: checklist
 
 8:
@@ -141,6 +205,9 @@
   - kind: commit
     label: Committed the tests
     path: docs/
+  - kind: read
+    label: Read the claim records
+    path: '{field:Records}*.json'
   - kind: checklist
 
 # Step 9 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.

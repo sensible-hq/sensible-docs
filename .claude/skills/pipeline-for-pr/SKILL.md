@@ -37,11 +37,17 @@ Frances may start a run, or switch one, to unattended, for example by saying she
 
 Everything else stays the same: each step follows its skill in full, the evidence check and the `Stop` hook work as in an attended run, and a skipped step still gets its `Skipped:` line.
 
+## Handoffs
+
+Steps hand off through files, not through chat. Each step below has a **Reads:** line, the files it must read before it starts its work, and a **Writes:** line, the files it leaves for later steps. List each written file in backticks in the step's checklist field, so the checklist is an index of the run's files rather than a summary of them. In each step that reads an earlier step's files, fill the `Drew on:` field: name each input file and what you took from it, such as the use case from the brief. The evidence check looks for each written file, a full read of each input in the consuming step, and each input named in `Drew on:`. A read proves you opened the file, not that you used it, so `Drew on:` has to say what you used.
+
 Keep one docs branch, one worktree, and one docs PR for the whole run. Step 4 creates them, and every later step reuses them.
 
-Before step 1, copy `checklist-template.md` from this skill's folder to `.claude/sessions/<session-name>/checklist.md` and fill in its header. Tick a step only after its skill has run and Frances has replied to the report, or, in an unattended run, after its evidence block has no ❌ you can't explain. Under each step, record what the step produced. A skipped step stays unticked, with a `Skipped:` line under it giving the reason. If the run moves to a new session, add that session's ID to the `Claude Code session ID:` line, separated by a comma, so the evidence check reads every session's transcript. Until step 4 creates the worktree, keep the checklist in the main checkout. Then move it into the worktree and commit it with the step 4 commit. Commit it again whenever a step is ticked. When Frances asks where the run stands, answer from the checklist.
+Before step 1, copy `checklist-template.md` from this skill's folder to `.claude/sessions/<session-name>/checklist.md`, fill in its header, and replace every `<engine-pr>` with the PR number. Tick a step only after its skill has run and Frances has replied to the report, or, in an unattended run, after its evidence block has no ❌ you can't explain. Under each step, link the files the step wrote. A skipped step stays unticked, with a `Skipped:` line under it giving the reason. If the run moves to a new session, add that session's ID to the `Claude Code session ID:` line, separated by a comma, so the evidence check reads every session's transcript. Until step 4 creates the worktree, keep the checklist and the briefs in the main checkout. Then move them into the worktree and commit them with the step 4 commit. Commit it again whenever a step is ticked. When Frances asks where the run stands, answer from the checklist.
 
 ## Step 1 — Research the PR
+
+**Reads:** the engine PR, its diff, and the docs it affects. **Writes:** `.claude/briefs/brief-<slug>.md` for each main affected page, where the slug is the page's file name without its extension.
 
 Follow `.claude/skills/research-feature/SKILL.md` in full with the PR number and the hints, so the docs are written around a real customer need rather than around the diff. Then follow the "Identify affected docs" step of `update-docs-from-pr` (`.claude/skills/update-docs-from-pr/SKILL.md`) to find and read the docs the PR affects. Skip the "Fetch the PR and any related PRs" step of `update-docs-from-pr`, which the "Read the PR" step of `research-feature` covers, but read the diff (`gh pr diff`) too, because the report lists every changed parameter and default. Then find out where the change stands:
 
@@ -55,52 +61,71 @@ Report research-feature's answers, with their source links and the sources that 
 - What changed for users: new or changed parameters, behaviors, and defaults.
 - The doc pages it affects, and whether a docs PR already covers it.
 - The related engine PRs research-feature found, and what each means for the docs: behavior to hold back, or to note as changing.
+- The brief for each page, by path.
 - Any extractor directories under `extractors/` in the PR. Step 2 uploads these.
 
-Record the research in the checklist, with customers anonymized as research-feature requires, because the checklist is committed.
+Write the research into the brief of each main page the PR affects, at `.claude/briefs/brief-<slug>.md`, as `CLAUDE.md` names briefs. If the brief exists, update it. If it doesn't, write it from `.claude/briefs/brief-template.md`, or, until that template exists, in the format of the other briefs in that folder. Add a `## Research` section for this PR, with research-feature's answers under `###` headings named as in its report, such as `### Related engine PRs`, their source links, and the sources that came up empty. Anonymize customers as research-feature requires, because the brief is committed. The drafting skills read the brief to decide who the page is for and what it covers. List each brief's path in the checklist's `Brief:` field.
 
 ## Step 2 — Upload the extractor
+
+**Reads:** the briefs, for the use case. **Writes:** the settled config, `drafts/<pr-number>/<config-name>.json` in the main checkout.
 
 Follow `.claude/skills/upload-pr-extractor/SKILL.md` with the PR number.
 
 If the PR has no extractor directory with both a config and a golden PDF, adapt instead of stopping. Build a config from the PR's tests and Frances's feedback on step 1, pick a sample PDF with her that fits the use case step 1 found, and upload them with `scripts/upload_pr_extractor.py`.
 
-Report the Sensible app URLs, and say whether the uploaded example matches step 1's use case. Frances works on the example in the app until she settles on a config. Her reply names that config: a file, a pasted config, or a document type and config name in her Sensible account.
+Report the Sensible app URLs, and say whether the uploaded example matches step 1's use case. Frances works on the example in the app until she settles on a config. Her reply names that config: a file, a pasted config, or a document type and config name in her Sensible account. Save it to `drafts/<pr-number>/<config-name>.json` and list that path in the checklist's `Settled config:` field.
 
 ## Step 3 — Comment the example config
 
-Put the settled config in a fenced `json` block in `drafts/<pr-number>-example.md` in the main checkout. Follow `.claude/skills/json5-commenter/SKILL.md` on that file. It adds only the canonical comments from the comment reference.
+**Reads:** the settled config. **Writes:** `drafts/<pr-number>-example.md` in the main checkout.
+
+Put the settled config from its file in a fenced `json` block in `drafts/<pr-number>-example.md` in the main checkout. Follow `.claude/skills/json5-commenter/SKILL.md` on that file. It adds only the canonical comments from the comment reference.
 
 Report the commented config. Frances may change the comments. Repeat until she settles on them.
 
 ## Step 4 — Write the example page
 
-Create the docs branch and worktree as `CLAUDE.md` describes, then follow `.claude/skills/create-docs-example/SKILL.md`. Use the settled config and comments from step 3 rather than the extractor directory's config. Step 4 adds to step 3's comments and never replaces them: follow create-docs-example's guidance for a config that arrives already commented. Run the example on the same account as step 2, with `SENSIBLE_API_KEY`, rather than create-docs-example's default of `SENSIBLE_TEST_API_KEY`, because an example still in draft shouldn't add doc types and configs to the test account. Frame the example around step 1's real-world use case rather than an invented scenario, and if step 1 marked the use case inferred, say so in the report. If Frances wants a standalone example page rather than an example section on an existing page, create the page in the docs area she names and add it to that area's `index.md`.
+**Reads:** the example draft and the briefs. **Writes:** the example page under `docs/`, in the worktree.
+
+Create the docs branch and worktree as `CLAUDE.md` describes, then follow `.claude/skills/create-docs-example/SKILL.md`. Use the settled config and comments from step 3 rather than the extractor directory's config. Step 4 adds to step 3's comments and never replaces them: follow create-docs-example's guidance for a config that arrives already commented. Run the example on the same account as step 2, with `SENSIBLE_API_KEY`, rather than create-docs-example's default of `SENSIBLE_TEST_API_KEY`, because an example still in draft shouldn't add doc types and configs to the test account. Frame the example around the real-world use case in the brief rather than an invented scenario, and if step 1 marked the use case inferred, say so in the report. If Frances wants a standalone example page rather than an example section on an existing page, create the page in the docs area she names and add it to that area's `index.md`.
 
 Before committing, do the full style pass `CLAUDE.md` requires for a docs change. Commit, push, and open the docs PR. List the source PR as `sensible-hq/sensible#<pr-number>` in the body, because `close-docs-pr` finds the PRs to relabel from these references.
 
 ## Step 5 — Draft the docs
 
+**Reads:** the briefs. **Writes:** the changed pages under `docs/`, in the worktree.
+
 Read `.claude/skills/update-docs-from-pr/SKILL.md` in full, then follow it from the step after the "Identify affected docs" step of `update-docs-from-pr`, in the step 4 worktree. It pushes to the open docs PR rather than opening a new one. Its style check runs Vale and the Jev judge; before committing, also do the full style pass `CLAUDE.md` requires, as in step 4. The evidence check looks for the pass's reads in both steps.
 
 ## Step 6 — Grade the draft
+
+**Reads:** the changed pages. **Writes:** the grades, which `draft_grade.py` saves to the private repo.
 
 Follow `.claude/skills/grade-draft/SKILL.md` with the docs PR number: grade the draft yourself, blind, then ask Frances for her grades and save them. This step stops for her even in an unattended run, because her grades are the control and can't come from you. Until she has saved hers, keep your grades out of every reply, the step's report included.
 
 ## Step 7 — Extract testable claims
 
+**Reads:** the changed pages. **Writes:** the claim records, `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`.
+
 Follow `.claude/skills/extract-testable-claims/SKILL.md` with the docs PR number and the engine PR number. Frances picks the claims to test.
 
 ## Step 8 — Add tests
 
+**Reads:** the claim records. **Writes:** the tests in the changed pages, and the test report.
+
 Follow `.claude/skills/add-doc-tests/SKILL.md` for the claims Frances picked, and push the tests to the docs PR.
 
 ## Step 9 — Hand off for merge
+
+**Reads:** the checklist. **Writes:** nothing; `close-docs-pr` writes its results after the merge.
 
 Report the docs PR URL, the checklist, and anything still open. Frances reviews and merges the PR herself.
 
 When she says she has squashed and merged it, follow `.claude/skills/close-docs-pr/SKILL.md` with the docs PR number.
 
 ## Step 10 — Report the effort
+
+**Reads:** the docs PR. **Writes:** the effort record, which `effort.py` saves to the private repo.
 
 When Frances says she's done with post-merge edits, follow `.claude/skills/effort-report/SKILL.md` with the docs PR number, and save her check of the numbers. Its post-merge window is 7 days. If she asks for the report sooner, run it, and leave this step unticked until a rerun after the window closes.

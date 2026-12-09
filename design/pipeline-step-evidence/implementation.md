@@ -24,7 +24,7 @@ python3 scripts/pipeline/step_evidence.py --checklist <checklist> --step 3 --jso
 
 ## Adding a check
 
-Add an entry under the step in `evidence.yaml`. A `read` of a file that isn't the step's own skill needs `opens_window: false`, or a glob `path`, so it doesn't open the step's window. The kinds are `read`, `bash`, `tool`, `file`, `commit`, `pr_body`, and `checklist`, described in `design.md`. A `tool` check's `name` is a regular expression for the whole tool name, such as `mcp__\w*Notion\w*__notion-search`; find a tool's name in a session transcript's `tool_use` entries. Patterns are Python regular expressions; `{engine_pr}`, `{docs_pr}`, and `{branch}` fill in from the checklist header, escaped. A kind that doesn't exist yet needs a branch in `check()` in `step_evidence.py` and a test.
+Add an entry under the step in `evidence.yaml`. A `read` of a file that isn't the step's own skill needs `opens_window: false`, or a glob `path`, so it doesn't open the step's window. The kinds are `read`, `bash`, `tool`, `file`, `commit`, `pr_body`, `cites`, and `checklist`, described in `design.md`. A new handoff needs a field in `checklist-template.md` for the written file, a `file` check for it, and a `read` and a `cites` check in the step that consumes it. A `tool` check's `name` is a regular expression for the whole tool name, such as `mcp__\w*Notion\w*__notion-search`; find a tool's name in a session transcript's `tool_use` entries. Patterns are Python regular expressions; `{engine_pr}`, `{docs_pr}`, and `{branch}` fill in from the checklist header, escaped. In a path, `{field:Name}` fills in each path in backticks in that checklist field. A kind that doesn't exist yet needs a branch in `check()` in `step_evidence.py` and a test.
 
 ## Testing
 

@@ -26,4 +26,11 @@ Second round, from the sensible#3557 run's findings, approved by Frances:
 - [x] New "Grade the draft" step 6 runs grade-draft (from #882); later steps renumbered; Claude's blind grades stay out of the evidence block
 - [x] New `update-pipeline` skill, with two routing requests; `skill_overlap.py` and `skill_checks.py` show no problems
 - [x] Tests in `scripts/pipeline/test/` and `scripts/style/test/` pass; checker run on the sensible#3557 transcript
+- [x] Explicit handoffs: each step has Reads and Writes lines; step 1 writes the research into the user brief; the checklist links each step's files; file, read, and cites checks prove each handoff
 - [ ] Frances reviews the PR
+
+Open items, recorded for later and not built yet (approved by Frances):
+
+- [ ] Let any pipeline step, and any resource a step uses, be skipped on purpose as a control, and recorded in the checklist as a deliberate skip. Resources include the drafting step's style checks (the full style pass, Vale, the Jev judge), json5-commenter, and research-feature's Notion and Slack searches. Then Frances can test whether a step or resource helps or hurts the final docs.
+- [ ] Run the same pipeline on the same engine PR with two subagents in parallel, each skipping a different set of steps or resources, each on its own branch, so Frances can compare their outputs.
+- [ ] A comparison rubric and report for those paired runs. Offer it to Frances to grade. Claude grades blind first, saving its grades and its guess of hers before she sees the questions, as grade-draft in sensible-docs#882 does. Save both to the private repo fscelliott/sensible-docs-private.
