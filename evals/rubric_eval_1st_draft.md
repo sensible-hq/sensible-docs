@@ -6,7 +6,7 @@ Pass threshold: 0.7
 
 Grade the draft as it stands. Answer each question with a calibrated probability between 0 and 1 that the answer is yes: around 0.50 means you can't tell. A grade at or above the pass threshold passes that question. Answer all five on one line in this order, optionally followed by a note, for example `0.8 0.4 0.7 0.6 0.9 the example felt made up`.
 
-Claude grades first and blind, and saves its guess of Frances's grades, before she sees these questions. `scripts/docs_pr_metrics/draft_grade.py` reads the numbered list below, so keep each question on one line as `N. **key**: question`, and keep the `Version` and `Pass threshold` lines. Change the version whenever a question's wording changes, because a record compares grades only when both were given under the same version.
+Claude grades first and blind, grades again after each revision from Gemini's review, and saves its guess of Frances's grades before she sees these questions. Frances grades the final draft last. `scripts/docs_pr_metrics/draft_grade.py` reads the numbered list below, so keep each question on one line as `N. **key**: question`, and keep the `Version` and `Pass threshold` lines. Change the version whenever a question's wording changes, because a record compares grades only when both were given under the same version.
 
 ## Questions
 

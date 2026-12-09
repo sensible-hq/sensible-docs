@@ -87,3 +87,5 @@
   expect: grade-draft
 - request: 'I want to rate how good this draft is on the rubric before I edit it'
   expect: grade-draft
+- request: 'the Gemini review is done, I am ready to grade the final draft of docs PR 878'
+  expect: grade-draft

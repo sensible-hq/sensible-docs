@@ -4,7 +4,7 @@ Rubrics and datasets for grading docs and the tooling that writes them. A script
 
 | Eval | Grades | Run by |
 | --- | --- | --- |
-| [rubric_eval_1st_draft.md](rubric_eval_1st_draft.md) | A docs PR's first draft: Claude blind, then Frances | the `grade-draft` skill, `scripts/docs_pr_metrics/draft_grade.py` |
+| [rubric_eval_1st_draft.md](rubric_eval_1st_draft.md) | A docs PR's draft: Claude blind and after each revision, then Frances last | the `grade-draft` skill, `scripts/docs_pr_metrics/draft_grade.py` |
 | [rubric_doc_comparison.md](rubric_doc_comparison.md) | Two versions of one docs section, question by question | by hand, into the work's session folder |
 | [mcp-search/](mcp-search/) | Whether the docs MCP search returns the right pages for 30 questions | the `mcp-search-eval` skill |
 
