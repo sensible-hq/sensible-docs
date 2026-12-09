@@ -32,8 +32,6 @@ For example, the following field returns null unless it finds data that Sensible
 
 As an alternative to types, you can use LLM-based fields to format and filter data. For example, instead of using the [Compose](doc:types#compose) type, you can use the Source IDs parameter on the [Query Group](doc:query-group) method.
 
-To define a type once and reuse it in many fields, see [Variables](doc:variables#type-variables).
-
 The following types are available:
 
 #### **TYPES**
@@ -58,7 +56,8 @@ The following types are available:
 [Compose](doc:types#compose)\
 [Custom](doc:types#custom)\
 [Replace](doc:types#replace)\
-[Any](doc:types#any)
+[Any](doc:types#any)\
+[Variables](doc:types#variables)
 
 #### **DEPRECATED TYPES**
 
@@ -1144,6 +1143,39 @@ Or, if it fails to recognize the total charge as a currency but does recognize i
   }
 }
 ```
+
+# Variables
+
+To shorten a config where many fields use the same type, define the type once as a variable and refer to it by name with `{"ref": "<name>"}`, rather than repeating the full type in every field. For example:
+
+```json
+{
+  "fields": [
+    {
+      /* define a type for amounts such as "24 000,50" once */
+      "type": "typeDefinition",
+      "name": "euAmount",
+      "definition": {
+        "id": "compose",
+        "types": [
+          { "id": "replace", "pattern": " ", "replaceWith": "" },
+          { "id": "replace", "pattern": ",(\\d{2})$", "replaceWith": ".$1" },
+          "number"
+        ]
+      }
+    },
+    {
+      "id": "new_car_price",
+      "anchor": { "start": "Price 2", "match": "New Car" },
+      /* refer to the type by name */
+      "type": { "ref": "euAmount" },
+      "method": { "id": "row" }
+    }
+  ]
+}
+```
+
+For more information, see [Variables](doc:variables#type-variables).
 
 # DEPRECATED TYPES
 

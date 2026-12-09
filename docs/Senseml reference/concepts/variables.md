@@ -1,24 +1,39 @@
 ---
 title: Variables
-excerpt: Define an anchor or a type once and refer to it by name from many fields, so that changing it takes one edit.
+excerpt: Define an anchor or a type once and refer to it by name from many fields, for simpler, shorter configs.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Define an anchor or a type once and refer to it by name from many fields, so that changing it takes one edit.
+  description: Define an anchor or a type once and refer to it by name from many fields, for simpler, shorter configs.
   robots: index
 next:
   description: ''
 ---
 **Note:** If you're familiar with Sensible, this detailed topic is for you. If you're new to Sensible, see [Anchor](doc:anchor) and [Types](doc:types).
 
-You can define an anchor or a type once, and then refer to it by name from many fields. To change it, you edit one definition rather than every copy.
+Define an anchor or a type once, and then refer to it by name, for simpler, shorter syntax. Instead of repeating the same anchor or type in every field that uses it, you write it once as a variable and refer to it with a short ref, `{"ref": "<name>"}`. Your config is shorter and easier to read, and changing the anchor or type takes one edit.
 
 ## Anchor variables
 
-You can reuse anchors by defining them and then referring to them as variables. For example, reuse a complex anchor for concise syntax:
+When several fields share a complex anchor, define the anchor once and refer to it from each field, rather than repeating the full Anchor object in every field.
+
+To define an anchor variable, add an entry to the `fields` array with the following parameters:
+
+| key | value | description |
+| :-- | :---- | :---------- |
+| type (**required**) | `anchorDefinition` | |
+| name (**required**) | string | The name that fields use to refer to the anchor. |
+| anchor (**required**) | [Anchor object](doc:anchor) | The anchor to reuse. |
+
+To use the anchor, write `{"anchor": {"ref": "<name>"}}` in a field.
+
+### Anchor variable examples
+
+The following example defines a complex anchor once and reuses it in two fields:
 
 ```json
+{
   "fields": [
     {
       /* declare the named anchor variable for later reuse */
@@ -53,10 +68,12 @@ You can reuse anchors by defining them and then referring to them as variables. 
       "anchor": {
         "ref": "liability_workers_comp"
       }
-    },
+    }
+  ]
+}
 ```
 
-You can define named anchors in conditional extraction and refer to them in subsequent fields:
+The following example defines the same named anchor differently in each branch of a conditional field, so one field extracts the customer ID from forms in English or Spanish:
 
 ```json
 {
@@ -104,9 +121,34 @@ You can define named anchors in conditional extraction and refer to them in subs
 
 For more information, see [Conditional execution](doc:conditional).
 
+### Where an anchor variable is available
+
+- **Order matters.** A field can use an anchor variable only if the definition comes before the field in the same `fields` array.
+- **Conditional fields share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of a [Conditional](doc:conditional) method is available to the fields after the conditional field, as the preceding example shows.
+- **Sections don't see definitions from outside the section.** To use an anchor variable in [sections](doc:sections), define it in the section's `fields` array.
+- **Definitions don't cross configs.** Each config starts with no anchor variables.
+
+{/* tested claims {"ids": ["av_definition_before_field", "av_sections_scope"]} */}
+
+### Anchor variable errors
+
+Sensible returns a `configuration` error, and null for the field, for a ref to an undefined name and for anchor definitions that refer to each other in a cycle. For example:
+
+```json
+{
+  "field_id": "customer_id",
+  "message": "ConfigurationError: Undefined named anchor customer_id_anchr",
+  "type": "configuration"
+}
+```
+
+Sensible checks a ref when a field uses it, so it doesn't report a bad ref when you save the config, or in a field that it skips.
+
+{/* tested claims {"ids": ["av_undefined_ref", "av_circular_definitions"]} */}
+
 ## Type variables
 
-When many fields in a config extract data in the same format, you can define the type for that format once and refer to it by name from each field. For example, if 20 fields extract European-formatted amounts such as `24 000,50`, define a [Compose](doc:types#compose) type that parses them, and refer to it from all 20 fields. To change how Sensible parses those amounts, you then edit one definition rather than 20 copies.
+When many fields extract data in the same format, define the type once and refer to it from each field, rather than repeating the full type in every field. For example, if 20 fields extract European-formatted amounts such as `24 000,50`, define a [Compose](doc:types#compose) type that parses them once, rather than writing the same Compose type 20 times.
 
 To define a type variable, add an entry to the `fields` array with the following parameters:
 
@@ -128,7 +170,7 @@ You can use a ref in the following places:
 
 {/* tested claims {"ids": ["tv_ref_takes_no_other_parameters", "tv_ref_positions_match_inline_types"]} */}
 
-### Example
+### Type variable example
 
 The following example defines a type that parses amounts with spaces between thousands and a comma before the decimals, such as `24 000,50`, and reuses it in two fields. A third field parses amounts with periods between thousands, such as `12.350,00`, using an inline type that reuses part of the first definition.
 
@@ -262,21 +304,19 @@ The following image shows the example document used with this example config:
 ```
 {/* code test end */}
 
-## Where a variable is available
+### Where a type variable is available
 
-Anchor variables and type variables follow the same rules:
-
-- **Order matters.** A field can use a variable only if the definition comes before the field in the same `fields` array. A definition can use definitions that come after it, as long as all of them come before the field that uses it.
-- **Conditional fields share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of a [Conditional](doc:conditional) method is available to the fields after the conditional field. So you can define the same name differently in each branch, as the preceding anchor example shows.
-- **Sections don't see definitions from outside the section.** To use a variable in [sections](doc:sections), define it in the section's `fields` array.
+- **Order matters.** A field can use a type variable only if the definition comes before the field in the same `fields` array. A definition can use definitions that come after it, as long as all of them come before the field that uses it.
+- **Conditional fields share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of a [Conditional](doc:conditional) method is available to the fields after the conditional field. So you can define the same name differently in each branch.
+- **Sections don't see definitions from outside the section.** To use a type variable in [sections](doc:sections), define it in the section's `fields` array.
 - **The Add Computed Fields method doesn't see definitions from outside it.** To use a type variable in the [Add Computed Fields](doc:add-computed-fields) method, define it in that method's `fields` array.
-- **Definitions don't cross configs.** Each config starts with no variables.
+- **Definitions don't cross configs.** Each config starts with no type variables.
 
-{/* tested claims {"ids": ["tv_definition_before_field", "tv_definition_uses_later_definition", "tv_conditional_branch_definitions", "tv_sections_scope", "av_definition_before_field", "av_sections_scope"]} */}
+{/* tested claims {"ids": ["tv_definition_before_field", "tv_definition_uses_later_definition", "tv_conditional_branch_definitions", "tv_sections_scope"]} */}
 
-## Troubleshooting
+### Type variable errors
 
-Sensible returns a `configuration` error for a ref to an undefined name, for variables that refer to each other in a cycle, and for a type variable that takes more than 1,000 ref lookups to resolve. For example:
+Sensible returns a `configuration` error, and null for the field, for a ref to an undefined name, for type definitions that refer to each other in a cycle, and for a type that takes more than 1,000 ref lookups to resolve. For example:
 
 ```json
 {
@@ -286,9 +326,9 @@ Sensible returns a `configuration` error for a ref to an undefined name, for var
 }
 ```
 
-Sensible checks a ref when a field uses it, so it doesn't report a bad ref when you save the config, or in a field that it skips. When a ref fails, the field returns null. For a type variable, the following cases differ:
+Sensible checks a ref when a field uses it, so it doesn't report a bad ref when you save the config, or in a field that it skips. The following cases differ:
 
 - In a [Query Group](doc:query-group) method, all the fields in the query group return null.
 - In [cell rows](doc:cell-rows), a computed field returns null in each row. If you list the field in the Required Fields parameter, Sensible drops every row and reports no error.
 
-{/* tested claims {"ids": ["tv_undefined_ref", "tv_circular_definitions", "av_undefined_ref", "av_circular_definitions"]} */}
+{/* tested claims {"ids": ["tv_undefined_ref", "tv_circular_definitions"]} */}

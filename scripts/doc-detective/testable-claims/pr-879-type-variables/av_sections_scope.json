@@ -3,7 +3,7 @@
   "claim_id": "av_sections_scope",
   "docs_pr": 879,
   "page": "docs/Senseml reference/concepts/variables.md",
-  "section": "Where a variable is available",
+  "section": "Where an anchor variable is available",
   "claim": "Fields in sections don't see anchor definitions from outside the section, and see definitions in the section's own fields array.",
   "claim_kind": "scope and order",
   "verdict": "holds",

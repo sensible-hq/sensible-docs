@@ -3,7 +3,7 @@
   "claim_id": "av_circular_definitions",
   "docs_pr": 879,
   "page": "docs/Senseml reference/concepts/variables.md",
-  "section": "Troubleshooting",
+  "section": "Anchor variable errors",
   "claim": "Anchor definitions that refer to each other in a cycle return null for the field with a configuration error.",
   "claim_kind": "empty, null, or missing input",
   "verdict": "holds",

@@ -3,7 +3,7 @@
   "claim_id": "av_undefined_ref",
   "docs_pr": 879,
   "page": "docs/Senseml reference/concepts/variables.md",
-  "section": "Troubleshooting",
+  "section": "Anchor variable errors",
   "claim": "An anchor ref to an undefined name returns null for the field with a configuration error.",
   "claim_kind": "empty, null, or missing input",
   "verdict": "holds",

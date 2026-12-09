@@ -3,7 +3,7 @@
   "claim_id": "av_definition_before_field",
   "docs_pr": 879,
   "page": "docs/Senseml reference/concepts/variables.md",
-  "section": "Where a variable is available",
+  "section": "Where an anchor variable is available",
   "claim": "A field can use an anchor variable only if the definition comes before the field in the same fields array.",
   "claim_kind": "scope and order",
   "verdict": "holds",

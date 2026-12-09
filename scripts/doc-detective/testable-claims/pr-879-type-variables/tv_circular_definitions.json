@@ -3,7 +3,7 @@
   "claim_id": "tv_circular_definitions",
   "docs_pr": 879,
   "page": "docs/Senseml reference/concepts/variables.md",
-  "section": "Troubleshooting",
+  "section": "Type variable errors",
   "claim": "Definitions that refer to each other in a cycle return null for the field with a configuration error.",
   "claim_kind": "empty, null, or missing input",
   "verdict": "holds",
