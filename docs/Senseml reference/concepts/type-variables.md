@@ -14,9 +14,43 @@ next:
 
 Define a [type](doc:types) once and refer to it by name in every field that needs it. For example, if 19 fields in a config extract European-format amounts such as `24.000,50`, define the type once, so that a fix to the format is one edit instead of 19.
 
+## Define and use a type variable
+
+To name a type, add an entry to a `"fields"` array with `"type": "typeDefinition"`, a name, and the type's definition. The entry extracts nothing. To use the type, write `{"ref": "<name>"}` where you'd otherwise write the type:
+
+```json
+{
+  "fields": [
+    {
+      "type": "typeDefinition",
+      "name": "roundedAmount",
+      "definition": { "id": "number", "roundTo": 2 }
+    },
+    {
+      "id": "total",
+      "anchor": "total",
+      "type": { "ref": "roundedAmount" },
+      "method": { "id": "row" }
+    }
+  ]
+}
+```
+
+You can use a reference anywhere SenseML accepts a type:
+
+* a field's Type parameter, including computed fields
+* a table column's Type parameter
+* a property's type in the [List](doc:list) method
+* a query's Type parameter in the [Query Group](doc:query-group) method
+* the [Type Filters](doc:method#parameters) parameter
+* inside a [Compose](doc:types#compose) or [Any](doc:types#any) type
+* inside another type definition, so you can build a type from smaller named types
+
+A reference can't take other parameters. For example, Sensible rejects `{"ref": "roundedAmount", "roundTo": 0}`. To vary a named type for one field, define a second named type, or write the type inline.
+
 ## Extract amounts with decimal commas
 
-The following example defines a type that formats European-format amounts as numbers, and uses it on 2 table columns and 2 fields. The document writes thousands with periods or spaces and decimals with commas, for example, `24.000,50` and `24 000,50`. The `euAmount` type builds on 2 smaller named types, so each formatting step is also reusable on its own.
+The following example defines a type for amounts such as `24.000,50` and `24 000,50` once, builds it from 2 smaller named types, and uses it on 2 table columns and 2 fields.
 
 **Config**
 
@@ -160,3 +194,19 @@ The following image shows the example document used with this example config:
   }
 }
 ```
+
+## Where a type variable is visible
+
+Type variables follow the same rules as [anchor variables](doc:anchor-nuances):
+
+* **Order matters.** A field can use a named type only if the definition comes before the field in the same `"fields"` array. A definition can refer to definitions after it, as long as all of them come before the field that uses it.
+* **Conditional branches share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of the [Conditional](doc:conditional) method is visible to the fields after the conditional. So you can define the same name differently in each branch, for example, to format amounts differently for documents in English and in Spanish.
+* **Sections don't see definitions from outside.** In [sections](doc:sections), fields see only the definitions inside the section's `"fields"` array. To use a type in a section, define it inside the section.
+* **The [Add Computed Fields](doc:add-computed-fields) method doesn't see definitions from outside.** Define the type inside the method's `"fields"` array.
+* **Definitions don't cross configs.** Each config starts with no type variables.
+
+## Errors
+
+If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns a configuration error for that field, for example, `Undefined named type euAmont` or `Circular named type a -> b -> a`, and returns null for the field. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.
+
+Sensible checks a reference only when it extracts the field that uses it. So a field that Sensible skips, for example, in a conditional branch that doesn't run, reports no error, and Sensible doesn't check names when you save a config.

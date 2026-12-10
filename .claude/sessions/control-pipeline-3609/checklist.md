@@ -6,6 +6,7 @@ Engine PR: sensible-hq/sensible#3609
 Docs branch: named-types-control-3609
 Docs PR: sensible-docs#885
 Run mode: unattended "make your own decisions i won't monitor"
+Record store: grades, Gemini rounds, and effort records go to `/home/franc/experiment-records/control-pipeline-3609/`, not the private repo, because Frances asked this experiment not to touch sensible-docs-private. Every draft_grade.py, review.py, and effort.py command runs with `DOCS_EFFORT_DIR=/home/franc/experiment-records/control-pipeline-3609/docs-effort GEMINI_REVIEW_STORE=/home/franc/experiment-records/control-pipeline-3609/draft-grades`. The folder isn't a git clone, so nothing is pushed.
 
 Tick an item only when its skill has run and Frances has replied to the report. Steps 6 and 7 don't stop for her: tick each when its evidence block has no ❌ you can't explain. In an unattended run (`Run mode: unattended`, followed by what Frances said, quoted), tick it when its evidence block has no ❌ you can't explain, and record under the step each decision you made in her place. The checklist is an index: under each step, link the files it wrote, in backticks, rather than summarizing them, and in `Drew on:` name each input file and what the step took from it, such as the use case from the brief. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
 
@@ -35,11 +36,12 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Evidence note: the first check flagged the brief and the comment reference as read only in earlier steps; I re-read both in this step, and neither changed the page.
   - Drew on: `.claude/briefs/brief-type-variables.md` for the 19-field use case in the opening and the example's framing; `drafts/3609-example.md` for the commented config, used unchanged plus explanatory comments.
   - Decisions made in Frances's place: a new concept page beside Anchor variables rather than a section on Types, because the feature's syntax and scoping copy anchor variables. Example document: the engine PR's golden, which has no PII. Ran the example with `SENSIBLE_API_KEY` as the pipeline says. Heading "Extract amounts with decimal commas" rather than "Parse European-format amounts", which Vale flagged twice.
-- [ ] **5. Draft the docs** (`update-docs-from-pr`, from the step after "Identify affected docs")
-  - Pages changed:
-  - Vale and Jev judge results:
-  - Full style pass:
-  - Drew on:
+- [x] **5. Draft the docs** (`update-docs-from-pr`, from the step after "Identify affected docs")
+  - Pages changed: `docs/Senseml reference/concepts/type-variables.md`, `docs/Senseml reference/field-query-object/types.md`, `docs/Senseml reference/concepts/anchor-nuances.md`
+  - Vale and Jev judge results: Vale shows 0 errors and 0 warnings on the new page and on the changed lines of the other 2 pages. Jev: 1 advisory `unsure` on the new page's Errors heading (sensible-integrate-before-heading, p 0.32), kept because errors are a distinct topic with 2 paragraphs; 3 violations on types.md, all on existing lines 171, 278, and 512 that this PR doesn't touch, left alone.
+  - Full style pass: re-read every file in `.claude/style-guide/`, `.claude/preferences/editorial-preferences.md`, and `.claude/skills/revise-doc-style/SKILL.md` in this step; revise-doc-style cut the example intro to one sentence.
+  - Drew on: `.claude/briefs/brief-type-variables.md` for the reader's questions, which set the sections: syntax, where a ref can go, the no-extra-keys rule, scope, and errors; and for its exclusions: no per-method error table and no lookup limit.
+  - Decisions made in Frances's place: concept-template opening ("Define a type once…"), as concept pages allow, rather than the reference-page third-person fragment. types.md and anchor-nuances.md get one-sentence pointers only.
 - [ ] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
   - Iteration 0 commit:
 - [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
