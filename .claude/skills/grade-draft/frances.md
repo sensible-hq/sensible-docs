@@ -2,6 +2,8 @@
 
 The last grade of a draft, after every other grader. This invocation always stops for Frances, even in an unattended run, because her grades are the control and can't come from you. Show her no grade of yours or any other grader's, and no summary of their feedback, before she has saved hers.
 
+In an experiment run, add `--run <label>` after the PR number in each command below, and link the pages on the run's branch.
+
 ## Step 1 — Save your guess of her grades
 
 The final draft is the docs PR's head commit. If you changed `docs/` after your latest iteration, grade the new commit first with the `claude` invocation in `SKILL.md`, as the next iteration. Then guess what Frances will answer to each of the five questions, and save the guess; it goes with your latest iteration:

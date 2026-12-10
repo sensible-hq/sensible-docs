@@ -1,0 +1,117 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "add_doc_tests": {
+      "type": "noul",
+      "noul": 0.04
+    },
+    "api_spec": {
+      "type": "noul",
+      "noul": 0.13
+    },
+    "blog_how_to_parse_x": {
+      "type": "noul",
+      "noul": 0.18
+    },
+    "blog_short": {
+      "type": "noul",
+      "noul": 0.05
+    },
+    "changelog": {
+      "type": "noul",
+      "noul": 0.07
+    },
+    "close_docs_pr": {
+      "type": "noul",
+      "noul": 0.04
+    },
+    "create_concept_doc": {
+      "type": "noul",
+      "noul": 0.03
+    },
+    "create_docs_example": {
+      "type": "noul",
+      "noul": 0.63
+    },
+    "create_new_doc": {
+      "type": "noul",
+      "noul": 0.97
+    },
+    "docs_checker": {
+      "type": "noul",
+      "noul": 0.06
+    },
+    "effort_report": {
+      "type": "noul",
+      "noul": 0.02
+    },
+    "experiment_run": {
+      "type": "noul",
+      "noul": 0.04
+    },
+    "extract_testable_claims": {
+      "type": "noul",
+      "noul": 0.09
+    },
+    "gemini_review": {
+      "type": "noul",
+      "noul": 0.06
+    },
+    "grade_draft": {
+      "type": "noul",
+      "noul": 0.04
+    },
+    "integration_guide_generator": {
+      "type": "noul",
+      "noul": 0.4
+    },
+    "json5_commenter": {
+      "type": "noul",
+      "noul": 0.08
+    },
+    "mcp_search_eval": {
+      "type": "noul",
+      "noul": 0.06
+    },
+    "pipeline_for_pr": {
+      "type": "noul",
+      "noul": 0.37
+    },
+    "quickbooks": {
+      "type": "noul",
+      "noul": 0.02
+    },
+    "research_feature": {
+      "type": "noul",
+      "noul": 0.63
+    },
+    "revise_doc_style": {
+      "type": "noul",
+      "noul": 0.12
+    },
+    "style_guide_generator_senseml": {
+      "type": "noul",
+      "noul": 0.41
+    },
+    "update_docs_from_pr": {
+      "type": "noul",
+      "noul": 0.08
+    },
+    "update_existing_doc": {
+      "type": "noul",
+      "noul": 0.04
+    },
+    "update_pipeline": {
+      "type": "noul",
+      "noul": 0.03
+    },
+    "upload_pr_extractor": {
+      "type": "noul",
+      "noul": 0.07
+    }
+  },
+  "usage": {
+    "input_tokens": 4353,
+    "output_tokens": 504
+  }
+}

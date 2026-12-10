@@ -562,3 +562,109 @@ def test_prompts_live_in_files_and_fill_every_placeholder():
     assert set(view_pr["parameters"]["properties"]["repo"]["enum"]) == review.PR_REPOS
     rubric = {"questions": [("a", ""), ("b", "")], "threshold": 0.7}
     assert review.schema(rubric)["properties"]["questions"]["items"]["properties"]["key"]["enum"] == ["a", "b"]
+
+
+# --- experiment runs --------------------------------------------------------------------------------------
+
+RUN = "no-style"
+
+
+def run_record(world, run=RUN, **extra):
+    """The run's record as draft_grade.py starts it: the run object and Claude's iteration 0 of the draft commit."""
+    record = json.loads((FIXTURES / "record-iterations.json").read_text())
+    first = record["claude"]["iterations"][0]
+    record["claude"]["iterations"] = [{**first, "commit": git(world.wt, "rev-parse", "--short", "HEAD").strip()}]
+    record["run"] = {"label": run, "started": "2026-12-10T18:00:00+00:00", "note": "is the style pass worth it?",
+                     "skipped": ["step 5 full style pass: the control"]}
+    record.update(extra)
+    path = world.store / "records" / "runs" / run / "pr-9.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record))
+    return path
+
+
+def run_args(world, k=1, *extra):
+    session = world.wt / ".claude/sessions/run-no-style"
+    session.mkdir(parents=True, exist_ok=True)
+    return ["9", "--engine-pr", "4321", "--round", str(k), "--worktree", str(world.wt), "--session-dir",
+            str(session), "--store", str(world.store), "--rubric", str(world.rubric), *extra]
+
+
+def test_a_runs_round_saves_to_its_own_record_and_leaves_the_main_one(world, monkeypatch):
+    world.frances_grades()  # the main run is over, which refuses any round in it
+    main = world.store / "records/pr-9.json"
+    before = main.read_bytes()
+    path = run_record(world)
+    assert review.main(run_args(world, 1, "--run", RUN), passing_poster()) == 1
+    assert main.read_bytes() == before
+    record = json.loads(path.read_text())
+    assert [r["round"] for r in record["gemini"]["rounds"]] == [1] and record["run"]["label"] == RUN
+    assert (world.wt / ".claude/sessions/run-no-style/gemini-review-round-1.md").is_file()
+    assert not (world.session / "gemini-review-round-1.md").exists()
+    monkeypatch.setenv("DOCS_EVAL_RUN", RUN)  # the environment names the same run, so round 1 is already saved
+    assert review.main(run_args(world), Poster()) == 2
+
+
+def test_every_refusal_applies_within_the_run(world, capsys):
+    assert review.main(run_args(world, 1, "--run", RUN), Poster()) == 2
+    assert "#9 in run `no-style` has no Claude iteration 0" in capsys.readouterr().err
+    run_record(world, frances={"at": "x", "rubric": "draft-grade-v2", "commit": "abc1234", "grades": [0.5] * 5})
+    assert review.main(run_args(world, 1, "--run", RUN), Poster()) == 2
+    assert "Frances already graded #9 in run `no-style`" in capsys.readouterr().err
+    assert review.main(world.args(), passing_poster()) == 1  # the main run's round 1 is unaffected
+
+
+def test_a_round_that_would_start_a_runs_record_needs_a_note_before_gemini_is_called(world, capsys):
+    args = run_args(world, 1, "--run", RUN, "--no-grade-check")
+    assert review.main(args, Poster()) == 2  # an empty Poster would fail if Gemini were called
+    assert "--run-note" in capsys.readouterr().err
+    assert review.main(args + ["--run-note", "no grades in this run", "--skip", "step 6: control"],
+                       passing_poster()) == 1
+    record = json.loads((world.store / "records/runs/no-style/pr-9.json").read_text())
+    assert record["run"]["note"] == "no grades in this run" and record["run"]["skipped"] == ["step 6: control"]
+
+
+def test_a_bad_label_is_refused(world, capsys):
+    assert review.main(world.args(1, "--run", "No Style"), Poster()) == 2
+    assert "isn't a run label" in capsys.readouterr().err
+
+
+def test_commit_messages_name_the_run(world, monkeypatch):
+    messages = []
+    monkeypatch.setattr(review, "private_store", lambda: (lambda store: None, lambda store, msg: messages.append(msg)))
+    run_record(world)
+    review.main(run_args(world, 1, "--run", RUN), passing_poster())
+    review.main(world.args(), passing_poster())
+    assert messages == ["#9 (run no-style): Gemini review round 1 failed", "#9: Gemini review round 1 failed"]
+
+
+def test_the_session_folder_is_the_runs_checklist(world, capsys):
+    sessions = world.wt / ".claude/sessions"
+    for folder, line in (("a-main", "Experiment run: none"), ("b-run", "Experiment run: no-style"),
+                         ("c-other", "Experiment run: other"), ("d-old", None)):
+        (sessions / folder).mkdir(parents=True, exist_ok=True)
+        text = "# Checklist: pipeline for sensible#4321\n\n" + (line + "\n" if line else "")
+        (sessions / folder / "checklist.md").write_text(text)
+    assert review.find_session_dir(world.wt, 4321) == sessions / "a-main"
+    assert review.find_session_dir(world.wt, 4321, "no-style") == sessions / "b-run"
+    (sessions / "a-main/checklist.md").unlink()
+    assert review.find_session_dir(world.wt, 4321) == sessions / "d-old"  # a checklist from before experiment runs
+    with pytest.raises(review.Refused, match="run `missing`'s"):
+        review.find_session_dir(world.wt, 4321, "missing")
+
+
+def test_the_worktree_is_the_runs_branch(world, monkeypatch):
+    calls = []
+
+    def fake_run(cmd, cwd=None, timeout=60):
+        calls.append(cmd)
+        out = ('{"headRefName": "fe_batch_docs"}' if cmd[0] == "gh" else
+               "worktree /w/main\nbranch refs/heads/v0\n\nworktree /w/docs\nbranch refs/heads/fe_batch_docs\n\n"
+               "worktree /w/run\nbranch refs/heads/fe_batch_docs-run-no-style\n")
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+    monkeypatch.setattr(review, "run", fake_run)
+    assert review.find_worktree(9) == Path("/w/docs")
+    assert review.find_worktree(9, "no-style") == Path("/w/run")
+    with pytest.raises(review.Refused, match="fe_batch_docs-run-other"):
+        review.find_worktree(9, "other")

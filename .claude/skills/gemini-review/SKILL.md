@@ -18,7 +18,7 @@ From the docs worktree, run:
 python3 scripts/gemini_review/review.py <docs-pr> --engine-pr <engine-pr> --round <k>
 ```
 
-Start at round 1. The script finds the worktree from the docs PR's branch and the session folder from the pipeline checklist; outside a pipeline run, pass `--worktree` and `--session-dir`. It writes the feedback file, `.claude/sessions/<run>/gemini-review-round-<k>.md`. Exit 0 means the round passed, 1 that it failed, 2 that the script refused the round and says why, and 3 that Gemini's reply never matched the schema or the call failed. On 3, no feedback file is written; rerun the same round once, and if it fails again, stop and tell Frances.
+Start at round 1. The script finds the worktree from the docs PR's branch and the session folder from the pipeline checklist; outside a pipeline run, pass `--worktree` and `--session-dir`. In an experiment run, add `--run <label>`: the script then reads and writes the run's record, and finds the run's `<branch>-run-<label>` worktree and its checklist. It writes the feedback file, `.claude/sessions/<run>/gemini-review-round-<k>.md`. Exit 0 means the round passed, 1 that it failed, 2 that the script refused the round and says why, and 3 that Gemini's reply never matched the schema or the call failed. On 3, no feedback file is written; rerun the same round once, and if it fails again, stop and tell Frances.
 
 Read the feedback file in full. If the round passed, or round 3 failed, go to Step 5.
 

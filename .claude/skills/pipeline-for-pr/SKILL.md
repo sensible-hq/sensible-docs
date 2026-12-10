@@ -38,11 +38,22 @@ Frances may start a run, or switch one, to unattended, for example by saying she
 
 Everything else stays the same: each step follows its skill in full, the evidence check and the `Stop` hook work as in an attended run, and a skipped step still gets its `Skipped:` line.
 
+## Experiment runs
+
+An experiment run re-runs the pipeline on a PR that already has a main run, to test what a change does to the result, such as drafting without the full style pass. Frances starts one by saying she's running an experiment; set it up with `.claude/skills/experiment-run/SKILL.md`, then run the steps here. Its checklist's `Experiment run:` line names its label, and `Skipped on purpose:` lists each step or resource it skips as a control, with the reason, before step 1 starts. A controlled skip is part of the experiment, not a failure. Only Frances chooses what an experiment skips.
+
+In an experiment run:
+- Don't run a step skipped on purpose. It needs no evidence block, the evidence check shows it as ⏭️ with the reason, and a later step's gate on it passes. If a later step reads its files, fill the skipped step's fields with the main run's files, such as the settled config, and copy them into the run's worktree; otherwise the later step's read and `Drew on:` checks fail, and say after its block that they fail because of the skip.
+- Run a step that uses a resource skipped on purpose, such as Vale in step 5, without that resource. Its check shows ⏭️ with the reason, and the step's report says what was left out.
+- Pass `--run <label>` to every `draft_grade.py`, `review.py`, and `effort.py` command, after the subcommand and PR number, or put `DOCS_EVAL_RUN=<label>` in the same command. The evidence check fails a command that saved to another run's record. Without the label, a save goes to the main run's record, where the main run's refusals block it.
+- Steps 6 and 8, the grades, are the measurement, so an experiment doesn't skip them.
+- Step 4 pushes the branch and opens no PR. Steps 11 and 12 are skipped on purpose in every experiment: an experiment branch is never merged, and `effort.py` measures a merged PR. The comparison is in the records, not in a review.
+
 ## Handoffs
 
 Steps hand off through files, not through chat. Each step below has a **Reads:** line, the files it must read before it starts its work, and a **Writes:** line, the files it leaves for later steps. List each written file in backticks in the step's checklist field, so the checklist is an index of the run's files rather than a summary of them. In each step that reads an earlier step's files, fill the `Drew on:` field: name each input file and what you took from it, such as the use case from the brief. The evidence check looks for each written file, a full read of each input in the consuming step, and each input named in `Drew on:`. A read proves you opened the file, not that you used it, so `Drew on:` has to say what you used.
 
-Keep one docs branch, one worktree, and one docs PR for the whole run. Step 4 creates them, and every later step reuses them.
+Keep one docs branch, one worktree, and one docs PR for the whole run. Step 4 creates them, and every later step reuses them. An experiment run has its own branch and worktree, which `experiment-run` creates, and no PR.
 
 Before step 1, copy `checklist-template.md` from this skill's folder to `.claude/sessions/<session-name>/checklist.md`, fill in its header, and replace every `<engine-pr>` with the PR number. Tick a step only after its skill has run and Frances has replied to the report, or, in an unattended run, after its evidence block has no ❌ you can't explain. Steps 6 and 7 don't wait for her reply in any run: tick each when its evidence block has no ❌ you can't explain. Under each step, link the files the step wrote. A skipped step stays unticked, with a `Skipped:` line under it giving the reason. If the run moves to a new session, add that session's ID to the `Claude Code session ID:` line, separated by a comma, so the evidence check reads every session's transcript. Until step 4 creates the worktree, keep the checklist and the briefs in the main checkout. Then move them into the worktree and commit them with the step 4 commit. Commit it again whenever a step is ticked. When Frances asks where the run stands, answer from the checklist.
 

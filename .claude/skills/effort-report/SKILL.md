@@ -9,7 +9,7 @@ The script does the measuring; this skill runs it, shows the result, and records
 
 ## Step 1 — Run it
 
-- `list` as the argument: run `python3 scripts/docs_pr_metrics/effort.py list` from the repo root, show the table, and stop.
+- `list` as the argument: run `python3 scripts/docs_pr_metrics/effort.py list` from the repo root, show the table, and stop. Its Run column names the main run or an experiment run; `--run <label>` keeps one run.
 - A PR number: run `python3 scripts/docs_pr_metrics/effort.py report <N>` from the repo root, or from any worktree. It needs `TYPESAFE_API_KEY` for Jev; if it's missing, run `source ~/.bashrc` first. A rerun answers from recorded Jev responses where it can, and keeps an earlier check.
 - No argument: ask for the PR number.
 
