@@ -1,16 +1,57 @@
 # What scripts/pipeline/step_evidence.py checks for each step of pipeline-for-pr.
 # Kinds and placeholders are described in design/pipeline-step-evidence/design.md.
-# Placeholders: {engine_pr}, {docs_pr}, {branch}. A check whose placeholder has no value yet is unverified.
+# Placeholders: {engine_pr}, {docs_pr}, {branch}, and {field:Name}, each path in backticks in the checklist field
+# with that name. A check whose placeholder has no value yet is unverified.
 
+# Handoffs: each step's Writes are checked with a `file` check on the paths in its checklist field, and each later
+# step's Reads with a `read` check of those paths in its own window. A `cites` check proves the step's `Drew on:`
+# field names each input file. A read proves the file was opened, not that it was used.
+
+# A `read` check of a step's skill file opens the step's window. A `read` with `opens_window: false`, or with a glob
+# path, is a file the step must read in its window but that doesn't open it, such as the style guides.
+
+# Step 1 follows research-feature in full, then the "Identify affected docs" step of update-docs-from-pr.
+# research-feature asks for at least 2 phrasings per source, so the Notion and Slack searches need 2 distinct calls
+# each. A `gh search` or `gh pr list` counts only as a command, not as text inside a heredoc or string, and only with
+# the repo in the same command: by name or as $APP_REPO or $ENGINE_REPO.
 1:
+  - kind: read
+    path: .claude/skills/research-feature/SKILL.md
   - kind: read
     path: .claude/skills/update-docs-from-pr/SKILL.md
   - kind: bash
     label: Fetched the engine PR's state
     pattern: 'gh pr view\s+{engine_pr}\b'
   - kind: bash
+    label: Searched the app repo for UI changes
+    pattern: '(?:^|[;&|(\n]|\bdo|\bthen)\s*gh search (?:code|prs|issues)\b[^;&|\n]*(?:sensible-hq/sensible-app\b|\$\{?APP_REPO\b)'
+  - kind: tool
+    label: Searched Notion
+    name: 'mcp__\w*Notion\w*__notion-search'
+    min: 2
+  - kind: tool
+    label: Searched Slack
+    name: 'mcp__\w*Slack\w*__slack_search_public(_and_private)?'
+    min: 2
+  - kind: bash
+    label: Searched engine repo issues or PRs
+    pattern: '(?:^|[;&|(\n]|\bdo|\bthen)\s*gh search (?:issues|prs)\b[^;&|\n]*(?:sensible-hq/sensible(?![-\w])|\$\{?ENGINE_REPO\b)'
+  - kind: bash
+    label: Listed open engine PRs with their changed files
+    pattern: '(?:^|[;&|(\n]|\bdo|\bthen)\s*gh pr list\b(?=[^;&|\n]*(?:sensible-hq/sensible(?![-\w])|\$\{?ENGINE_REPO\b))(?=[^;&|\n]*--json[= ][^;&|\n]*\bfiles\b)(?![^;&|\n]*--state[= ]+(?:closed|merged)\b)'
+  - kind: bash
     label: Searched for an existing docs PR
     pattern: 'gh pr list.*sensible#{engine_pr}\b'
+  - kind: file
+    label: Wrote the brief, with the research
+    root: any
+    path: '{field:Brief}'
+    contains: '^## Research'
+  - kind: file
+    label: The brief lists related engine PRs
+    root: any
+    path: '{field:Brief}'
+    contains: '^### Related engine PRs'
   - kind: checklist
 
 2:
@@ -19,6 +60,16 @@
   - kind: bash
     label: Ran the upload script
     pattern: 'upload_pr_extractor\.py'
+  - kind: read
+    label: Read the brief
+    path: '{field:Brief}'
+  - kind: file
+    label: Saved the settled config
+    root: main
+    path: '{field:Settled config}'
+  - kind: cites
+    label: '`Drew on:` names the brief'
+    inputs: ['{field:Brief}']
   - kind: checklist
 
 3:
@@ -33,23 +84,61 @@
     label: Example draft has comments
     root: main
     path: drafts/{engine_pr}-example.md
-    contains: '//'
+    contains: '/\*|//'
+  - kind: read
+    label: Read the settled config
+    path: '{field:Settled config}'
+  - kind: cites
+    label: '`Drew on:` names the settled config'
+    inputs: ['{field:Settled config}']
   - kind: checklist
 
+# Steps 4 and 5 commit docs, so they need the full style pass that CLAUDE.md requires before a docs commit.
 4:
   - kind: read
     path: .claude/skills/create-docs-example/SKILL.md
+  - kind: read
+    label: Read every style guide in `.claude/style-guide/`
+    path: .claude/style-guide/*.md
+  - kind: read
+    path: .claude/preferences/editorial-preferences.md
+    opens_window: false
+  - kind: read
+    path: .claude/skills/revise-doc-style/SKILL.md
+    opens_window: false
   - kind: commit
     label: Committed a docs change on the docs branch
     path: docs/
   - kind: pr_body
     label: Docs PR body lists the engine PR
     pattern: 'sensible-hq/sensible#{engine_pr}\b'
+  - kind: read
+    label: Read the brief
+    path: '{field:Brief}'
+  - kind: read
+    label: Read the example draft
+    path: '{field:Draft}'
+  - kind: file
+    label: Wrote the example page
+    root: worktree
+    path: '{field:Page}'
+  - kind: cites
+    label: '`Drew on:` names the brief and the example draft'
+    inputs: ['{field:Brief}', '{field:Draft}']
   - kind: checklist
 
 5:
   - kind: read
     path: .claude/skills/update-docs-from-pr/SKILL.md
+  - kind: read
+    label: Read every style guide in `.claude/style-guide/`
+    path: .claude/style-guide/*.md
+  - kind: read
+    path: .claude/preferences/editorial-preferences.md
+    opens_window: false
+  - kind: read
+    path: .claude/skills/revise-doc-style/SKILL.md
+    opens_window: false
   - kind: bash
     label: Ran Vale on the changed pages
     pattern: '\bvale\b.*docs/'
@@ -59,17 +148,51 @@
   - kind: commit
     label: Committed the docs draft
     path: docs/
+  - kind: read
+    label: Read the brief
+    path: '{field:Brief}'
+  - kind: file
+    label: The changed pages exist
+    root: worktree
+    path: '{field:Pages changed}'
+  - kind: cites
+    label: '`Drew on:` names the brief'
+    inputs: ['{field:Brief}']
   - kind: checklist
 
+# Step 6 runs grade-draft: Claude's blind grades, then Frances's. Her grades stop even an unattended run. Claude's
+# grades go in on the command line, so the block doesn't show that command: the report comes before she grades.
 6:
+  - kind: read
+    path: .claude/skills/grade-draft/SKILL.md
+  - kind: bash
+    label: Saved Claude's blind grades
+    pattern: 'draft_grade\.py claude\s+{docs_pr}\b'
+    show_command: false
+  - kind: bash
+    label: Saved Frances's grades
+    pattern: 'draft_grade\.py frances\s+{docs_pr}\b'
+  - kind: read
+    label: Read the changed pages
+    path: '{field:Pages changed}'
+  - kind: checklist
+
+7:
   - kind: read
     path: .claude/skills/extract-testable-claims/SKILL.md
   - kind: bash
     label: Scored the claims
     pattern: 'score_claims\.py'
+  - kind: read
+    label: Read the changed pages
+    path: '{field:Pages changed}'
+  - kind: file
+    label: Wrote the claim records
+    root: worktree
+    path: '{field:Records}*.json'
   - kind: checklist
 
-7:
+8:
   - kind: read
     path: .claude/skills/add-doc-tests/SKILL.md
   - kind: file
@@ -82,13 +205,16 @@
   - kind: commit
     label: Committed the tests
     path: docs/
+  - kind: read
+    label: Read the claim records
+    path: '{field:Records}*.json'
   - kind: checklist
 
-# Step 8 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
-8:
-  - kind: checklist
-
+# Step 9 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
 9:
+  - kind: checklist
+
+10:
   - kind: read
     path: .claude/skills/effort-report/SKILL.md
   - kind: bash

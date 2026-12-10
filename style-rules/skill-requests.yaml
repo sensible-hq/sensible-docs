@@ -79,6 +79,10 @@
   expect: research-feature
 - request: 'Who asked for capped extraction errors, and what problem does it solve for them?'
   expect: research-feature
+- request: 'The last pipeline run kept adapting step 2 and the evidence checker missed its reads; fix the pipeline so the next run does better'
+  expect: update-pipeline
+- request: 'Change pipeline-for-pr so a step''s evidence also checks the style pass, and update the checker and its tests'
+  expect: update-pipeline
 - request: 'Fix the typo in the README'
   expect: none
 - request: 'What does the Fingerprint parameter do?'

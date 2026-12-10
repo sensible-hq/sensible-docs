@@ -66,6 +66,11 @@ class World:
         self.records.append({"type": "assistant", "timestamp": ts, "message": {"content": content}})
         self.transcript.write_text("".join(json.dumps(r) + "\n" for r in self.records))
 
+    def tool(self, ts: str, name: str, **inp):
+        self.records.append({"type": "assistant", "timestamp": ts, "message": {"content": [
+            {"type": "tool_use", "id": f"toolu_{len(self.records)}", "name": name, "input": inp}]}})
+        self.transcript.write_text("".join(json.dumps(r) + "\n" for r in self.records))
+
     def gh_body(self, body: str):
         gh = self.bin / "gh"
         gh.write_text("#!/bin/sh\ncat <<'EOF'\n" + json.dumps({"body": body, "url": "https://example/pr/9"}) + "\nEOF\n")
@@ -96,23 +101,118 @@ def statuses(outcome):
     return [(r["label"], r["status"]) for r in outcome["results"]]
 
 
+UPDATE_DOCS_READ = "Read `.claude/skills/update-docs-from-pr/SKILL.md`"
+
+
+BRIEF = ".claude/briefs/brief-a.md"
 STEP1_FIELDS = {"Merged into the engine's default branch, or still in an open PR": "merged",
-                "Affected pages": "docs/a.md", "Existing docs PR, if any": "none", "Extractor directories": "none"}
+                "Affected pages": "`docs/a.md`", "Existing docs PR, if any": "none", "Extractor directories": "none"}
+
+
+def write_brief(world, text="# User brief: A\n\n## Research\n\n### Related engine PRs\n\nNone.\n"):
+    path = world.repo / BRIEF
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return path
+NOTION = "mcp__claude_ai_Notion__notion-search"
+SLACK = "mcp__claude_ai_Slack__slack_search_public_and_private"
+
+
+def research(world, day="2026-11-24"):
+    """A full step 1: research-feature's reads and searches, then update-docs-from-pr's."""
+    world.say(f"{day}T10:00:00Z", ("Read", "/x/repo/.claude/skills/research-feature/SKILL.md"))
+    world.say(f"{day}T10:01:00Z", ("Bash", "gh pr view 4321 --repo sensible-hq/sensible --json state"))
+    world.say(f"{day}T10:02:00Z", ("Bash", 'gh search code "page_range" --repo "$APP_REPO"'))
+    world.tool(f"{day}T10:03:00Z", NOTION, query="page range")
+    world.tool(f"{day}T10:04:00Z", NOTION, query="unmatched pages dropped")
+    world.tool(f"{day}T10:05:00Z", SLACK, query="page range")
+    world.tool(f"{day}T10:06:00Z", SLACK, query="pages dropped from portfolio")
+    world.say(f"{day}T10:07:00Z", ("Bash", 'gh search issues "page range" --repo sensible-hq/sensible'))
+    world.say(f"{day}T10:07:30Z", ("Bash", 'gh pr list --repo "$ENGINE_REPO" --state open --json number,title,files'))
+    world.say(f"{day}T10:08:00Z", ("Read", "/x/repo/.claude/skills/update-docs-from-pr/SKILL.md"))
+    world.say(f"{day}T10:09:00Z", ("Bash", 'gh pr list --repo x --state all --search "sensible#4321"'))
 
 
 def test_step1_passes_with_links_to_the_transcript(world):
-    world.say("2026-11-24T10:00:00Z", ("Read", "/x/repo/.claude/skills/update-docs-from-pr/SKILL.md"))
-    world.say("2026-11-24T10:01:00Z", ("Bash", "gh pr view 4321 --repo sensible-hq/sensible --json state"))
-    world.say("2026-11-24T10:02:00Z", ("Bash", 'gh pr list --repo x --state all --search "sensible#4321"'))
+    research(world)
+    brief = write_brief(world)
     world.write_checklist(fields=STEP1_FIELDS)
+    world.checklist.write_text(world.checklist.read_text().replace("`.claude/briefs/brief-<slug>.md`", f"`{BRIEF}`"))
     code, out = world.script()
     assert code == 0, out
     assert out["step"] == 1
-    links = [r["link"] for r in out["results"]]
-    assert links[:3] == [f"{world.transcript}:1", f"{world.transcript}:2", f"{world.transcript}:3"]
+    t = world.transcript
+    assert [r["link"] for r in out["results"]][:11] == [f"{t}:{n}" for n in (1, 10, 2, 3, 4, 6, 8, 9, 11)] + [
+        f"{brief}:3", f"{brief}:5"]
+
+
+def test_step1_needs_both_skill_files_read(world):
+    research(world)
+    world.records = [r for r in world.records if "research-feature" not in json.dumps(r)]
+    world.say("2026-11-24T10:10:00Z", ("text", "done"))
+    _, out = world.script()
+    result = dict(statuses(out))
+    assert result["Read `.claude/skills/research-feature/SKILL.md`"] == "missing"
+    assert result["Read `.claude/skills/update-docs-from-pr/SKILL.md`"] == "pass"
+
+
+# --- tool checks ---------------------------------------------------------------------------------------------
+
+def test_tool_check_passes_with_two_distinct_searches(world):
+    research(world)
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}
+    assert result["Searched Notion"]["status"] == "pass"
+    assert result["Searched Notion"]["detail"] == "2 distinct call(s)"
+    assert result["Searched Slack"]["link"] == f"{world.transcript}:6"
+
+
+def test_tool_check_fails_without_the_tool(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.tool("2026-11-24T10:01:00Z", "mcp__claude_ai_Notion__notion-search-agents", query="page range")
+    world.tool("2026-11-24T10:02:00Z", "mcp__claude_ai_Notion__notion-fetch", id="abc")
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}
+    assert result["Searched Notion"]["status"] == "missing"  # a longer tool name or a fetch isn't a search
+    assert result["Searched Notion"]["detail"].startswith("0 of 2")
+    assert result["Searched Slack"]["status"] == "missing"
+
+
+def test_tool_check_below_the_minimum_count(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.tool("2026-11-24T10:01:00Z", NOTION, query="page range")
+    world.tool("2026-11-24T10:02:00Z", NOTION, query="page range")  # the same search again isn't a new phrasing
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}
+    assert result["Searched Notion"]["status"] == "missing"
+    assert result["Searched Notion"]["detail"].startswith("1 of 2")
+    assert result["Searched Notion"]["link"] == f"{world.transcript}:2"
+
+
+def test_tool_calls_before_the_step_window_dont_count(world):
+    world.tool("2026-11-24T09:00:00Z", NOTION, query="page range")
+    world.tool("2026-11-24T09:01:00Z", NOTION, query="unmatched pages")
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.tool("2026-11-24T10:01:00Z", NOTION, query="page range")
+    _, out = world.script()
+    assert dict(statuses(out))["Searched Notion"] == "missing"
+
+
+def test_tool_check_input_pattern_and_placeholders(world, monkeypatch):
+    sys.path.insert(0, str(SCRIPT.parent))
+    import step_evidence as se
+    world.tool("2026-11-24T10:00:00Z", SLACK, query="sensible#4321 page range")
+    world.tool("2026-11-24T10:01:00Z", SLACK, query="page range")
+    events = se.load_events([world.transcript])
+    assert [(e.kind, e.value) for e in events] == [("tool", SLACK), ("tool", SLACK)]
+    ctx = {"checklist": {"engine_pr": "4321"}, "events": events, "start": None}
+    c = {"kind": "tool", "label": "L", "name": SLACK, "input": "sensible#{engine_pr}"}
+    assert se.check({**c, "min": 1}, ctx).status == "pass"
+    assert se.check({**c, "min": 2}, ctx).status == "missing"
 
 
 def test_missing_evidence_is_reported_with_the_empty_checklist_field(world):
+    world.say("2026-11-24T09:59:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
     world.say("2026-11-24T10:00:00Z", ("Bash", "gh pr view 9999"))
     code, out = world.script()
     assert code == 1
@@ -131,9 +231,8 @@ def test_a_reread_is_needed_for_a_later_step_using_the_same_skill(world):
     world.say("2026-11-24T10:20:00Z", ("Bash", "cat .claude/skills/json5-commenter/SKILL.md"))
     world.say("2026-11-24T10:30:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
     world.write_checklist(ticked=(1, 2, 3, 4))
-    _, out = world.script()
-    assert out["step"] == 5
-    assert out["results"][0]["status"] == "missing"
+    code, out = world.script()
+    assert (code, out["step"], out["started"]) == (0, 5, False)  # step 1's read doesn't start step 5
     world.say("2026-11-24T10:40:00Z", ("Read", "/r/.claude/skills/update-docs-from-pr/SKILL.md"))
     _, out = world.script()
     assert out["results"][0]["status"] == "pass"
@@ -152,18 +251,65 @@ def test_a_reread_is_needed_for_a_later_step_using_the_same_skill(world):
     ("Bash", "cd /r && cat .claude/skills/update-docs-from-pr/SKILL.md", True),
 ])
 def test_only_a_whole_file_read_of_the_skill_counts(world, kind, value, counts):
+    world.say("2026-11-24T09:59:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
     world.say("2026-11-24T10:00:00Z", (kind, value))
     _, out = world.script()
-    assert (out["results"][0]["status"] == "pass") is counts
+    assert (dict(statuses(out))[UPDATE_DOCS_READ] == "pass") is counts
+
+
+def partial_read(world, ts, path, **span):
+    world.records.append({"type": "assistant", "timestamp": ts, "message": {"content": [
+        {"type": "tool_use", "name": "Read", "input": {"file_path": path, **span}}]}})
+    world.transcript.write_text("".join(json.dumps(r) + "\n" for r in world.records))
+
+
+UPDATE_DOCS = "/r/.claude/skills/update-docs-from-pr/SKILL.md"
+UPDATE_DOCS_LINES = len((REPO / ".claude/skills/update-docs-from-pr/SKILL.md").read_text().splitlines())
 
 
 def test_a_partial_read_tool_call_doesnt_count(world):
-    world.records.append({"type": "assistant", "timestamp": "2026-11-24T10:00:00Z", "message": {"content": [
-        {"type": "tool_use", "name": "Read",
-         "input": {"file_path": "/r/.claude/skills/update-docs-from-pr/SKILL.md", "offset": 100, "limit": 20}}]}})
-    world.say("2026-11-24T10:00:01Z", ("text", "ok"))
+    world.say("2026-11-24T09:59:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    partial_read(world, "2026-11-24T10:00:00Z", UPDATE_DOCS, offset=100, limit=20)
     _, out = world.script()
-    assert out["results"][0]["status"] == "missing"
+    assert dict(statuses(out))[UPDATE_DOCS_READ] == "missing"
+
+
+def test_partial_reads_that_cover_every_line_count_as_a_full_read(world):
+    # The sensible#3557 run read update-docs-from-pr from line 80 to the end, then its first 79 lines.
+    world.say("2026-11-24T09:59:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    partial_read(world, "2026-11-24T10:00:00Z", UPDATE_DOCS, offset=80)
+    _, out = world.script()
+    assert dict(statuses(out))[UPDATE_DOCS_READ] == "missing"
+    partial_read(world, "2026-11-24T10:01:00Z", UPDATE_DOCS, limit=79)
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}[UPDATE_DOCS_READ]
+    assert result["status"] == "pass"
+    assert result["link"] == f"{world.transcript}:3"  # the read that completed the file
+
+
+def test_partial_reads_with_a_gap_dont_count(world):
+    world.say("2026-11-24T09:59:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    partial_read(world, "2026-11-24T10:00:00Z", UPDATE_DOCS, offset=81)
+    partial_read(world, "2026-11-24T10:01:00Z", UPDATE_DOCS, limit=79)  # line 80 is never read
+    _, out = world.script()
+    assert dict(statuses(out))[UPDATE_DOCS_READ] == "missing"
+    partial_read(world, "2026-11-24T10:02:00Z", UPDATE_DOCS, offset=80, limit=1)
+    _, out = world.script()
+    assert dict(statuses(out))[UPDATE_DOCS_READ] == "pass"
+
+
+def test_partial_reads_open_a_steps_window(world):
+    # Step 5's read in parts opens its window, so step 1's earlier read doesn't stand in for it.
+    world.say("2026-11-24T10:00:00Z", ("Read", UPDATE_DOCS))
+    for n, skill in enumerate(["upload-pr-extractor", "json5-commenter", "create-docs-example"], 1):
+        world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
+    partial_read(world, "2026-11-24T10:05:00Z", UPDATE_DOCS, offset=80)
+    partial_read(world, "2026-11-24T10:06:00Z", UPDATE_DOCS, limit=79)
+    world.write_checklist(ticked=(1, 2, 3, 4))
+    _, out = world.script()
+    assert out["started"] is True
+    assert out["results"][0]["link"] == f"{world.transcript}:6"
+    assert UPDATE_DOCS_LINES > 79
 
 
 def test_transcripts_are_found_by_session_id_without_a_path(world):
@@ -171,7 +317,7 @@ def test_transcripts_are_found_by_session_id_without_a_path(world):
     out = subprocess.run([sys.executable, str(SCRIPT), "--checklist", str(world.checklist), "--json"],
                          capture_output=True, text=True,
                          env={**world.env(), "CLAUDE_PROJECTS_DIR": str(world.transcript.parent.parent)})
-    assert json.loads(out.stdout)["results"][0]["status"] == "pass"
+    assert dict(statuses(json.loads(out.stdout)))[UPDATE_DOCS_READ] == "pass"
 
 
 def test_a_skipped_step_moves_the_current_step_on(world):
@@ -186,14 +332,19 @@ def test_file_check_links_the_matching_line(world):
     draft = world.repo / "drafts/4321-example.md"
     draft.parent.mkdir()
     draft.write_text("# Example\n\n```json\n{\n  // the anchor\n}\n```\n")
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/json5-commenter/SKILL.md"))
     world.write_checklist(ticked=(1, 2))
     _, out = world.script()
     result = {r["label"]: r for r in out["results"]}
     assert result["Example draft has a JSON block"]["link"] == f"{draft}:3"
     assert result["Example draft has comments"]["link"] == f"{draft}:5"
+    draft.write_text("# Example\n\n```json\n{\n  \"id\": \"x\", /* json5-commenter's style */\n}\n```\n")
+    _, out = world.script()
+    assert {r["label"]: r for r in out["results"]}["Example draft has comments"]["link"] == f"{draft}:5"
 
 
 def test_docs_pr_checks_are_unverified_before_step_4_fills_the_header(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
     world.write_checklist(ticked=(1, 2, 3))
     _, out = world.script()
     result = dict(statuses(out))
@@ -232,6 +383,148 @@ def test_commits_from_before_the_step_started_dont_count(world):
     assert dict(statuses(out))["Committed a docs change on the docs branch"] == "missing"
 
 
+# --- windows ------------------------------------------------------------------------------------------------
+
+def test_a_steps_window_closes_when_the_next_step_starts(world):
+    # Research done during step 2 doesn't count for step 1, as research during step 5 once did.
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.say("2026-11-24T10:01:00Z", ("Read", UPDATE_DOCS))
+    world.say("2026-11-24T10:02:00Z", ("Read", "/r/.claude/skills/upload-pr-extractor/SKILL.md"))
+    world.say("2026-11-24T10:03:00Z", ("Bash", "gh pr view 4321 --repo sensible-hq/sensible"))
+    world.write_checklist(ticked=(1,))
+    _, out = world.script("--step", "1")
+    assert dict(statuses(out))["Fetched the engine PR's state"] == "missing"
+    world.say("2026-11-24T10:01:30Z", ("Bash", "gh pr view 4321 --repo sensible-hq/sensible"))
+    world.records.sort(key=lambda r: r["timestamp"])
+    world.say("2026-11-24T10:04:00Z", ("text", "ok"))
+    _, out = world.script("--step", "1")
+    assert dict(statuses(out))["Fetched the engine PR's state"] == "pass"
+
+
+def test_later_steps_dont_close_the_current_steps_window(world):
+    # Step 1 reads update-docs-from-pr, which step 5 also reads; that read mustn't open step 5 and end step 1.
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.say("2026-11-24T10:01:00Z", ("Read", UPDATE_DOCS))
+    world.say("2026-11-24T10:02:00Z", ("Bash", "gh pr view 4321 --repo sensible-hq/sensible"))
+    _, out = world.script()
+    assert dict(statuses(out))["Fetched the engine PR's state"] == "pass"
+
+
+def docs_commit(world, name, when):
+    (world.repo / "docs").mkdir(exist_ok=True)
+    (world.repo / f"docs/{name}.md").write_text(name + "\n")
+    git(world.repo, "add", "docs")
+    git(world.repo, "commit", "-qm", f"Add {name}", env={"GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when})
+
+
+def test_a_commit_counts_only_for_the_step_whose_window_it_falls_in(world):
+    # A step 4 commit was once credited to step 5 because step 5's window had no start of its own.
+    world.say("2026-11-24T09:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
+    world.say("2026-11-24T11:00:00Z", ("Read", UPDATE_DOCS))
+    world.say("2026-11-24T13:00:00Z", ("Read", "/r/.claude/skills/grade-draft/SKILL.md"))
+    git(world.repo, "checkout", "-qb", "feature")
+    docs_commit(world, "example", "2026-11-24T10:30:00Z")
+    world.write_checklist(ticked=(1, 2, 3, 4, 5), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    label = "Committed the docs draft"
+    _, out = world.script("--step", "5")
+    assert dict(statuses(out))[label] == "missing"
+    _, out = world.script("--step", "4")
+    assert "Add example" in {r["label"]: r for r in out["results"]}["Committed a docs change on the docs branch"]["detail"]
+    docs_commit(world, "late", "2026-11-24T14:00:00Z")  # after step 6 started: not step 5's either
+    _, out = world.script("--step", "5")
+    assert dict(statuses(out))[label] == "missing"
+    docs_commit(world, "draft", "2026-11-24T12:00:00Z")
+    _, out = world.script("--step", "5")
+    assert "Add draft" in {r["label"]: r for r in out["results"]}[label]["detail"]
+
+
+# --- style pass ---------------------------------------------------------------------------------------------
+
+STYLE_GUIDES = "Read every style guide in `.claude/style-guide/`"
+PREFERENCES = "Read `.claude/preferences/editorial-preferences.md`"
+REVISE = "Read `.claude/skills/revise-doc-style/SKILL.md`"
+
+
+def at_step_5(world):
+    for n, skill in enumerate(["update-docs-from-pr", "upload-pr-extractor", "json5-commenter",
+                               "create-docs-example", "update-docs-from-pr"]):
+        world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3, 4))
+
+
+def test_the_style_pass_needs_every_style_guide_read(world):
+    at_step_5(world)
+    guides = sorted(p.name for p in (REPO / ".claude/style-guide").glob("*.md"))
+    for i, name in enumerate(guides[:-1]):
+        world.say(f"2026-11-24T10:10:{i:02d}Z", ("Read", f"/r/.claude/style-guide/{name}"))
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}
+    assert result[STYLE_GUIDES]["status"] == "missing"
+    assert result[STYLE_GUIDES]["detail"] == f"1 of {len(guides)} not read in full: {guides[-1]}"
+    assert result[PREFERENCES]["status"] == result[REVISE]["status"] == "missing"
+    world.say("2026-11-24T10:11:00Z", ("Bash", f"cat /r/.claude/style-guide/{guides[-1]} "
+                                               "/r/.claude/preferences/editorial-preferences.md"))
+    world.say("2026-11-24T10:12:00Z", ("Skill", "revise-doc-style"))
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}
+    assert [result[k]["status"] for k in (STYLE_GUIDES, PREFERENCES, REVISE)] == ["pass"] * 3
+    assert result[STYLE_GUIDES]["link"] == f"{world.transcript}:{5 + len(guides)}"  # the read that finished them
+
+
+def test_a_shell_glob_reads_every_style_guide(world):
+    at_step_5(world)
+    world.say("2026-11-24T10:10:00Z", ("Bash", 'cd "$DOCS_DIR" && cat .claude/style-guide/*.md'))
+    _, out = world.script()
+    assert dict(statuses(out))[STYLE_GUIDES] == "pass"
+
+
+def test_style_guides_read_before_the_step_dont_count(world):
+    world.say("2026-11-24T09:00:00Z", ("Bash", "cat .claude/style-guide/*.md .claude/preferences/editorial-preferences.md"))
+    at_step_5(world)
+    _, out = world.script()
+    assert dict(statuses(out))[STYLE_GUIDES] == dict(statuses(out))[PREFERENCES] == "missing"
+
+
+def test_a_style_guide_read_doesnt_open_a_steps_window(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/revise-doc-style/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3))
+    code, out = world.script()
+    assert (code, out["step"], out["started"]) == (0, 4, False)
+
+
+# --- steps that haven't started -----------------------------------------------------------------------------
+
+def test_a_step_that_hasnt_started_gets_a_one_line_status(world):
+    world.write_checklist(ticked=(1, 2, 3, 4, 5))
+    out = subprocess.run([sys.executable, str(SCRIPT), "--checklist", str(world.checklist), "--transcript",
+                          str(world.transcript)], capture_output=True, text=True, env=world.env())
+    assert out.returncode == 0
+    assert out.stdout.strip().splitlines() == [
+        "Step 6 hasn't started: no read of `.claude/skills/grade-draft/SKILL.md` in its part of the "
+        "transcript, and none of its checklist fields are filled."]
+
+
+def test_a_filled_checklist_field_starts_a_step_without_its_read(world):
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6), fields={"Claims Frances picked": "claims 1 and 3"})
+    code, out = world.script()
+    assert (code, out["started"]) == (1, True)
+    assert out["results"][0]["status"] == "missing"
+
+
+def test_a_field_the_template_fills_doesnt_start_a_step(world):
+    # Step 3's draft path is filled in the template, so it says nothing about whether step 3 began.
+    world.write_checklist(ticked=(1, 2))
+    _, out = world.script()
+    assert (out["step"], out["started"]) == (3, False)
+
+
+def test_a_step_without_a_skill_file_has_always_started(world):
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8))
+    _, out = world.script()
+    assert (out["step"], out["started"]) == (9, True)
+
+
 # --- hook ---------------------------------------------------------------------------------------------------
 
 def test_hook_ignores_sessions_without_a_pipeline_checklist(world):
@@ -244,6 +537,7 @@ def test_hook_ignores_another_sessions_checklist(world):
 
 
 def test_hook_blocks_until_the_block_is_shown_verbatim(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
     decision = world.hook()
     assert decision["decision"] == "block"
     block = decision["reason"].split("\n\n", 1)[1]
@@ -256,11 +550,56 @@ def test_hook_blocks_until_the_block_is_shown_verbatim(world):
     assert world.hook() is None
     assert world.hook() is None  # a side question later doesn't need it again
 
-    world.say("2026-11-24T11:02:00Z", ("Read", "/r/.claude/skills/update-docs-from-pr/SKILL.md"))
+    world.say("2026-11-24T11:02:00Z", ("Bash", "gh pr view 4321 --repo sensible-hq/sensible"))
     assert world.hook()["decision"] == "block"  # new evidence, new block
 
 
+def test_hook_doesnt_ask_for_a_step_that_hasnt_started(world):
+    assert world.hook() is None
+
+
+def test_hook_asks_for_every_step_finished_since_the_last_block_shown(world):
+    # An unattended run finishes steps 2 and 3 in one turn; the reply carries both blocks and step 4's.
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    block1 = world.hook()["reason"].split("\n\n", 1)[1]
+    world.say("2026-11-24T10:01:00Z", ("text", block1))
+    assert world.hook() is None
+    world.say("2026-11-24T10:02:00Z", ("Read", "/r/.claude/skills/upload-pr-extractor/SKILL.md"))
+    world.say("2026-11-24T10:03:00Z", ("Read", "/r/.claude/skills/json5-commenter/SKILL.md"))
+    world.say("2026-11-24T10:04:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3))
+    decision = world.hook()
+    assert "evidence for steps 2, 3, 4" in decision["reason"]
+    blocks = decision["reason"].split("\n\n", 1)[1]
+    assert [l for l in blocks.splitlines() if l.startswith("evidence-id")][0].startswith("evidence-id: step 2 ·")
+    world.say("2026-11-24T10:05:00Z", ("text", "Steps 2 to 4.\n\n" + blocks))
+    assert world.hook() is None
+
+
+def test_hook_asks_for_a_ticked_step_even_when_the_next_hasnt_started(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.write_checklist(ticked=(1,))
+    decision = world.hook()
+    assert "evidence for step 1." in decision["reason"]
+    world.say("2026-11-24T10:01:00Z", ("text", decision["reason"].split("\n\n", 1)[1]))
+    assert world.hook() is None
+
+
+def test_hook_doesnt_ask_again_for_steps_already_reported(world):
+    # A block shown for step 2 means step 1 was reported before it, so step 1 isn't asked for again, even though
+    # its evidence has changed since.
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.say("2026-11-24T10:01:00Z", ("Read", "/r/.claude/skills/upload-pr-extractor/SKILL.md"))
+    world.write_checklist(ticked=(1,))
+    decision = world.hook()
+    assert "evidence for steps 1, 2." in decision["reason"]
+    step2 = decision["reason"].split("\n\n", 1)[1].split("**Step 2 evidence")[1]
+    world.say("2026-11-24T10:02:00Z", ("text", "**Step 2 evidence" + step2))
+    assert world.hook() is None
+
+
 def test_hook_accepts_the_block_in_last_assistant_message(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
     block = world.hook()["reason"].split("\n\n", 1)[1]
     assert world.hook(last_assistant_message="Report\n" + block) is None
 
@@ -276,7 +615,12 @@ def test_hook_finds_the_checklist_in_a_worktree(world, tmp_path):
     moved.parent.mkdir(parents=True)
     moved.write_text(world.checklist.read_text())
     world.checklist.unlink()
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
     assert world.hook()["decision"] == "block"
+
+
+# Skills the pipeline runs that another open PR adds. Remove each once its PR merges.
+PENDING_SKILLS: set[str] = set()
 
 
 def test_spec_matches_the_skill_steps():
@@ -286,5 +630,141 @@ def test_spec_matches_the_skill_steps():
     for n, checks in spec.items():
         assert f"## Step {n} " in skill
         for c in checks:
-            if c["kind"] == "read":
-                assert (REPO / c["path"]).exists(), c["path"]
+            if c["kind"] == "read" and c["path"] not in PENDING_SKILLS and "{field:" not in c["path"]:
+                assert list(REPO.glob(c["path"])), c["path"]
+
+
+@pytest.mark.parametrize("command,app,engine", [
+    ('gh search code "page_range" --repo "$APP_REPO"', True, False),
+    ("cd /r && gh search prs range --repo sensible-hq/sensible-app --json number", True, False),
+    ('for q in a b; do gh search issues "$q" --repo "$ENGINE_REPO"; done', False, True),
+    ('gh search prs "repo:sensible-hq/sensible page range"', False, True),
+    ("gh search prs range --repo sensible-hq/sensible-docs", False, False),
+    # The repo is in a variable, and the engine repo only appears in a later command.
+    ('R=sensible-hq/sensible-app; gh search issues x --repo $R; gh pr view 4321 --repo sensible-hq/sensible', False, False),
+    # Skill text being edited, not a search that ran.
+    ('python3 - <<X\ns.replace("`gh search code x --repo \\"$APP_REPO\\"`")\nX', False, False),
+])
+def test_step1_search_patterns(command, app, engine):
+    import re
+    import yaml
+    checks = {c.get("label"): c for c in yaml.safe_load(
+        (REPO / ".claude/skills/pipeline-for-pr/evidence.yaml").read_text())[1]}
+    assert bool(re.search(checks["Searched the app repo for UI changes"]["pattern"], command)) is app
+    assert bool(re.search(checks["Searched engine repo issues or PRs"]["pattern"], command)) is engine
+
+
+@pytest.mark.parametrize("command,counts", [
+    ('gh pr list --repo "$ENGINE_REPO" --state open --limit 200 --json number,title,files', True),
+    ("gh pr list --repo sensible-hq/sensible --json files,number --search page_range", True),
+    ('gh pr list --repo "$ENGINE_REPO" --state merged --json number,files', False),
+    ('gh pr list --repo "$ENGINE_REPO" --state open --json number,title', False),  # no files to compare
+    ("gh pr list --repo sensible-hq/sensible-app --state open --json files", False),
+])
+def test_step1_related_engine_prs_pattern(command, counts):
+    import re
+    import yaml
+    checks = {c.get("label"): c for c in yaml.safe_load(
+        (REPO / ".claude/skills/pipeline-for-pr/evidence.yaml").read_text())[1]}
+    assert bool(re.search(checks["Listed open engine PRs with their changed files"]["pattern"], command)) is counts
+
+
+def test_cross_skill_references_name_existing_headings():
+    """The pipeline names other skills' steps by heading, as the "Identify affected docs" step of
+    `update-docs-from-pr`, so a renumbered skill doesn't break it. Each named heading must exist."""
+    import re
+    skill = (REPO / ".claude/skills/pipeline-for-pr/SKILL.md").read_text()
+    refs = re.findall(r'"([^"]+)" step of `([a-z0-9-]+)`', skill)
+    assert refs
+    for heading, name in refs:
+        headings = re.findall(r"^## Step \d+\s*[—:-]\s*(.+)$", (REPO / f".claude/skills/{name}/SKILL.md").read_text(), re.M)
+        assert any(h.startswith(heading) for h in headings), (heading, name, headings)
+    assert not re.search(r"\bsteps? \d+ of `?[a-z]+-[a-z-]+", skill), "name another skill's step by its heading"
+
+
+def test_the_grade_step_doesnt_show_claudes_grades(world):
+    # Step 6's report comes before Frances grades, so its block mustn't carry Claude's grades from the command.
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/grade-draft/SKILL.md"))
+    world.say("2026-11-24T10:01:00Z", ("Bash", "draft_grade.py claude 9 a.md <<'EOF'\n{\"grades\": [{\"p\": 0.7}]}\nEOF"))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}
+    assert result["Saved Claude's blind grades"]["status"] == "pass"
+    assert "0.7" not in json.dumps(out)
+    assert result["Saved Frances's grades"]["status"] == "missing"
+
+
+# --- handoffs -----------------------------------------------------------------------------------------------
+
+def set_field(world, name, value):
+    text = world.checklist.read_text()
+    lines = text.splitlines()
+    i = next(i for i, l in enumerate(lines) if l.startswith(f"  - {name}:"))
+    lines[i] = f"  - {name}: {value}"
+    world.checklist.write_text("\n".join(lines) + "\n")
+
+
+def at_step_2(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.say("2026-11-24T11:00:00Z", ("Read", "/r/.claude/skills/upload-pr-extractor/SKILL.md"))
+    world.write_checklist(ticked=(1,))
+    write_brief(world)
+    set_field(world, "Brief", f"`{BRIEF}`")
+
+
+def test_a_step_must_read_its_input_in_its_own_window(world):
+    at_step_2(world)
+    world.say("2026-11-24T10:30:00Z", ("Read", f"/r/{BRIEF}"))  # step 1 wrote and read it; that isn't step 2's read
+    world.records.sort(key=lambda r: r["timestamp"])
+    world.say("2026-11-24T11:01:00Z", ("text", "ok"))
+    _, out = world.script()
+    assert dict(statuses(out))["Read the brief"] == "missing"
+    world.say("2026-11-24T11:02:00Z", ("Bash", f"cat {BRIEF}"))
+    _, out = world.script()
+    assert dict(statuses(out))["Read the brief"] == "pass"
+
+
+def test_an_output_is_found_from_its_checklist_field(world):
+    at_step_2(world)
+    _, out = world.script()
+    assert dict(statuses(out))["Saved the settled config"] == "unverified"  # the field still has the template's path
+    set_field(world, "Settled config", "`drafts/4321/cfg.json`")
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}["Saved the settled config"]
+    assert (result["status"], result["detail"]) == ("missing", "no file matching `drafts/4321/cfg.json`")
+    (world.repo / "drafts/4321").mkdir(parents=True)
+    (world.repo / "drafts/4321/cfg.json").write_text("{}\n")
+    _, out = world.script()
+    assert dict(statuses(out))["Saved the settled config"] == "pass"
+
+
+def test_drew_on_must_name_each_input(world):
+    at_step_2(world)
+    label = "`Drew on:` names the brief"
+    _, out = world.script()
+    assert dict(statuses(out))[label] == "missing"
+    set_field(world, "Drew on", "the lender use case")
+    _, out = world.script()
+    assert dict(statuses(out))[label] == "missing"
+    set_field(world, "Drew on", "`brief-a.md`: the lender use case, to pick a bank statement")
+    _, out = world.script()
+    assert dict(statuses(out))[label] == "pass"
+
+
+def test_every_listed_page_must_exist(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/update-docs-from-pr/SKILL.md"))
+    for n, skill in enumerate(["upload-pr-extractor", "json5-commenter", "create-docs-example",
+                               "update-docs-from-pr"], 1):
+        world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
+    wt = world.repo.parent / "wt"
+    git(world.repo, "worktree", "add", "-q", str(wt), "-b", "feature")
+    (wt / "docs").mkdir()
+    (wt / "docs/a.md").write_text("a\n")
+    world.write_checklist(ticked=(1, 2, 3, 4), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    set_field(world, "Pages changed", "`docs/a.md`, a new `# Examples` section, and `docs/b c.md`")
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}["The changed pages exist"]
+    assert (result["status"], result["detail"]) == ("missing", "no file matching `docs/b c.md`")
+    (wt / "docs/b c.md").write_text("b\n")
+    _, out = world.script()
+    assert dict(statuses(out))["The changed pages exist"] == "pass"

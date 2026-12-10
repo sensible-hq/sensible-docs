@@ -16,27 +16,45 @@ Each step lists its checks in `.claude/skills/pipeline-for-pr/evidence.yaml`. A 
 
 | Kind | Passes when | Link it gives |
 |---|---|---|
-| `read` | The session transcript shows the step's skill file read in full: a `Read` of the path with no `offset` or `limit`, a `cat`, `less`, `more`, or `bat` of it as a shell command, or a `Skill` call naming it. A `sed -n`, `head`, `grep`, or partial `Read` doesn't count, because it saw only part of the instructions. | Transcript `file:line`, with the time |
-| `bash` | A `Bash` command matching a pattern ran during the step. | Transcript `file:line`, with the start of the command |
+| `read` | The session transcript shows the file read in full during the step: a `Read` of the path with no `offset` or `limit`, partial `Read`s of it that together cover every line of the file as it is in the repo now, a `cat`, `less`, `more`, or `bat` of it as a shell command (a shell glob such as `.claude/style-guide/*.md` names every file it matches), or, for a skill file, a `Skill` call naming it. A `sed -n`, `head`, `grep`, or partial `Read` that leaves lines unread doesn't count, because it saw only part of the instructions. A glob `path` needs every matching file read. A `read` of one of the step's skill files opens the step's window; one with `opens_window: false` or a glob `path`, such as the style guides, doesn't. | Transcript `file:line` of the read that finished the file, with the time |
+| `bash` | A `Bash` command matching a pattern ran during the step. | Transcript `file:line`, with the start of the command, unless `show_command: false` hides it, as for Claude's blind grades in step 6 |
+| `tool` | Calls to any other tool, such as a Notion or Slack MCP search, ran during the step: the tool's full name matches `name`, its input as JSON matches `input` if one is given, and there are at least `min` calls with distinct inputs (default 1). Repeating a call with the same input doesn't count again, so `min: 2` means 2 phrasings. | Transcript `file:line` of the first call, with the count |
 | `file` | A file matching a glob exists, and contains a pattern if one is given. | The file's `path:line` at the first match |
 | `commit` | The docs branch has a commit touching a path, made during the step. | The commit hash and subject |
 | `pr_body` | The docs PR body matches a pattern. Needs `gh` and the network. | The PR URL |
+| `cites` | The step's `Drew on:` checklist field names each of its input files, by file name. | The checklist `path:line` of the field |
 | `checklist` | Every field under the step in the checklist has a value. | The checklist `path:line` of each empty field |
+
+Paths and patterns take placeholders: `{engine_pr}`, `{docs_pr}`, and `{branch}` from the checklist header, and `{field:Name}`, each path in backticks in the checklist field with that name. A `file` check's `root` is `main`, `worktree`, or `any`, which looks in the worktree, then the main checkout, for files that move into the worktree at step 4, such as the briefs.
 
 A check passes, fails, or is **unverified**: its inputs don't exist yet (no docs PR number before step 4) or `gh` failed. Unverified is shown, never counted as a pass.
 
+## Handoffs
+
+Steps hand off through files. Each step in the skill has a **Reads:** line and a **Writes:** line, and its checklist field lists each file it wrote, so the checklist is an index of the run's files. Step 1 writes the research into the user brief of each main page, `.claude/briefs/brief-<slug>.md`, which the drafting skills read once sensible-docs#712 merges. Step 2 writes the settled config, step 3 the example draft, step 4 the example page, step 5 the changed pages, and step 7 the claim records.
+
+Three checks prove a handoff: a `file` check that each written file exists, a `read` check that the consuming step read each input in its own window, and a `cites` check that the consuming step's `Drew on:` field names each input. A read proves the file was opened, not that it was used, so `Drew on:` also says what the step took from each file, for a reviewer to judge. The checker can't judge that.
+
+Steps 4 and 5 commit docs, so they check the full style pass `CLAUDE.md` requires before a docs commit: a read of every `.claude/style-guide/*.md` file, of `.claude/preferences/editorial-preferences.md`, and of `.claude/skills/revise-doc-style/SKILL.md`. The reads show the guides were opened, not that each rule was applied.
+
 ## Order
 
-Transcript checks only count entries from the step's own window. The window opens at the first `read` of the step's skill that comes after the previous step's window opened. So step 5's read of `update-docs-from-pr/SKILL.md` can't be satisfied by step 1's read of the same file, and step 5's commits must come after step 5 started.
+Transcript and commit checks only count entries from the step's own window. The window opens at the first full read of the step's skill that comes after the previous step's window opened; for a read in parts, at the first part. A step that follows more than one skill, like step 1 with `research-feature` and `update-docs-from-pr`, lists a `read` check for each; its window opens at whichever is read first, and each must be read in the window. So step 5's read of `update-docs-from-pr/SKILL.md` can't be satisfied by step 1's read of the same file.
+
+The window closes where the next step that has started opens its window. Without the close, research done during step 5 passed step 1's checks, and in the sensible#3557 run a step 4 commit was credited to step 5. Commits are placed in a window by their commit time. Only steps up to the current one, the first neither ticked nor skipped, can close a window: steps after it haven't been reached on the checklist, and step 1's read of `update-docs-from-pr` mustn't open step 5 and end step 1.
+
+A step has **started** when it's ticked, when its window has opened, when it has no skill file to read (step 9, the handoff), or when a checklist field the template leaves empty has been filled. A step that hasn't started gets a one-line status, `Step N hasn't started: …`, instead of a block of ❌ lines, and the checker exits 0. The filled-field rule keeps a step whose skill was never read from passing as not started once the agent records it as done.
 
 ## The hook
 
 `.claude/hooks/pipeline_evidence_gate.py` runs on `Stop`:
 
 1. Finds this session's pipeline checklist: a `.claude/sessions/*/checklist.md` in the main checkout or any worktree, headed `# Checklist: pipeline for sensible#…`, whose `Claude Code session ID:` line lists this session. No checklist means this isn't a pipeline session, and the hook does nothing.
-2. Takes the current step: the first step that isn't ticked and has no `Skipped:` reason.
-3. Runs the checker and builds the evidence block, which ends with an `evidence-id: step N · <hash>` line. The hash covers the results, so it changes when the evidence changes.
-4. Passes if an assistant message in the transcript, or the hook input's `last_assistant_message`, already contains the whole block, with whitespace normalized. Otherwise it blocks the stop and hands the agent the block to paste verbatim. A block with any line changed doesn't match, so an edited ❌ still blocks.
+2. Finds the steps the reply has to report: every ticked step after the highest step whose block has appeared in an assistant message, then the current step, the first step that isn't ticked and has no `Skipped:` reason, if it has started. A current step that hasn't started needs nothing.
+3. Runs the checker on each and builds its evidence block, which ends with an `evidence-id: step N · <hash>` line. The hash covers the results, so it changes when the evidence changes.
+4. Passes if an assistant message in the transcript, or the hook input's `last_assistant_message`, already contains each whole block, with whitespace normalized. Otherwise it blocks the stop and hands the agent the missing blocks to paste verbatim. A block with any line changed doesn't match, so an edited ❌ still blocks.
+
+In an attended run, a step's block is shown while it's the current step, before Frances replies and it's ticked, so the hook finds no ticked steps to ask for. In an unattended run, several steps finish and are ticked in one turn, and the hook asks for the block of each one the reply hasn't carried yet.
 
 Requiring the block once per evidence state, rather than on every stop, keeps side questions cheap: once Frances has seen the evidence, a reply about something else isn't blocked. When the evidence changes, the next stop shows it again.
 
@@ -44,8 +62,15 @@ Following Claude Code's guidance for `Stop` hooks, the hook lets the turn end wh
 
 ## Limits
 
+- A `read` check proves a file was opened, and a `cites` check proves the step named it. Neither proves the step used what's in it.
+- A step's window opens at the first read of its skill file. Reading a later step's skill ahead of time opens that step early and ends the current step's window, so the pipeline tells the agent to read a step's skill when the step starts.
+- A read in parts is measured against the file's current line count. If the skill file has changed since the run, an old read in parts may no longer cover it.
+- A shell loop such as `for f in .claude/style-guide/*.md; do cat "$f"; done` doesn't count as reading the files, because `cat "$f"` names no file. `cat .claude/style-guide/*.md` does.
+- A ticked step counts as reported once any later step's block has been shown, even if its own block was skipped before this rule existed.
+
 - The checks prove a step's skill was opened and its outputs exist. They don't prove each instruction inside the skill was followed. Add checks inside a skill only where skips actually happen.
 - A pipeline that spans sessions needs each session ID on the checklist's `Claude Code session ID:` line, separated by commas, or earlier steps show as missing.
 - The `read` check matches shell commands by pattern. A command that only mentions `cat <skill path>` inside a string, after a `;`, `&&`, `|`, or `(`, still counts as a read. Writing such a string is rare outside work on this checker itself.
 - The checker finds transcripts by session ID under `~/.claude/projects/`. Claude Code's transcript format isn't a published contract, so a format change shows every transcript check as ❌. That fails safe: the report shows missing evidence, never false evidence.
+- Step 1's `gh search` checks need the repo in the same command, by name or as `$APP_REPO` or `$ENGINE_REPO`. A repo held in another shell variable doesn't count, so the search shows as ❌. A `gh search` at the start of a line inside a heredoc still counts.
 - The `pr_body` check needs `gh` and the network. Without them it's ⚠️ unverified.

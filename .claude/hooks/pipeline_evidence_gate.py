@@ -5,14 +5,20 @@ Does nothing unless this session has a pipeline checklist: a .claude/sessions/*/
 checkout or any worktree, headed "# Checklist: pipeline for sensible#..." whose "Claude Code session ID:" line
 lists this session.
 
-For the current step (the first that's neither ticked nor skipped), runs scripts/pipeline/step_evidence.py and
-looks for its evidence block, verbatim, in an assistant message from this session. If no message has it yet,
-blocks the stop and hands the block to the agent to paste. Once a block has been shown, later stops pass until
-the evidence changes. Lets the stop through when stop_hook_active is set, so a turn can't loop.
+Runs scripts/pipeline/step_evidence.py for each step the reply has to report, and looks for each step's evidence
+block, verbatim, in an assistant message from this session:
+- the current step (the first that's neither ticked nor skipped), once it has started. A step that hasn't started
+  has no block, so it needs nothing.
+- every ticked step after the highest step whose block has been shown. In an unattended run several steps finish
+  in one turn, and the reply has to carry each one's block, not only the current step's.
+If a block is missing, blocks the stop and hands the blocks to the agent to paste. Once a block has been shown,
+later stops pass until the evidence changes. Lets the stop through when stop_hook_active is set, so a turn can't
+loop.
 
 Design: design/pipeline-step-evidence/design.md.
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -35,8 +41,21 @@ def find_checklist(cwd: Path, session_id: str) -> Path | None:
     return None
 
 
+SHOWN_RE = re.compile(r"evidence-id: step (\d+) · [0-9a-f]{10}")
+
+
 def normalize(text: str) -> str:
     return " ".join(text.split())
+
+
+def steps_to_report(base: dict, shown: list[str]) -> list:
+    """The steps whose blocks the reply needs: ticked steps after the highest step with a block shown, then the
+    current step if it has started."""
+    highest = max((int(n) for text in shown for n in SHOWN_RE.findall(text)), default=0)
+    steps = base["checklist"]["steps"]
+    due = [s for s in steps if s.ticked and s.number > highest and s.number in base["spec"]]
+    current = se.current_step(base["checklist"])
+    return due + ([current] if current else [])
 
 
 def main() -> int:
@@ -51,22 +70,27 @@ def main() -> int:
     if checklist is None:
         return 0
     try:
-        outcome = se.evaluate(checklist, Path(transcript))
+        base = se.prepare(checklist, Path(transcript))
     except (OSError, ValueError) as e:
         print(f"pipeline evidence check failed: {e}", file=sys.stderr)
         return 0
-    if outcome["step"] is None:
+    shown = [e.value for e in base["events"] if e.kind == "text"] + [event.get("last_assistant_message") or ""]
+    shown_normalized = [normalize(text) for text in shown]
+    missing = []
+    for step in steps_to_report(base, shown):
+        outcome = se.outcome_for(base, step)
+        if not outcome["started"]:
+            continue
+        block = se.render(outcome)
+        if not any(normalize(block) in text for text in shown_normalized):
+            missing.append((step.number, block))
+    if not missing:
         return 0
-    block = se.render(outcome)
-    wanted = normalize(block)
-    shown = [e.value for e in se.load_events(se.transcripts(se.parse_checklist(checklist), Path(transcript)))
-             if e.kind == "text"] + [event.get("last_assistant_message") or ""]
-    if any(wanted in normalize(text) for text in shown):
-        return 0
-    reason = ("This is a pipeline-for-pr session, and the reply doesn't carry the evidence for step "
-              f"{outcome['step']}. End the handoff report with this block, verbatim and unedited, so Frances can "
-              "check the step. If a line is ❌ or ⚠️, say why after the block in your own words; don't change the block.\n\n"
-              + block)
+    numbers = ("step " if len(missing) == 1 else "steps ") + ", ".join(str(n) for n, _ in missing)
+    reason = (f"This is a pipeline-for-pr session, and the reply doesn't carry the evidence for {numbers}. "
+              "End the report with each block below, verbatim and unedited, so Frances can check the step. If a line "
+              "is ❌ or ⚠️, say why after the block in your own words; don't change the block.\n\n"
+              + "\n\n".join(block for _, block in missing))
     print(json.dumps({"decision": "block", "reason": reason}))
     return 0
 
