@@ -1,5 +1,7 @@
 # pipeline-for-pr: the style pass
 
+<!-- rule: sensible-full-style-pass -->
+
 Step 8 of `pipeline-for-pr`. Steps 4 and 5 wrote the draft's content, and the Gemini review revised it. This step brings every changed docs page to house style once, after the last content change, then grades the result, so your last grade and Frances's judge the same commit. It doesn't stop for Frances. Read this file when the step starts, not before, because the evidence check opens the step's window at this read.
 
 Change how the pages say things, not what they say. If a style rule would change a claim, a default, or what the example shows, leave the line as it is and say so in the report, because the review checked that content.

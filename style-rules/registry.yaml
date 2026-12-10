@@ -803,6 +803,8 @@
       quote: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`
     - file: .claude/skills/pipeline-for-pr/style-pass.md
       quote: Do the full style pass `CLAUDE.md` requires for a docs change
+    - file: .claude/skills/pipeline-for-pr/SKILL.md
+      quote: Steps 4 and 5 write content only, and step 8 does the style work once
   origin: [memory feedback_full_style_pass]
 
 # ---------------------------------------------------------------- prose: reference page conventions

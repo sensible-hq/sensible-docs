@@ -29,6 +29,8 @@ The `Stop` hook `.claude/hooks/pipeline_evidence_gate.py` runs the same check an
 
 ## Content first, style after the review
 
+<!-- rule: sensible-full-style-pass -->
+
 Steps 4 and 5 write content only, and step 8 does the style work once, on the draft the Gemini review left. Gemini's revisions change the text, so a style pass before the review would have to run again after it. Inside this pipeline:
 - Steps 4 and 5 don't do the full style pass, run Vale on the pages, or run the Jev judge, even where the skill they follow says to. Step 7 doesn't either. The write-time Vale hook still reports on each edit; fix what it blocks, and leave the rest for step 8.
 - Step 8 does the full style pass `CLAUDE.md` requires, Vale, and the Jev judge on every changed docs page, then you grade the styled draft, so your last grade and Frances's judge the same commit.
@@ -105,6 +107,8 @@ Report the commented config. Frances may change the comments. Repeat until she s
 
 ## Step 4 — Write the example page
 
+<!-- rule: sensible-full-style-pass -->
+
 **Reads:** the example draft and the briefs. **Writes:** the example page under `docs/`, in the worktree.
 
 Create the docs branch and worktree as `CLAUDE.md` describes, then follow `.claude/skills/create-docs-example/SKILL.md`. Use the settled config and comments from step 3 rather than the extractor directory's config. Step 4 adds to step 3's comments and never replaces them: follow create-docs-example's guidance for a config that arrives already commented. Run the example on the same account as step 2, with `SENSIBLE_API_KEY`, rather than create-docs-example's default of `SENSIBLE_TEST_API_KEY`, because an example still in draft shouldn't add doc types and configs to the test account. Frame the example around the real-world use case in the brief rather than an invented scenario, and if step 1 marked the use case inferred, say so in the report. If Frances wants a standalone example page rather than an example section on an existing page, create the page in the docs area she names and add it to that area's `index.md`.
@@ -112,6 +116,8 @@ Create the docs branch and worktree as `CLAUDE.md` describes, then follow `.clau
 Write content only, as "Content first, style after the review" says: no full style pass, no Vale run on the page, and no Jev judge. Step 8 does them. Commit, push, and open the docs PR. List the source PR as `sensible-hq/sensible#<pr-number>` in the body, because `close-docs-pr` finds the PRs to relabel from these references.
 
 ## Step 5 — Draft the docs
+
+<!-- rule: sensible-full-style-pass -->
 
 **Reads:** the briefs. **Writes:** the changed pages under `docs/`, in the worktree.
 
@@ -124,6 +130,8 @@ Read `.claude/skills/update-docs-from-pr/SKILL.md` in full, then follow it from 
 Follow the `claude` invocation of `.claude/skills/grade-draft/SKILL.md` with the docs PR number and iteration 0, on the commit step 5 pushed, and name that commit in the checklist's `Iteration 0 commit:` field. Gemini hasn't seen the draft yet, so this grade is blind. Don't stop for Frances: go on to step 7. Until she has graded in step 9, keep your grades out of every reply, the step's report included.
 
 ## Step 7 — Gemini review
+
+<!-- rule: sensible-full-style-pass -->
 
 **Reads:** each round's feedback file. **Writes:** each round's feedback file, `.claude/sessions/<session-name>/gemini-review-round-<k>.md`, which `review.py` writes, and your response to each failed round before the last, `gemini-review-round-<k>-response.md` beside it, in the worktree; the revision commits; your iteration `k` after each revision, which `draft_grade.py` saves; and Gemini's grades, which `review.py` saves.
 
