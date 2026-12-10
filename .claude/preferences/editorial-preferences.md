@@ -45,8 +45,8 @@ Include comparisons only when the reader has an active choice between alternate 
 **Integrate new features into existing explanatory sections rather than creating new headings.** <!-- rule: sensible-integrate-before-heading -->
 When a PR adds a secondary capability (for example, portfolio support for email processors), add it as a numbered item in an existing list or explanatory section rather than a new `###` heading. Reserve new sections for content with enough substance — 3+ distinct concepts, a full parameter table, or a code example — to stand alone.
 
-**Don't add tables for non-user-configurable behavior.** <!-- rule: sensible-no-table-for-unconfigurable -->
-If the user can't directly configure a set of values via the API or UI, don't document those values in a table. Mention them in prose if necessary, but a table implies configurability. Example: attachment filter criteria for portfolio specs are communicated to Sensible during processor setup, not configured by the user — so a reference table was misleading and was removed.
+**In a table of options the reader chooses from, list only options they can choose.** <!-- rule: sensible-no-table-for-unconfigurable -->
+A table of options implies the reader can pick any row, so leave out values Sensible uses internally that the reader can't select. Example: the model table in `llm-models.md` lists only the models a reader gets by choosing a provider and mode, not models Sensible uses behind the scenes. A table that describes fixed behavior, such as which definitions a field can see, is fine: it doesn't offer a choice.
 
 **Don't create a section just to hold a single concept.**
 If new content is 1–3 sentences that extends an existing topic, work it into the existing section rather than creating a new heading.

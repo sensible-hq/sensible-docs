@@ -270,7 +270,7 @@ Enforcement: **Vale** matches a pattern; **Jev** judges each candidate a detecto
 
 | rule | statement | enforced by | gate | stated in |
 | ---- | --------- | ----------- | ---- | --------- |
-| `sensible-no-table-for-unconfigurable` | Don't put values the user can't configure in a table; a table implies configurability. | Jev (Jev advisory) |  | editorial-preferences.md |
+| `sensible-no-table-for-unconfigurable` | In a table of options the reader chooses from, list only options they can choose; leave out values Sensible uses internally. | Jev (Jev advisory) |  | editorial-preferences.md |
 
 ### The Label method
 
