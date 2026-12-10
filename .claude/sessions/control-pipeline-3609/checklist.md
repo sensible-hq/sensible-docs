@@ -55,7 +55,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Frances's grades saved, and the commit she graded: yes, `7911c80b57d2`, in the temp store
   - Frances's decision on items still in dispute: accept the draft as graded (Q1 a), then edit it after grading, starting with a style pass, Vale, and claims extraction.
 - [ ] **9. Extract testable claims** (`extract-testable-claims`)
-  - Claims Frances picked:
+  - Claims Frances picked: pending; 24 claims extracted, 16 scored `test`, 8 `unsure`
   - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
 - [ ] **10. Add tests** (`add-doc-tests`)
   - Tests added, or why not:
