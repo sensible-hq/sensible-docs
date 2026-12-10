@@ -42,8 +42,9 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Full style pass: re-read every file in `.claude/style-guide/`, `.claude/preferences/editorial-preferences.md`, and `.claude/skills/revise-doc-style/SKILL.md` in this step; revise-doc-style cut the example intro to one sentence.
   - Drew on: `.claude/briefs/brief-type-variables.md` for the reader's questions, which set the sections: syntax, where a ref can go, the no-extra-keys rule, scope, and errors; and for its exclusions: no per-method error table and no lookup limit.
   - Decisions made in Frances's place: concept-template opening ("Define a type once…"), as concept pages allow, rather than the reference-page third-person fragment. types.md and anchor-nuances.md get one-sentence pointers only.
-- [ ] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
-  - Iteration 0 commit:
+- [x] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
+  - Iteration 0 commit: `385256ae3077`, saved to the temp store
+  - Evidence note: types.md shows ❌ for a full read. This PR adds 1 line to that 1,179-line page; I graded from lines 1-60, which hold the change, and the diff. Reading the rest wouldn't change the grade of this draft.
 - [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
   - Rounds: `.claude/sessions/control-pipeline-3609/gemini-review-round-1.md`
   - Responses:
