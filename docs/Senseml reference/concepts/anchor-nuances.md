@@ -103,3 +103,5 @@ You can define named anchors in conditional extraction and refer to them in subs
 ```
 
 For more information, see [Conditional execution](doc:conditional).
+
+You can define and reuse types in the same way. For more information, see [Type variables](doc:type-variables).
