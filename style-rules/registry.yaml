@@ -788,7 +788,7 @@
   origin: [memory project_seo_terminology]
 
 - id: sensible-full-style-pass
-  statement: Before committing a docs change, read every style guide and apply revise-doc-style to the changed pages.
+  statement: Before committing a docs change, read every style guide and apply revise-doc-style to the changed pages. In a pipeline-for-pr run, the drafting steps and the Gemini review commit content only, and the pipeline's style pass step does this once, after the review.
   applies: [whole-page]
   kind: prose
   scope: general
@@ -801,6 +801,8 @@
       quote: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`
     - file: .claude/skills/create-new-doc/SKILL.md
       quote: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`
+    - file: .claude/skills/pipeline-for-pr/style-pass.md
+      quote: Do the full style pass `CLAUDE.md` requires for a docs change
   origin: [memory feedback_full_style_pass]
 
 # ---------------------------------------------------------------- prose: reference page conventions

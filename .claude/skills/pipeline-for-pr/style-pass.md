@@ -10,6 +10,8 @@ The pages are every file under `docs/` that the docs PR changes: `git -C <worktr
 
 ## 2. Do the full style pass
 
+<!-- rule: sensible-full-style-pass -->
+
 Do the full style pass `CLAUDE.md` requires for a docs change, reading each file in full in this step, even if you read it earlier in the run, because the evidence check counts only this step's reads:
 - Every file in `.claude/style-guide/`. List the folder and read each file it returns, rather than working from a remembered list: files get added.
 - `.claude/preferences/editorial-preferences.md`.
