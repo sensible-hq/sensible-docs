@@ -46,7 +46,7 @@ You can use a reference anywhere SenseML accepts a type:
 * inside a [Compose](doc:types#compose) or [Any](doc:types#any) type
 * inside another type definition, so you can build a type from smaller named types
 
-A reference can't take other parameters. For example, Sensible rejects `{"ref": "roundedAmount", "roundTo": 0}`. To vary a named type for one field, define a second named type, or write the type inline.
+A reference can't take other parameters. For example, Sensible won't save or publish a config that contains `{"ref": "roundedAmount", "roundTo": 0}`. To vary a named type for one field, define a second named type, or write the type inline.
 
 ## Extract amounts with decimal commas
 
@@ -207,6 +207,6 @@ Type variables follow the same rules as [anchor variables](doc:anchor-nuances):
 
 ## Errors
 
-If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns a configuration error for that field, for example, `Undefined named type euAmont` or `Circular named type a -> b -> a`, and returns null for the field. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.
+If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns null for the field and adds a configuration error to the extraction's errors, for example, `ConfigurationError: Undefined named type euAmont` or `ConfigurationError: Circular named type a -> b -> a`. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.
 
 Sensible checks a reference only when it extracts the field that uses it. So a field that Sensible skips, for example, in a conditional branch that doesn't run, reports no error, and Sensible doesn't check names when you save a config.
