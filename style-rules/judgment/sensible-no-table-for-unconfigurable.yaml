@@ -4,36 +4,40 @@ id: sensible-no-table-for-unconfigurable
 source:
   file: .claude/preferences/editorial-preferences.md
   heading: Information architecture
-  quote: If the user can't directly configure a set of values via the API or UI, don't document those values in
-    a table.
+  quote: A table of options implies the reader can pick any row, so leave out values Sensible uses internally that
+    the reader can't select.
 applies: tables added or changed in a docs PR
 check:
   kind: judgment
   detector: a Markdown table in the diff whose header isn't a parameter table (first column isn't key or id)
-  precheck: skip comparison tables of options the reader chooses between, and API response field tables
+  precheck: skip API response field tables
   question:
     type: choice
-    ask: Can the reader set the values in this table through the API, a config, or the app?
+    ask: Does this table offer its rows as options the reader can choose, and if so, can the reader choose every
+      row?
     criteria:
-      configurable: yes; a table is right
-      unconfigurable: no; the values are set by Sensible or during processor setup. Use prose.
+      fine: the reader can choose every row through the API, a config, or the app, or the table describes fixed
+        behavior or facts and offers no choice
+      unchoosable_options: it offers options, but some rows are values Sensible uses internally or sets during setup,
+        which the reader can't select
       other: none of these
   find:
     kind: added-tables
   verdicts:
     violation:
-    - unconfigurable
+    - unchoosable_options
 examples:
-  fail: A table of attachment filter criteria (All attachments, File type, Position) that users can't set themselves.
-  pass: A parameter table for a method's settings.
-fix: replace the table with a sentence that names the behavior
+  fail: A table of the models behind each LLM provider and mode that also lists a model Sensible uses internally,
+    which no provider or mode selects.
+  pass: A table of which definitions a field can see in each part of a config, which describes fixed behavior.
+fix: drop the rows the reader can't choose, or mention those values in prose
 calibration:
-  precision: 0.67
-  recall: 1.0
+  precision: 1.0
+  recall: 0.5
   violations: 2
-  agreement: 0.75
-  choice_agreement: 0.5
-  cases: 4
+  agreement: 0.83
+  choice_agreement: 0.83
+  cases: 6
   model: jev-1.14.0
-  date: '2026-12-01'
+  date: '2026-12-10'
   labels: labels/sensible-no-table-for-unconfigurable.yaml
