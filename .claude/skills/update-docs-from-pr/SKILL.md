@@ -3,7 +3,7 @@ name: update-docs-from-pr
 description: 'Given a sensible-hq/sensible PR number, analyze the engine/API changes and update the sensible-docs repo accordingly, then open a PR. Handles both updating existing pages and creating new pages. Use it when the request doesn''t say whether the PR needs new pages or changes to existing ones. When it does, use create-new-doc (new pages only) or update-existing-doc (existing pages only). It updates existing OpenAPI specs for changed parameters; for new API endpoints or a new spec, use api-spec.'
 argument-hint: <pr-number> [hints about affected doc areas or related PRs]
 disable-model-invocation: true
-allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash("$DOCS_DIR/scripts/bot/gh-bot":*), Bash(/home/franc/GitHub/sensible-docs/scripts/bot/gh-bot:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Read, Glob, Grep, Edit, Write, Bash(vale:*), Bash(python3 scripts/style/judge.py:*)
+allowed-tools: Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr create:*), Bash(gh issue list:*), Bash("$DOCS_DIR/scripts/bot/gh-bot":*), Bash(/home/franc/GitHub/sensible-docs/scripts/bot/gh-bot:*), Bash(git checkout:*), Bash(git worktree:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Read, Glob, Grep, Edit, Write, Bash(vale:*), Bash(python3 scripts/style/judge.py:*)
 ---
 
 Repos and paths come from environment variables in `.claude/settings.json`: `$DOCS_REPO`, `$DOCS_DIR`, `$ENGINE_REPO`, `$APP_REPO`, `$SOURCE_LABELS`. See `.claude/repos.md`.
@@ -65,24 +65,38 @@ Use the hints from `$ARGUMENTS` and the PR content to determine which areas are 
 
 Read the existing files that are relevant to the PR's changes.
 
-## Step 3 — Plan the changes
+## Step 3 — Read or draft the user briefs
 
-**Load the style guide.** Before writing anything, read these three files:
-- `.claude/style-guide/style-guide-overview.md` — page structure, voice, formatting, cross-reference syntax
-- `.claude/style-guide/reference-topic-template.md` — fillable template for new reference pages
-- `.claude/style-guide/sentence-word-guidance.md` — parameter descriptions, terminology, capitalization
+For each page from the "Identify affected docs" step, look for its brief at `.claude/briefs/brief-<slug>.md`, where the slug is the page's file name without its extension (`brief-region.md` for `region.md`).
 
-For **updating existing pages**, also read:
-- `.claude/preferences/editorial-preferences.md` — Frances's editorial corrections and preferences
+**If the brief exists:** read it. Let its reader profile, their questions, and its scope decide what you write and how deep you go. If this PR changes who reads the page or what they need from it, update the brief.
 
-Apply this guidance when writing or editing. For new pages, use the template as your starting structure.
+**If no brief exists** (most pages don't have one yet): draft one from `.claude/briefs/brief-template.md`. Pull from these sources in parallel:
+- The PR body and diff, for the feature and its intended use
+- Issues that mention the feature: `gh issue list --repo "$ENGINE_REPO" --search "<feature name>" --json number,title,body` and the same for `"$DOCS_REPO"`
+- The existing page, if there is one: what's already there shows who it's for
+- Adjacent pages in the same category: what they cover shows what this page doesn't
+
+Save new and changed briefs in the branch's worktree in the "Create a branch and make the changes" step, so they're committed with the page edits.
+
+When a brief shapes a content decision, say so in the PR body. For example: "Per the brief, readers arrive from the API reference and already understand document types, so I left out the intro explanation."
+
+## Step 4 — Load guidance (required reads)
+
+<!-- rule: sensible-full-style-pass -->
+
+Before you write or edit any doc content, read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`. List the folder with Glob and call Read on each file it returns, rather than working from a remembered list: files get added. Don't go on to the next step until every read is done.
+
+For a new page, the template that matches the page type is your starting structure: `reference-topic-template.md` for a SenseML reference page, `concept-topic-template.md` for a concept topic, or `integration-guide-template.md` for an integration guide. When guides conflict, follow what sibling pages do and say in the PR body which you chose.
+
+## Step 5 — Plan the changes
 
 For each doc change needed, determine whether to:
 - **Create** a new `.md` file (for a new preprocessor, method, etc.)
 - **Update** an existing file (for new parameters on an existing feature)
 - **Update `index.md`** for the relevant section (whenever a new page is added)
 
-## Step 4 — Create a branch and make the changes
+## Step 6 — Create a branch and make the changes
 
 Branch naming: `fe_<short_description>_docs` (Frances's initials, since you're acting on her behalf).
 
@@ -99,7 +113,9 @@ Then add the worktree path to `permissions.additionalDirectories` in `.claude/se
 
 Make all file edits and creations. Be thorough — cover all parameters and include at least one example per new feature.
 
-## Step 5 — Style check before committing
+Save the briefs from the "Read or draft the user briefs" step to `.claude/briefs/` in the worktree.
+
+## Step 7 — Style check before committing
 
 The Vale hook already reports on each `docs/` page as you edit it. Before committing, run Vale on every `.md` file you created or modified in `docs/`: `vale --minAlertLevel=warning <file>`.
 - Fix all **errors** and **warnings** on the lines you changed before committing
@@ -114,9 +130,11 @@ Then run the Jev judge on the same files: `python3 scripts/style/judge.py <files
 - Read each `unsure`, `review`, and `(advisory)` line, and fix it if you agree. Leave it if you don't, and say why in the PR body.
 - Exit code 3 means Jev was unavailable. Say so in the PR body; it isn't a pass.
 
+Then apply `.claude/skills/revise-doc-style/SKILL.md` to each page you created or changed. On an existing page, apply it only to the lines this PR adds or changes; don't restyle the rest of the page. Its judge run is the one above, so don't run the judge twice.
+
 Only proceed to the commit once all errors and warnings are resolved.
 
-## Step 6 — Commit and open a PR
+## Step 8 — Commit and open a PR
 
 Stage only the files you changed. If the branch already has an open PR, commit and push to it, update its body, and skip `gh pr create`:
 ```

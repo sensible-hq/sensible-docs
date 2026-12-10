@@ -620,7 +620,7 @@ def test_hook_finds_the_checklist_in_a_worktree(world, tmp_path):
 
 
 # Skills the pipeline runs that another open PR adds. Remove each once its PR merges.
-PENDING_SKILLS = {".claude/skills/grade-draft/SKILL.md", ".claude/skills/grade-draft/frances.md"}  # sensible-docs#882
+PENDING_SKILLS: set[str] = set()
 
 
 def test_spec_matches_the_skill_steps():

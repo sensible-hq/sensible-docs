@@ -91,3 +91,9 @@
   expect: gemini-review
 - request: 'Run the Gemini review rounds on sensible-docs#879 and revise until it passes or stops for me'
   expect: gemini-review
+- request: 'grade the first draft of docs PR 878'
+  expect: grade-draft
+- request: 'I want to rate how good this draft is on the rubric before I edit it'
+  expect: grade-draft
+- request: 'the Gemini review is done, I am ready to grade the final draft of docs PR 878'
+  expect: grade-draft
