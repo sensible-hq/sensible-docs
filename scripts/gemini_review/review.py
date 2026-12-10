@@ -43,6 +43,7 @@ import fnmatch
 import json
 import os
 import re
+from string import Template
 import subprocess
 import sys
 import time
@@ -58,6 +59,7 @@ MAX_TURNS = 40  # model turns in the tool phase, a backstop beside the call cap
 MAX_RESULT_BYTES = 20_000
 MAX_SEED_BYTES = 60_000  # per seed-pack part, so one huge diff can't crowd out the rest
 PR_REPOS = {"sensible-hq/sensible-docs", "sensible-hq/sensible"}
+PROMPTS = Path(__file__).resolve().parent / "prompts"
 BASE_REF = os.environ.get("GEMINI_REVIEW_BASE", "origin/v0")
 RUBRIC_NAME = "evals/rubric_eval_1st_draft.md"
 
@@ -165,6 +167,11 @@ def save_round(store: Path, pr: int, entry: dict, error: bool = False) -> None:
     path.write_text(json.dumps(record, indent=2) + "\n")
     what = "failed to validate" if error else ("passed" if entry["passed"] else "failed")
     publish(store, f"#{pr}: Gemini review round {entry['round']} {what}")
+
+
+def prompt(name: str, **values) -> str:
+    """A prompt from prompts/, with its $placeholders filled. A placeholder left unfilled is an error."""
+    return Template((PROMPTS / name).read_text().rstrip("\n")).substitute(values)
 
 
 # --- the docs worktree -------------------------------------------------------------------------------------
@@ -412,26 +419,7 @@ def tool_view_pr(_root: Path, args: dict) -> str:
 
 TOOLS = {"read_file": tool_read_file, "grep_docs": tool_grep_docs, "list_dir": tool_list_dir, "view_pr": tool_view_pr}
 
-TOOL_DECLARATIONS = [{"functionDeclarations": [
-    {"name": "read_file", "description": "Read a file in the docs repo worktree, with line numbers. Paths are "
-     "relative to the repo root, such as `.claude/briefs/brief-portfolio.md` or `docs/api/batch-api.md`.",
-     "parameters": {"type": "OBJECT", "properties": {
-         "path": {"type": "STRING"}, "start_line": {"type": "INTEGER"}, "max_lines": {"type": "INTEGER"}},
-         "required": ["path"]}},
-    {"name": "grep_docs", "description": "Search the published docs pages under docs/ for a regular expression, "
-     "case-insensitive. Returns path:line: text for each match, up to 100.",
-     "parameters": {"type": "OBJECT", "properties": {
-         "pattern": {"type": "STRING"}, "path": {"type": "STRING", "description": "A folder or file under docs/"}},
-         "required": ["pattern"]}},
-    {"name": "list_dir", "description": "List a directory in the docs repo worktree.",
-     "parameters": {"type": "OBJECT", "properties": {"path": {"type": "STRING"}}, "required": ["path"]}},
-    {"name": "view_pr", "description": "View a pull request's body, comments, or diff, in sensible-hq/sensible-docs "
-     "(the docs) or sensible-hq/sensible (the engine).",
-     "parameters": {"type": "OBJECT", "properties": {
-         "repo": {"type": "STRING", "enum": sorted(PR_REPOS)}, "number": {"type": "INTEGER"},
-         "part": {"type": "STRING", "enum": ["body", "comments", "diff"]}},
-         "required": ["repo", "number", "part"]}},
-]}]
+TOOL_DECLARATIONS = json.loads((PROMPTS / "tools.json").read_text())
 
 
 def run_tool(root: Path, name: str, args: dict, log: list) -> str:
@@ -502,43 +490,14 @@ def reply_text(content: dict) -> str:
 
 # --- the prompt and the schema -----------------------------------------------------------------------------
 
-SYSTEM = """You are an adversarial reviewer of a first draft of Sensible's developer documentation. Claude wrote the \
-draft; you are the outside judge. Assume the draft has problems, and find them. Your job is to make the strongest \
-honest case against the draft on each rubric question before you grade it, not to be fair to its author.
-
-- Check every claim the draft makes about the feature against the engine PR's body and diff. A parameter, default, \
-behavior, or error message the engine PR doesn't support is a defect.
-- Compare the draft with the docs around it: where it sits, what it links to, and whether it repeats or contradicts \
-another page. Use grep_docs, list_dir, and read_file.
-- The research brief for a page is at .claude/briefs/brief-<slug>.md, where the slug is the page's file name without \
-its extension. It isn't in the seed pack. If you read it, say where you disagree with it: a use case that isn't \
-real, a reader it misjudges, or scope it gets wrong.
-- Grade each question as a calibrated probability between 0 and 1 that the answer is yes. Around 0.5 means you \
-can't tell. Don't go above 0.8 on a judgment you can't check.
-- If you can't judge a question, say exactly what you were missing.
-- Feedback must quote the draft's own line verbatim and give a concrete fix: the replacement text, or the content \
-to add and where. "Consider clarifying" isn't a fix."""
+SYSTEM = prompt("system.md")
 
 
 def schema(rubric: dict) -> dict:
-    keys = [k for k, _ in rubric["questions"]]
-    item = {"type": "OBJECT", "properties": {
-        "quote": {"type": "STRING", "description": "The draft's line, verbatim"},
-        "problem": {"type": "STRING"},
-        "fix": {"type": "STRING", "description": "The concrete change: replacement text, or what to add and where"}},
-        "required": ["quote", "problem", "fix"]}
-    return {"type": "OBJECT", "properties": {
-        "questions": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-            "key": {"type": "STRING", "enum": keys},
-            "case_against": {"type": "STRING", "description": "The strongest case that the answer is no"},
-            "probability": {"type": "NUMBER", "description": "Calibrated probability that the answer is yes"},
-            "could_not_judge": {"type": "STRING", "description": "What you were missing, or empty"},
-            "feedback": {"type": "ARRAY", "items": item}},
-            "required": ["key", "case_against", "probability", "could_not_judge", "feedback"]}},
-        "brief_disagreements": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-            "brief": {"type": "STRING", "description": "The brief's line, verbatim"},
-            "why": {"type": "STRING"}}, "required": ["brief", "why"]}}},
-        "required": ["questions", "brief_disagreements"]}
+    """prompts/response-schema.json, with the rubric's question keys as the only allowed keys."""
+    out = json.loads((PROMPTS / "response-schema.json").read_text())
+    out["properties"]["questions"]["items"]["properties"]["key"]["enum"] = [k for k, _ in rubric["questions"]]
+    return out
 
 
 def validate(data, rubric: dict) -> list[str]:
@@ -612,19 +571,9 @@ def task_text(ctx: dict) -> str:
     k, pr = ctx["round"], ctx["docs_pr"]
     briefs = "The research brief for each changed page, if it has one: " + ", ".join(
         f"`.claude/briefs/brief-{Path(p).stem}.md` for `{p}`" for p in ctx["pages"]) + ".\n\n"
-    later = ("" if k == 1 else f" This is round {k}. Claude revised the draft after round {k - 1}; its response is "
-             "above. Check each change, and hold Claude to any item it disagreed with unless its evidence holds up.")
-    return (f"Review the draft in docs PR sensible-hq/sensible-docs#{pr}, which documents engine PR "
-            f"sensible-hq/sensible#{ctx['engine_pr']}.{later} The seed pack is below. Use the tools to check "
-            "claims and gather more context; you have up to {MAX_TOOL_CALLS} tool calls. When you're done "
-            "investigating, write your case against the draft, question by question, in plain text.\n\n"
-            ).replace("{MAX_TOOL_CALLS}", str(MAX_TOOL_CALLS)) + briefs + seed_pack(ctx)
-
-
-GRADE_TEXT = ("Now grade the draft. For each rubric question, give the case against, your probability, what you "
-              "couldn't judge, and feedback. Every question below the pass threshold of {t} needs at least one "
-              "feedback item that quotes the draft's line verbatim and gives a concrete fix. List each place you "
-              "disagree with a brief you read; leave it empty if you read none. Answer with JSON only.")
+    later = "" if k == 1 else prompt("later-round.md", round=k, previous_round=k - 1)
+    return (prompt("task.md", docs_pr=pr, engine_pr=ctx["engine_pr"], later_round=later,
+                   max_tool_calls=MAX_TOOL_CALLS) + "\n\n" + briefs + seed_pack(ctx))
 
 
 # --- one round ---------------------------------------------------------------------------------------------
@@ -655,7 +604,7 @@ def review(ctx: dict, poster=None) -> dict:
         responses = []
         for call in calls:
             if len(log) >= MAX_TOOL_CALLS:
-                result = f"error: the limit of {MAX_TOOL_CALLS} tool calls is reached; write your case now"
+                result = prompt("call-limit.md", max_tool_calls=MAX_TOOL_CALLS)
                 log.append({"n": len(log) + 1, "name": call.get("name"), "args": call.get("args") or {},
                             "error": "over the call limit, not run"})
             else:
@@ -664,7 +613,7 @@ def review(ctx: dict, poster=None) -> dict:
                                                    "response": {"result": result}}})
         contents.append({"role": "user", "parts": responses})
     case_against = reply_text(contents[-1]) if contents[-1].get("role") == "model" else ""
-    contents.append({"role": "user", "parts": [{"text": GRADE_TEXT.format(t=ctx["rubric"]["threshold"])}]})
+    contents.append({"role": "user", "parts": [{"text": prompt("grade.md", threshold=ctx["rubric"]["threshold"])}]})
     config = {"responseMimeType": "application/json", "responseSchema": schema(ctx["rubric"])}
     errors: list[str] = []
     for attempt in (1, 2):
@@ -680,8 +629,8 @@ def review(ctx: dict, poster=None) -> dict:
         if not errors:
             return {"data": data, "tool_calls": log, "case_against": case_against, "attempts": attempt,
                     "clock": clock}
-        contents += [content, {"role": "user", "parts": [{"text": "Your reply doesn't match the schema:\n- "
-                                                          + "\n- ".join(errors) + "\nAnswer again with JSON only."}]}]
+        contents += [content, {"role": "user", "parts": [{"text": prompt(
+            "schema-retry.md", errors="\n".join(f"- {e}" for e in errors))}]}]
     raise ReviewFailed("Gemini's reply didn't match the schema after one retry: " + "; ".join(errors[:5]))
 
 

@@ -28,6 +28,8 @@ Gemini, a different model family from Claude, reviews the draft in the pipeline'
 
 Gemini is told it's an adversarial reviewer: assume the draft has problems, and make the strongest honest case against it on each rubric question before grading. It checks every claim against the engine PR, compares the draft with the docs around it, and grades each question as a calibrated probability, as `grade-draft` does. Below the rubric's pass threshold, 0.7, each question needs feedback that quotes the draft's line and gives a concrete fix, or a statement of what Gemini was missing to judge it.
 
+The prompts, the tool declarations and the response schema live in `scripts/gemini_review/prompts/`, one file each, not in `review.py`. Its README lists what each file is and its placeholders.
+
 ## Two calls, one schema
 
 Each round makes two kinds of calls. In the tool phase, Gemini investigates and writes its case against the draft in text. In the graded call, tools are off (`functionCallingConfig` mode `NONE`), and the reply must be JSON matching a `responseSchema`. Tested on 2026-12-09, Gemini 3.1 Flash-Lite accepted tools and a response schema in one call but then repeated the same function call on every turn, so the phases are separate.

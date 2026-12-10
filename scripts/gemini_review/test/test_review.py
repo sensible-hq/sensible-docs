@@ -546,3 +546,19 @@ def test_round_timing_splits_the_time_and_measures_the_gap_since_the_last_round(
     line = review.timing_line({"round": 2, "timing": t}, [{"timing": {"seconds": 30}}, {"timing": t}])
     assert "Round 2 took 20s: Gemini 12s over 4 calls, tools 2s over 2 calls" in line
     assert "2 round(s), 50s in review.py, 10m00s between rounds." in line
+
+
+def test_prompts_live_in_files_and_fill_every_placeholder():
+    filled = {"task.md": dict(docs_pr=1, engine_pr=2, later_round="", max_tool_calls=30),
+              "later-round.md": dict(round=2, previous_round=1), "grade.md": dict(threshold=0.7),
+              "schema-retry.md": dict(errors="- x"), "call-limit.md": dict(max_tool_calls=30), "system.md": {}}
+    for name, values in filled.items():
+        assert "$" not in review.prompt(name, **values)
+    with pytest.raises(KeyError):
+        review.prompt("grade.md")
+    declared = {d["name"] for d in review.TOOL_DECLARATIONS[0]["functionDeclarations"]}
+    assert declared == set(review.TOOLS)
+    view_pr = next(d for d in review.TOOL_DECLARATIONS[0]["functionDeclarations"] if d["name"] == "view_pr")
+    assert set(view_pr["parameters"]["properties"]["repo"]["enum"]) == review.PR_REPOS
+    rubric = {"questions": [("a", ""), ("b", "")], "threshold": 0.7}
+    assert review.schema(rubric)["properties"]["questions"]["items"]["properties"]["key"]["enum"] == ["a", "b"]
