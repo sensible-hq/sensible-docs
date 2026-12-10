@@ -52,7 +52,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Round 1 first exited 3 on an expired gcloud login; Frances logged in and it reran. 3 rounds ran; round 3 failed, so its items wait for Frances after she grades. Timing: 37s in review.py across 3 rounds, 1m33s between rounds.
 - [ ] **8. Frances grades the final draft** (`grade-draft frances`)
   - Claude's guess saved: yes, in the temp store, with iteration 2
-  - Frances's grades saved, and the commit she graded:
+  - Frances's grades saved, and the commit she graded: yes, `7911c80b57d2`, in the temp store
   - Frances's decision on items still in dispute:
 - [ ] **9. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked:
