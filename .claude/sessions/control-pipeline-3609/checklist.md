@@ -1,0 +1,62 @@
+# Checklist: pipeline for sensible#3609
+
+Claude Code session name: control-pipeline-3609
+Claude Code session ID: 67f86238-ff3b-4d25-b5ed-839144f26250
+Engine PR: sensible-hq/sensible#3609
+Docs branch: named-types-control-3609
+Docs PR: <sensible-docs#number, once step 4 opens it>
+Run mode: unattended "make your own decisions i won't monitor"
+
+Tick an item only when its skill has run and Frances has replied to the report. Steps 6 and 7 don't stop for her: tick each when its evidence block has no ❌ you can't explain. In an unattended run (`Run mode: unattended`, followed by what Frances said, quoted), tick it when its evidence block has no ❌ you can't explain, and record under the step each decision you made in her place. The checklist is an index: under each step, link the files it wrote, in backticks, rather than summarizing them, and in `Drew on:` name each input file and what the step took from it, such as the use case from the brief. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
+
+- [x] **1. Research the PR** (`research-feature`, then the "Identify affected docs" step of `update-docs-from-pr`)
+  - Merged into the engine's default branch, or still in an open PR: merged into `main` on 2026-12-04
+  - Affected pages: new concept page `docs/Senseml reference/concepts/type-variables.md`; pointers from `docs/Senseml reference/field-query-object/types.md` and `docs/Senseml reference/concepts/anchor-nuances.md`
+  - Brief: `.claude/briefs/brief-type-variables.md`
+  - Existing docs PR, if any: not searched. Frances set this as a control run that must know nothing about other docs PRs, worktrees, or sessions, so I skipped the `gh pr list` search for an existing docs PR.
+  - Extractor directories: `extractors/sensible/named_types`, `extractors/sensible/named_types_scope`
+  - Decisions made in Frances's place: a new concept page "Type variables", a sibling of "Anchor variables", because the feature copies anchor variables' syntax and scoping and the Notion request is titled "Type Variables". The main page gets the brief; types.md and anchor-nuances.md get only cross-links.
+- [x] **2. Upload the extractor** (`upload-pr-extractor`, or adapted)
+  - Sensible app URLs: https://app.sensible.so/editor/?d=named_types_control&c=all&g=number_separators, https://app.sensible.so/editor/?d=named_types_scope_control&c=all&g=number_separators, https://app.sensible.so/editor/?d=named_types_control&c=european_amounts&g=number_separators
+  - Settled config: `drafts/3609/european_amounts.json`
+  - Drew on: `.claude/briefs/brief-type-variables.md`, for the use case: European-format amounts, with one compose type reused across many fields and table columns.
+  - Decisions made in Frances's place: uploaded to new doc types with a `_control` suffix so this control run doesn't overwrite another run's configs in the account. Settled on a new config rather than the PR's test config, which suppresses raw tables and mixes inline types on purpose to test parity. The settled config builds `euAmount` from 2 smaller named types and uses it on 2 table columns and 2 fields; an API extraction returned 300000, 275123, and 24000.5 as expected, with no errors.
+- [x] **3. Comment the example config** (`json5-commenter`)
+  - Draft: `drafts/3609-example.md`
+  - Frances approved the comments: unattended run; I settled them. Canonical comments added for the JSON5 header, `id`, `anchor`, `type` on the first table field, and the `row` method.
+  - Drew on: `drafts/3609/european_amounts.json`, the settled config, copied unchanged into the draft's JSON block.
+  - Decisions made in Frances's place: no canonical comment on `"type": "typeDefinition"`, the first `type` key, because the reference's `type` comment describes a data type and would be wrong there; it went on the first data-type field instead. No `pattern` comment, because the reference's says capturing groups aren't supported, which is wrong for `replace`, where `commaDecimal` uses `$1`. One-line objects (`start`/`match`, `stop`) left uncommented. `typeDefinition`, `name`, `definition`, `ref`, `replace`, `replaceWith`, `compose`, `types`, `textTable`, `columns`, `minX`, `maxX` have no reference entry; step 4 explains them.
+  - A `drafts/3609-example.md` from outside this run already existed. I copied it unread to `drafts/3609-example.md.bak-before-control-run` before overwriting it.
+- [x] **4. Write the example page** (`create-docs-example`)
+  - Page: `docs/Senseml reference/concepts/type-variables.md`
+  - Explanatory comments added to step 3's, or none: 6, on `typeDefinition`, both `pattern` keys, the first `ref` inside `compose`, the first table-column `ref`, and the first field `ref`. Step 3's comments are unchanged.
+  - Full style pass: read every file in `.claude/style-guide/`, `.claude/preferences/editorial-preferences.md`, and `.claude/skills/revise-doc-style/SKILL.md`; Vale shows 0 errors and 0 warnings; the Jev judge made 0 calls on this concept page and skipped only `sensible-copy-sibling-wording`, which is manual.
+  - Docs PR opened:
+  - Drew on: `.claude/briefs/brief-type-variables.md` for the 19-field use case in the opening and the example's framing; `drafts/3609-example.md` for the commented config, used unchanged plus explanatory comments.
+  - Decisions made in Frances's place: a new concept page beside Anchor variables rather than a section on Types, because the feature's syntax and scoping copy anchor variables. Example document: the engine PR's golden, which has no PII. Ran the example with `SENSIBLE_API_KEY` as the pipeline says. Heading "Extract amounts with decimal commas" rather than "Parse European-format amounts", which Vale flagged twice.
+- [ ] **5. Draft the docs** (`update-docs-from-pr`, from the step after "Identify affected docs")
+  - Pages changed:
+  - Vale and Jev judge results:
+  - Full style pass:
+  - Drew on:
+- [ ] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
+  - Iteration 0 commit:
+- [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
+  - Rounds: `.claude/sessions/control-pipeline-3609/gemini-review-round-1.md`
+  - Responses:
+  - Claude's iterations:
+- [ ] **8. Frances grades the final draft** (`grade-draft frances`)
+  - Claude's guess saved:
+  - Frances's grades saved, and the commit she graded:
+  - Frances's decision on items still in dispute:
+- [ ] **9. Extract testable claims** (`extract-testable-claims`)
+  - Claims Frances picked:
+  - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
+- [ ] **10. Add tests** (`add-doc-tests`)
+  - Tests added, or why not:
+- [ ] **11. Hand off for merge**
+  - Frances merged the docs PR:
+  - `close-docs-pr` ran:
+- [ ] **12. Report the effort** (`effort-report`, after post-merge edits)
+  - Claim coverage:
+  - Frances's check:
