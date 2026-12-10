@@ -637,7 +637,7 @@
     judgment: [style-rules/judgment/sensible-integrate-before-heading.yaml]
   stated_in:
     - file: .claude/skills/update-existing-doc/SKILL.md
-      quote: 'Step 4 — Plan and make the changes'
+      quote: 'Plan and make the changes'
     - file: .claude/preferences/editorial-preferences.md
       quote: "**Integrate new features into existing explanatory sections rather than creating new headings.**"
 
@@ -716,7 +716,7 @@
     - file: .claude/skills/api-spec/SKILL.md
       quote: 'Step 10: Update spec examples from real API output'
     - file: .claude/skills/create-new-doc/SKILL.md
-      quote: 'Step 4 — Write the new page'
+      quote: 'Write the new page'
     - file: .claude/preferences/editorial-preferences.md
       quote: "**Use realistic, meaningful example data.**"
     - file: .claude/skills/add-doc-tests/SKILL.md
@@ -794,6 +794,12 @@
   scope: general
   stated_in:
     - file: CLAUDE.md
+      quote: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`
+    - file: .claude/skills/update-docs-from-pr/SKILL.md
+      quote: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`
+    - file: .claude/skills/update-existing-doc/SKILL.md
+      quote: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`
+    - file: .claude/skills/create-new-doc/SKILL.md
       quote: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`
   origin: [memory feedback_full_style_pass]
 
@@ -973,7 +979,7 @@
   applies_to: 'parameter tables'
   stated_in:
     - file: .claude/skills/create-new-doc/SKILL.md
-      quote: 'Step 4 — Write the new page'
+      quote: 'Write the new page'
     - file: .claude/skills/style-guide-generator-senseml/SKILL.md
       quote: 'Step 4: Rewrite the output files'
     - file: .claude/style-guide/sentence-word-guidance.md
