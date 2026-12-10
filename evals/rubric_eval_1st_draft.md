@@ -10,7 +10,7 @@ Claude grades first and blind, grades again after each revision, and saves its g
 
 ## Questions
 
-1. **information architecture**: Is it placed and organized in a way that's modular, maintainable, and consistent with the information architecture of the rest of the docs?
+1. **information architecture**: Is it placed and organized in a way that's modular (for example consistent w/ information typing frameworks like DITA or Diátaxis), maintainable, and consistent with the information architecture of the rest of the docs?
 2. **example**: Does its example or scenario show a real reader's situation and why the feature matters? If it has none, does it need none?
 3. **purpose**: Does it convey, clearly and as simply as possible, the purpose of the feature or the problem it solves, in the context of the product's overall feature set?
 4. **gaps**: Can the reader recognize their problem in it, and get from there to their goal and a result, with no missing step and no missing concept?
