@@ -13,7 +13,7 @@ Usage (must be run from the sensible-docs repo root):
 Requirements:
     - claude CLI in PATH
     - mcp__sensible-docs configured in .claude/settings.json (auto-loaded from repo root)
-    - sessions/mcp-search-eval/ground-truth.json present
+    - evals/mcp-search/ground-truth.json present
 
 Email (--send-email):
     Set these env vars:
@@ -43,7 +43,7 @@ from email.mime.text import MIMEText
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-GROUND_TRUTH_PATH = REPO_ROOT / "sessions/mcp-search-eval/ground-truth.json"
+GROUND_TRUTH_PATH = REPO_ROOT / "evals/mcp-search/ground-truth.json"
 DEFAULT_RESULTS_DIR = Path.home() / "GitHub/sensible-docs-mcp-search-eval/sessions/mcp-search-eval/results/runs"
 MAX_WORKERS = 5  # WSL2 network bridge limit
 
