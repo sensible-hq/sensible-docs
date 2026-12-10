@@ -1102,3 +1102,179 @@ def test_a_skipped_gemini_review_passes_the_gate_with_its_reason(world):
     _, out = world.script("--step", "8")
     result = {r["label"]: r for r in out["results"]}[GATE]
     assert result["status"] == "pass" and "no gcloud login" in result["detail"]
+
+
+# --- experiment runs ----------------------------------------------------------------------------------------
+
+def experiment(world, label="no-style", skips=()):
+    """Turn the checklist into an experiment run's: its label, and its skips on purpose under the header."""
+    text = world.checklist.read_text().replace("Experiment run: none", f"Experiment run: {label}", 1)
+    text = text.replace("Skipped on purpose: none",
+                        "Skipped on purpose:" + "".join(f"\n- {what}: {why}" for what, why in skips), 1)
+    world.checklist.write_text(text)
+
+
+BLIND = "Saved Claude's blind iteration 0"
+GRADE_0 = "python3 scripts/docs_pr_metrics/draft_grade.py claude 9 {run}--iteration 0 --commit abc1234 a.md <<'EOF'\n" \
+          "{{\"grades\": [{{\"p\": 0.7}}]}}\nEOF"
+
+
+def at_step_6(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/grade-draft/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+
+
+def blind_result(world):
+    _, out = world.script("--step", "6")
+    return {r["label"]: r for r in out["results"]}[BLIND]
+
+
+def test_the_template_is_a_main_run_with_no_skips(world):
+    sys.path.insert(0, str(SCRIPT.parent))
+    import step_evidence as se
+    assert se.experiment_label(TEMPLATE) is None and se.deliberate_skips(TEMPLATE) == []
+    checklist = se.parse_checklist(world.checklist)
+    assert checklist["experiment"] is None and checklist["skips"] == []
+
+
+def test_an_experiments_saves_must_name_its_run(world):
+    at_step_6(world)
+    experiment(world)
+    world.say("2026-11-24T10:01:00Z", ("Bash", GRADE_0.format(run="")))
+    result = blind_result(world)
+    assert result["status"] == "missing"
+    assert "ran in the main run, not run `no-style`: pass `--run no-style`" in result["detail"]
+    world.say("2026-11-24T10:02:00Z", ("Bash", GRADE_0.format(run="--run other ")))
+    assert blind_result(world)["status"] == "missing"
+    world.say("2026-11-24T10:03:00Z", ("Bash", GRADE_0.format(run="--run no-style ")))
+    result = blind_result(world)
+    assert result["status"] == "pass" and result["link"].endswith(":4")
+    assert "0.7" not in json.dumps(result)
+
+
+def test_the_environment_names_the_run_and_the_flag_wins(world):
+    at_step_6(world)
+    experiment(world)
+    world.say("2026-11-24T10:01:00Z", ("Bash", "DOCS_EVAL_RUN=no-style " + GRADE_0.format(run="--run main ")))
+    assert blind_result(world)["status"] == "missing"  # the flag names the main run
+    world.say("2026-11-24T10:02:00Z", ("Bash", "export DOCS_EVAL_RUN=no-style && " + GRADE_0.format(run="")))
+    assert blind_result(world)["status"] == "pass"
+
+
+def test_the_main_runs_saves_mustnt_name_a_run(world):
+    at_step_6(world)
+    world.say("2026-11-24T10:01:00Z", ("Bash", GRADE_0.format(run="--run no-style ")))
+    result = blind_result(world)
+    assert result["status"] == "missing" and "ran in run `no-style`, not the main run" in result["detail"]
+    world.say("2026-11-24T10:02:00Z", ("Bash", GRADE_0.format(run="")))
+    assert blind_result(world)["status"] == "pass"
+
+
+def test_an_experiments_regrades_must_name_its_run(world):
+    at_step_7(world)
+    experiment(world)
+    docs_commit(world, "draft", "2026-11-24T10:30:00Z")
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    reviewed_at(world, 1, "2026-11-24T11:10:00+00:00")
+    respond(world, 1, {"round-1-example-1": "Changed: used the lender case (commit 1a2b3c4)"})
+    docs_commit(world, "revision", "2026-11-24T11:20:00Z")
+    regrade(world, 1, "2026-11-24T11:25:00Z")  # without the run: it saved to the main run's record
+    feedback(world, 2, "pass")
+    reviewed_at(world, 2, "2026-11-24T11:40:00+00:00")
+    fill_step_7(world, [1, 2], iterations=f"1 at `{head(world)}`")
+    experiment(world)
+    result = step_7_results(world)[REGRADES]
+    assert result["status"] == "missing" and result["detail"].endswith(", in run `no-style`")
+    world.say("2026-11-24T11:26:00Z", ("Bash", f"python3 scripts/docs_pr_metrics/draft_grade.py claude 9 --run "
+                                               f"no-style --iteration 1 --commit {head(world)} docs/a.md <<'EOF'\n"
+                                               "{\"grades\": []}\nEOF"))
+    world.say("2026-11-24T11:30:00Z", ("Bash", "python3 scripts/gemini_review/review.py 9 --engine-pr 4321 --round 2 "
+                                               "--run no-style"))
+    results = step_7_results(world)
+    assert all(r["status"] == "pass" for r in results.values()), results
+
+
+def test_a_step_skipped_on_purpose_passes_its_gate_with_the_reason(world):
+    finish_step_7(world)
+    feedback(world, 1, "fail", ["round-1-example-1"])  # step 7's evidence would fail, but it's skipped on purpose
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    experiment(world, skips=[("step 7", "does the draft grade as well without Gemini?")])
+    code, out = world.script()
+    assert out["step"] == 8  # step 7 isn't the current step
+    gate = {r["label"]: r for r in out["results"]}[GATE]
+    assert gate["status"] == "skipped" and "on purpose: does the draft grade as well" in gate["detail"]
+    step_7_line = next(n for n, l in enumerate(world.checklist.read_text().splitlines(), 1) if "**7. Gemini" in l)
+    assert gate["link"] == f"{world.checklist}:{step_7_line}"
+    code, out = world.script("--step", "7")
+    assert code == 0 and statuses(out) == [("Step skipped on purpose", "skipped")]
+    assert out["results"][0]["detail"] == "on purpose: does the draft grade as well without Gemini?"
+
+
+def test_the_main_run_ignores_skips_on_purpose(world):
+    finish_step_7(world)
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    experiment(world, label="none", skips=[("step 7", "I said so")])
+    _, out = world.script()
+    assert out["step"] == 7 and any(s == "missing" for _, s in statuses(out))
+
+
+def test_a_skip_needs_a_reason(world):
+    finish_step_7(world)
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    experiment(world, skips=[("step 7", "")])
+    _, out = world.script()
+    assert out["step"] == 7
+
+
+def drafting_in_an_experiment(world):
+    world.say("2026-11-24T09:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.say("2026-11-24T09:30:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
+    world.say("2026-11-24T10:00:00Z", ("Read", UPDATE_DOCS))
+    world.write_checklist(ticked=(1, 2, 3, 4), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+
+
+def test_a_resource_skipped_on_purpose_shows_its_reason_in_place_of_its_check(world):
+    drafting_in_an_experiment(world)
+    experiment(world, skips=[("step 5 vale", "the control"), ("full style pass", "is the pass worth it?")])
+    code, out = world.script("--step", "5")
+    result = {r["label"]: r for r in out["results"]}
+    assert result["Ran Vale on the changed pages"]["status"] == "skipped"
+    assert result["Ran Vale on the changed pages"]["detail"] == "vale skipped on purpose: the control"
+    assert result["Ran the Jev judge"]["status"] == "missing"  # not skipped, so it still has to run
+    style = [r for label, r in result.items() if "style-guide" in label or "editorial" in label or "revise-doc" in label]
+    assert len(style) == 3 and all(r["status"] == "skipped" for r in style)
+    _, out = world.script("--step", "4")  # a resource named without a step is skipped in every step that uses it
+    assert dict(statuses(out))["Read every style guide in `.claude/style-guide/`"] == "skipped"
+
+
+def test_a_resource_skipped_in_one_step_still_runs_in_others(world):
+    drafting_in_an_experiment(world)
+    experiment(world, skips=[("step 4 full style pass", "the control")])
+    _, out = world.script("--step", "5")
+    assert dict(statuses(out))["Read every style guide in `.claude/style-guide/`"] == "missing"
+
+
+def test_an_experiment_opens_no_docs_pr(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    experiment(world)
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}["Docs PR body lists the engine PR"]
+    assert result["status"] == "skipped" and "opens no PR" in result["detail"]
+
+
+def test_a_bad_label_on_the_checklist_is_bad_input(world):
+    experiment(world, label="No Style")
+    code, out = world.script()
+    assert code == 2
+
+
+def test_the_hook_doesnt_block_on_a_gate_skipped_on_purpose(world):
+    at_step_7(world)
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    experiment(world, skips=[("step 7", "no Gemini review")])
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    decision = world.hook()
+    assert decision is None or "blocked" not in decision["reason"]
+    block = world.script()[1]
+    assert {r["label"]: r for r in block["results"]}[GATE]["status"] == "skipped"

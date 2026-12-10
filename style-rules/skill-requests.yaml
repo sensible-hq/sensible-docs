@@ -97,3 +97,7 @@
   expect: grade-draft
 - request: 'the Gemini review is done, I am ready to grade the final draft of docs PR 878'
   expect: grade-draft
+- request: 'I''m running an experiment: rerun sensible#3609 without the full style pass and keep its grades separate from the first run'
+  expect: experiment-run
+- request: 'As a control, redo docs PR 885 with no Gemini review, then compare its grades with the main run'
+  expect: experiment-run

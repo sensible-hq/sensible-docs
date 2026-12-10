@@ -83,7 +83,7 @@ def gate_failures(base: dict) -> list[str]:
                 filled and name not in prefilled for name, filled, _, _ in step.fields)
         if began:
             lines += [f"- Step {step.number} is blocked: {r.label}: {r.detail}"
-                      for c, r in zip(checks, outcome["results"]) if c["kind"] == "gate" and r.status != "pass"]
+                      for c, r in zip(checks, outcome["results"]) if c["kind"] == "gate" and r.status not in se.PASSING]
     return lines
 
 

@@ -7,6 +7,13 @@
 # step's Reads with a `read` check of those paths in its own window. A `cites` check proves the step's `Drew on:`
 # field names each input file. A read proves the file was opened, not that it was used.
 
+# Experiment runs, which the checklist's `Experiment run:` line names: a check with `resource:` passes as skipped on
+# purpose when the checklist's `Skipped on purpose:` list names that resource, alone or in that step. A check with
+# `run_scoped: true` runs a script that saves to the private repo, so the command must name the checklist's run:
+# `--run <label>` or `DOCS_EVAL_RUN=<label>` in an experiment run, and neither in the main run. A check with
+# `experiment_skip:` doesn't apply to an experiment run, for the reason given. Resources: notion search, slack search,
+# full style pass, vale, jev judge.
+
 # A `read` check of a step's skill file opens the step's window. A `read` with `opens_window: false`, or with a glob
 # path, is a file the step must read in its window but that doesn't open it, such as the style guides.
 
@@ -29,10 +36,12 @@
     label: Searched Notion
     name: 'mcp__\w*Notion\w*__notion-search'
     min: 2
+    resource: notion search
   - kind: tool
     label: Searched Slack
     name: 'mcp__\w*Slack\w*__slack_search_public(_and_private)?'
     min: 2
+    resource: slack search
   - kind: bash
     label: Searched engine repo issues or PRs
     pattern: '(?:^|[;&|(\n]|\bdo|\bthen)\s*gh search (?:issues|prs)\b[^;&|\n]*(?:sensible-hq/sensible(?![-\w])|\$\{?ENGINE_REPO\b)'
@@ -100,18 +109,22 @@
   - kind: read
     label: Read every style guide in `.claude/style-guide/`
     path: .claude/style-guide/*.md
+    resource: full style pass
   - kind: read
     path: .claude/preferences/editorial-preferences.md
     opens_window: false
+    resource: full style pass
   - kind: read
     path: .claude/skills/revise-doc-style/SKILL.md
     opens_window: false
+    resource: full style pass
   - kind: commit
     label: Committed a docs change on the docs branch
     path: docs/
   - kind: pr_body
     label: Docs PR body lists the engine PR
     pattern: 'sensible-hq/sensible#{engine_pr}\b'
+    experiment_skip: an experiment run pushes its branch and opens no PR
   - kind: read
     label: Read the brief
     path: '{field:Brief}'
@@ -133,18 +146,23 @@
   - kind: read
     label: Read every style guide in `.claude/style-guide/`
     path: .claude/style-guide/*.md
+    resource: full style pass
   - kind: read
     path: .claude/preferences/editorial-preferences.md
     opens_window: false
+    resource: full style pass
   - kind: read
     path: .claude/skills/revise-doc-style/SKILL.md
     opens_window: false
+    resource: full style pass
   - kind: bash
     label: Ran Vale on the changed pages
     pattern: '\bvale\b.*docs/'
+    resource: vale
   - kind: bash
     label: Ran the Jev judge
     pattern: 'scripts/style/judge\.py'
+    resource: jev judge
   - kind: commit
     label: Committed the docs draft
     path: docs/
@@ -170,6 +188,7 @@
     label: Saved Claude's blind iteration 0
     pattern: 'draft_grade\.py claude\s+{docs_pr}\b[^\n]*--iteration[= ]0\b'
     show_command: false
+    run_scoped: true
   - kind: read
     label: Read the changed pages
     path: '{field:Pages changed}'
@@ -187,6 +206,7 @@
   - kind: bash
     label: Ran the Gemini review on the docs PR
     pattern: 'scripts/gemini_review/review\.py\s+{docs_pr}\b'
+    run_scoped: true
   - kind: file
     label: Each round's feedback file exists
     root: worktree
@@ -200,6 +220,7 @@
   - kind: regrades
     label: Claude graded each revision before the next round
     pattern: 'draft_grade\.py claude\s+{docs_pr}\b[^\n]*--iteration[= ]{iteration}\b'
+    run_scoped: true
   - kind: checklist
 
 # Step 8 runs grade-draft's `frances` invocation, after the review: Claude's guess, then Frances's grades of the final
@@ -214,9 +235,11 @@
     label: Saved Claude's guess of Frances's grades
     pattern: 'draft_grade\.py guess\s+{docs_pr}\b'
     show_command: false
+    run_scoped: true
   - kind: bash
     label: Saved Frances's grades
     pattern: 'draft_grade\.py frances\s+{docs_pr}\b'
+    run_scoped: true
   - kind: checklist
 
 9:
@@ -280,7 +303,9 @@
   - kind: bash
     label: Ran the effort report
     pattern: 'effort\.py report\s+{docs_pr}\b'
+    run_scoped: true
   - kind: bash
     label: Saved Frances's check
     pattern: 'effort\.py verdict\s+{docs_pr}\b'
+    run_scoped: true
   - kind: checklist

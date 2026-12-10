@@ -10,7 +10,14 @@ Usage:
 
 Reads the transcript of every session ID on the checklist, found under ~/.claude/projects/ or, with --transcript,
 beside that file. A step that hasn't started gets a one-line status instead of a block. Exits 0 when every check
-passes or the step hasn't started, 1 when any check is missing or unverified, 2 on bad input.
+passes, is skipped on purpose, or the step hasn't started, 1 when any check is missing or unverified, 2 on bad input.
+
+An experiment run's checklist names its label on an `Experiment run:` line, and lists what it skips on purpose under
+`Skipped on purpose:`, each a step (`step 7`), a resource (`vale`), or a resource in one step (`step 5 vale`), with
+its reason. Only in an experiment run, a step skipped on purpose counts as skipped, and a check of a resource skipped
+on purpose shows ⏭️ with the reason instead of running. A `run_scoped` command check, of a script that saves to the
+private repo, needs the command to name the checklist's run: `--run <label>` or `DOCS_EVAL_RUN=<label>` in an
+experiment run, and neither in the main run.
 """
 import argparse
 import fnmatch
@@ -35,6 +42,9 @@ BASE = os.environ.get("PIPELINE_BASE_REF", "origin/v0")
 DOCS_REPO = os.environ.get("DOCS_REPO", "sensible-hq/sensible-docs")
 
 HEADER_RE = re.compile(r"^# Checklist: pipeline for sensible#(\d+)", re.M)
+LABEL_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")  # as scripts/docs_pr_metrics/runs.py checks it
+SKIP_ITEM_RE = re.compile(r"^- ([^:]+):\s*(.*)$")
+SKIP_WHAT_RE = re.compile(r"^step\s+(\d+)(?:\s+(.+))?$", re.I)
 STEP_RE = re.compile(r"^- \[([ xX])\] \*\*(\d+)\.\s*(.*?)\*\*")
 FIELD_RE = re.compile(r"^(\s+)- ([^:]+?):(.*)$")
 PLACEHOLDER_RE = re.compile(r"<[a-z][a-z -]*>|<[^>]*once step")
@@ -47,7 +57,7 @@ READ_TOOL_LIMIT = 2000  # lines the Read tool shows when a call gives no limit
 
 @dataclass
 class Result:
-    status: str  # pass, missing, unverified
+    status: str  # pass, skipped (on purpose, in an experiment run), missing, unverified
     label: str
     detail: str = ""
     link: str = ""
@@ -78,6 +88,7 @@ class Step:
     fields: list  # (name, filled, line, value)
     skipped: bool
     skip_reason: str = ""
+    on_purpose: bool = False  # skipped on purpose, as an experiment run's control
 
 
 def header_value(text: str, name: str) -> str | None:
@@ -109,6 +120,38 @@ def parse_text(text: str) -> list[Step]:
     return steps
 
 
+def experiment_label(text: str) -> str | None:
+    """The `Experiment run:` label, or None for the main run: no line, `none`, `main`, or a placeholder."""
+    value = (header_value(text, "Experiment run") or "").strip("`").strip()
+    if not value or value in ("none", "main"):
+        return None
+    if not LABEL_RE.match(value):
+        raise ValueError(f"`Experiment run: {value}` isn't a run label: lowercase letters, digits, and single hyphens")
+    return value
+
+
+def deliberate_skips(text: str) -> list[dict]:
+    """The `Skipped on purpose:` list under the header: each item's step, if it names one, its resource, if it names
+    one, its reason, and its line. An item with no reason doesn't count."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if re.match(r"^Skipped on purpose:", line)), None)
+    if start is None:
+        return []
+    out = []
+    for n in range(start + 1, len(lines)):
+        line = lines[n]
+        if STEP_RE.match(line) or not line.startswith("- "):
+            break
+        m = SKIP_ITEM_RE.match(line)
+        if not m or not m.group(2).strip():
+            continue
+        what = m.group(1).strip()
+        sm = SKIP_WHAT_RE.match(what)
+        step, resource = (int(sm.group(1)), (sm.group(2) or "").strip().lower() or None) if sm else (None, what.lower())
+        out.append({"what": what, "step": step, "resource": resource, "why": m.group(2).strip(), "line": n + 1})
+    return out
+
+
 def parse_checklist(path: Path) -> dict:
     text = path.read_text()
     m = HEADER_RE.search(text)
@@ -117,6 +160,14 @@ def parse_checklist(path: Path) -> dict:
     steps = parse_text(text)
     pr = header_value(text, "Docs PR")
     ids = header_value(text, "Claude Code session ID") or ""
+    experiment = experiment_label(text)
+    # Skips on purpose count only in an experiment run: the main run's steps are never skipped as a control.
+    skips = deliberate_skips(text) if experiment else []
+    for item in skips:
+        step = next((st for st in steps if st.number == item["step"]), None)
+        if step and item["resource"] is None:
+            step.skipped, step.on_purpose = True, True
+            step.skip_reason = f"on purpose: {item['why']}"
     return {
         "path": path,
         "engine_pr": m.group(1),
@@ -124,7 +175,33 @@ def parse_checklist(path: Path) -> dict:
         "branch": (header_value(text, "Docs branch") or "").strip("`") or None,
         "session_ids": [s.strip() for s in ids.split(",") if s.strip()],
         "steps": steps,
+        "experiment": experiment,
+        "skips": skips,
     }
+
+
+def resource_skip(checklist: dict, step: int, resource: str | None) -> dict | None:
+    """The skip on purpose that covers a check of this resource in this step, if any."""
+    if not resource:
+        return None
+    return next((s for s in checklist.get("skips", []) if s["resource"] == resource.lower()
+                 and s["step"] in (None, step)), None)
+
+
+RUN_FLAG_RE = re.compile(r"--run(?:=|\s+)['\"]?([A-Za-z0-9-]+)")
+RUN_ENV_RE = re.compile(r"\bDOCS_EVAL_RUN=['\"]?([A-Za-z0-9-]*)")
+
+
+def command_run(command: str) -> str | None:
+    """The run a command saves to, as runs.py resolves it: `--run`, else DOCS_EVAL_RUN; None for the main run."""
+    flag = RUN_FLAG_RE.findall(command)
+    env = RUN_ENV_RE.findall(command)
+    value = flag[-1] if flag else (env[-1] if env else "")
+    return None if value in ("", "main") else value
+
+
+def run_name(label: str | None) -> str:
+    return f"run `{label}`" if label else "the main run"
 
 
 def current_step(checklist: dict) -> Step | None:
@@ -502,6 +579,13 @@ def when(e: Event) -> str:
 def check(c: dict, ctx: dict) -> Result:
     kind, checklist, start, end = c["kind"], ctx["checklist"], ctx["start"], ctx.get("end")
     events = [e for e in ctx["events"] if in_window(e.ts, start, end)]
+    label = c.get("label") or (f"Read `{c['path']}`" if c.get("path") else kind)
+    skip = resource_skip(checklist, ctx["step"].number, c.get("resource")) if ctx.get("step") else None
+    if skip:
+        return Result("skipped", label, f"{c['resource']} skipped on purpose: {skip['why']}",
+                      f"{checklist['path']}:{skip['line']}")
+    if checklist.get("experiment") and c.get("experiment_skip"):
+        return Result("skipped", label, f"experiment run: {c['experiment_skip']}")
     try:
         if kind == "read":
             roots = ctx.get("roots") or [REPO]
@@ -535,7 +619,15 @@ def check(c: dict, ctx: dict) -> Result:
 
         if kind == "bash":
             pattern = re.compile(fill(c["pattern"], checklist, regex=True))
-            hit = next((e for e in events if e.kind == "bash" and pattern.search(executed_text(e.value))), None)
+            hits = [e for e in events if e.kind == "bash" and pattern.search(executed_text(e.value))]
+            want = checklist.get("experiment")
+            hit = next((e for e in hits if not c.get("run_scoped") or command_run(executed_text(e.value)) == want),
+                       None)
+            if not hit and hits:
+                got = command_run(executed_text(hits[0].value))
+                return Result("missing", c["label"], f"ran in {run_name(got)}, not {run_name(want)}: "
+                              + (f"pass `--run {want}` or set `DOCS_EVAL_RUN={want}`" if want
+                                 else "leave off `--run` and `DOCS_EVAL_RUN`"), hits[0].link)
             if not hit:
                 return Result("missing", c["label"], f"no command matching `{pattern.pattern}` during this step")
             if c.get("show_command") is False:
@@ -640,10 +732,12 @@ def check(c: dict, ctx: dict) -> Result:
             if target is None:
                 return Result("missing", label, f"no step {c['step']} on the checklist")
             if target.skipped:
-                return Result("pass", label, f"skipped: {target.skip_reason}", f"{checklist['path']}:{target.line}")
+                detail = f"skipped {target.skip_reason}" if target.on_purpose else f"skipped: {target.skip_reason}"
+                return Result("skipped" if target.on_purpose else "pass", label, detail,
+                              f"{checklist['path']}:{target.line}")
             base = {k: ctx[k] for k in ("spec", "checklist", "events", "main", "roots", "worktree")}
             outcome = outcome_for(base, target)
-            failing = [r.label for r in outcome["results"] if r.status != "pass"]
+            failing = [r.label for r in outcome["results"] if r.status not in PASSING]
             if not outcome["started"]:
                 return Result("missing", label, f"step {c['step']} hasn't started", f"{checklist['path']}:{target.line}")
             if failing:
@@ -755,17 +849,20 @@ def regrades(c: dict, ctx: dict, events: list) -> Result:
     if not texts:
         return Result("missing", label, "no Gemini review round has run")
     rounds, missing, links = sorted(texts), [], []
+    want = checklist.get("experiment")
     for k in rounds[:-1]:
         pattern = re.compile(fill(c["pattern"], checklist, regex=True).replace("{iteration}", str(k)))
         lo, hi = (parse_ts(round_header(texts[n], "Reviewed at") or "") for n in (k, k + 1))
         hit = next((e for e in events if e.kind == "bash" and pattern.search(executed_text(e.value))
-                    and in_window(e.ts, lo, hi)), None)
+                    and in_window(e.ts, lo, hi)
+                    and (not c.get("run_scoped") or command_run(executed_text(e.value)) == want)), None)
         if hit:
             links.append(hit.link)
         else:
             missing.append(f"iteration {k}, between round {k} and round {k + 1}")
     if missing:
-        return Result("missing", label, "no grade saved for " + "; ".join(missing))
+        return Result("missing", label, "no grade saved for " + "; ".join(missing)
+                      + (f", in {run_name(want)}" if want else ""))
     if not links:
         return Result("pass", label, "one round, so no revision to grade")
     return Result("pass", label, f"{len(links)} iteration(s), command not shown", links[-1])
@@ -789,6 +886,9 @@ def outcome_for(base: dict, step: Step) -> dict:
     upto = max(step.number, current.number if current else max(spec))
     window = step_windows(spec, base["events"], base["roots"], upto).get(step.number)
     head = {"step": step.number, "title": step.title}
+    if step.on_purpose:
+        return {**head, "started": True, "results": [Result("skipped", "Step skipped on purpose", step.skip_reason,
+                                                            f"{base['checklist']['path']}:{step.line}")]}
     if not started(step, spec, window):
         skills = [c["path"] for c in spec.get(step.number, []) if opens_window(c)]
         return {**head, "started": False, "results": [],
@@ -808,7 +908,8 @@ def evaluate(checklist_path: Path, transcript: Path | None, step_number: int | N
     return outcome_for(base, step)
 
 
-ICON = {"pass": "✅", "missing": "❌", "unverified": "⚠️"}
+ICON = {"pass": "✅", "skipped": "⏭️", "missing": "❌", "unverified": "⚠️"}
+PASSING = {"pass", "skipped"}
 
 
 def evidence_id(outcome: dict) -> str:
@@ -848,7 +949,7 @@ def main() -> int:
         print(json.dumps({**outcome, "results": [asdict(r) for r in outcome["results"]], **extra}, indent=2))
     else:
         print(render(outcome))
-    return 0 if all(r.status == "pass" for r in outcome["results"]) else 1
+    return 0 if all(r.status in PASSING for r in outcome["results"]) else 1
 
 
 if __name__ == "__main__":

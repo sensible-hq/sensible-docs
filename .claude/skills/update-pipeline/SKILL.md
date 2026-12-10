@@ -34,6 +34,8 @@ Sort each finding into one of two kinds, and say which, with its transcript line
 - **A pipeline gap**: the step's instructions didn't fit what the run needed, so the agent adapted, skipped, or decided something the skill doesn't cover. Fix it in the skill or the template.
 - **A checker error**: the step was done, but the checker missed it, or the step wasn't done and the checker passed it. Fix it in `evidence.yaml` or `step_evidence.py`.
 
+A step or resource an experiment run lists under `Skipped on purpose:` is a control Frances chose, not a finding; its ⏭️ lines are expected.
+
 Show Frances the sorted list, and agree with her which to fix, before you edit.
 
 ## Step 3 — Change the files together
@@ -45,6 +47,7 @@ A change to what a step does usually changes what proves it. Keep each step's **
 - `scripts/pipeline/step_evidence.py`, with a test in `scripts/pipeline/test/test_step_evidence.py` for each behavior you add or fix. Each test should fail against the old code.
 - `.claude/hooks/pipeline_evidence_gate.py`, if what the hook asks for changes.
 - `design/pipeline-step-evidence/design.md` and `implementation.md`, if a check kind, the windows, or the hook changes.
+- `.claude/skills/experiment-run/SKILL.md`, if a step's skips, its resources, or the scripts' `--run` handling changes.
 
 Match the voice of the existing skill text. Name findings and steps in words, not shorthand codes, in every file, commit, and PR text.
 

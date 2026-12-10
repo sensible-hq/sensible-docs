@@ -144,8 +144,8 @@ def test_an_old_record_keeps_its_grade_as_iteration_0_when_claude_grades_again(t
 def test_an_old_record_frances_graded_lists_its_deltas(tmp_path):
     legacy(tmp_path, frances={"at": "x", "rubric": "draft-grade-v2", "grades": [0.7] * 5, "note": ""})
     rows = G.rows(tmp_path)
-    assert {(r[2], r[3]) for r in rows} == {("claude", 0), ("guess", 0)}
-    assert rows[0][4:7] == (0.5, 0.7, 0.2)
+    assert {(r[3], r[4]) for r in rows} == {("claude", 0), ("guess", 0)}
+    assert rows[0][5:8] == (0.5, 0.7, 0.2) and rows[0][1] == "main"
 
 
 # --- list -------------------------------------------------------------------------------------------------
@@ -168,13 +168,13 @@ def test_list_shows_nothing_until_frances_grades(tmp_path):
 
 def test_list_shows_every_iteration_round_and_the_guess_against_frances(tmp_path):
     full_loop(tmp_path)
-    example = [r for r in G.rows(tmp_path) if r[1] == "example"]
-    assert [(r[2], r[3], r[4], r[6]) for r in example] == [
+    example = [r for r in G.rows(tmp_path) if r[2] == "example"]
+    assert [(r[3], r[4], r[5], r[7]) for r in example] == [
         ("claude", 0, 0.4, -0.2), ("claude", 1, 0.6, -0.4), ("gemini", 1, 0.3, -0.1), ("gemini", 2, 0.8, -0.6),
         ("guess", 1, 0.3, -0.1)]
-    assert all(r[5] == 0.2 and r[7] is False and r[8] is True for r in example)
+    assert all(r[6] == 0.2 and r[8] is False and r[9] is True for r in example)
     assert len(G.rows(tmp_path)) == 5 * 5
-    assert next(r for r in G.rows(tmp_path) if r[1] == "size")[7] is True  # 1 passes the 0.7 threshold
+    assert next(r for r in G.rows(tmp_path) if r[2] == "size")[8] is True  # 1 passes the 0.7 threshold
 
 
 def test_grades_under_different_rubric_versions_are_flagged(tmp_path):
@@ -184,7 +184,7 @@ def test_grades_under_different_rubric_versions_are_flagged(tmp_path):
     G.save(tmp_path, record)
     guess(tmp_path)
     frances(tmp_path)
-    assert {r[2]: r[8] for r in G.rows(tmp_path)} == {"claude": False, "guess": False}
+    assert {r[3]: r[9] for r in G.rows(tmp_path)} == {"claude": False, "guess": False}
 
 
 def test_the_cli_runs_the_loop_and_prints_no_grade_until_frances_grades(tmp_path):
@@ -202,7 +202,7 @@ def test_the_cli_runs_the_loop_and_prints_no_grade_until_frances_grades(tmp_path
     assert "0.4" not in printed and "0.3" not in printed and "878\t" not in printed
     run("frances", "878", "--commit", "def5678", "0.5", "0.2", "0.7", "0.6", "1", "made", "up")
     listed = run("list")
-    assert "878\texample\tclaude\t0\t0.4\t0.2\t-0.2\tFalse\tTrue" in listed
+    assert "878\tmain\texample\tclaude\t0\t0.4\t0.2\t-0.2\tFalse\tTrue" in listed
     assert G.HEADER == tuple(listed.splitlines()[1].split("\t"))
 
 
@@ -213,3 +213,153 @@ def test_store_sits_next_to_effort_records(monkeypatch, tmp_path):
 
 def test_rubric_names_a_pass_threshold():
     assert G.THRESHOLD == 0.7
+
+
+# --- experiment runs --------------------------------------------------------------------------------------
+
+RUN = "no-gemini"
+NOTE = "does Gemini's review help the draft?"
+
+
+def run_claude(store, k, data=GRADES, commit="abc1234", pr=878, run=RUN, note=NOTE, skips=("step 7: control",)):
+    G.save(store, G.save_claude(store, pr, k, commit, PAGES, data, run, note if k == 0 else None, list(skips)))
+
+
+def run_loop(store, run=RUN, values=("0.6", "0.3", "0.7", "0.6", "0.9")):
+    run_claude(store, 0, run=run)
+    G.save(store, G.save_guess(store, 878, GUESS, run))
+    G.save(store, G.save_frances(store, 878, "def5678", list(values), "", run))
+
+
+def test_a_run_saves_apart_and_leaves_the_main_record_byte_for_byte(tmp_path):
+    full_loop(tmp_path)
+    main = G.record_path(tmp_path, 878)
+    before = main.read_bytes()
+    run_loop(tmp_path)
+    assert main.read_bytes() == before
+    record = json.loads((tmp_path / "records" / "runs" / RUN / "pr-878.json").read_text())
+    assert record["run"]["label"] == RUN and record["run"]["note"] == NOTE
+    assert record["run"]["skipped"] == ["step 7: control"] and "frances" in record
+    assert "run" not in json.loads(before)
+
+
+def test_nothing_is_refused_across_runs(tmp_path):
+    full_loop(tmp_path)  # the main run is done: Gemini reviewed it and Frances graded it
+    run_claude(tmp_path, 0)  # so iteration 0 would be refused in the main run, but not in a new run
+    run_claude(tmp_path, 0, run="other")
+    assert [it["iteration"] for it in G.iterations(G.load(tmp_path, 878, RUN))] == [0]
+
+
+def test_every_refusal_applies_within_a_run(tmp_path):
+    with pytest.raises(SystemExit, match="in run `no-gemini`'s next iteration is 0, not 1"):
+        G.save_claude(tmp_path, 878, 1, "abc1234", PAGES, GRADES, RUN, NOTE)
+    run_claude(tmp_path, 0)
+    with pytest.raises(SystemExit, match="in run `no-gemini`'s next iteration is 1"):
+        run_claude(tmp_path, 0)
+    with pytest.raises(SystemExit, match="guess of Frances's grades for #878 in run `no-gemini`"):
+        G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", RUN)
+    G.save(tmp_path, G.save_guess(tmp_path, 878, GUESS, RUN))
+    G.save(tmp_path, G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", RUN))
+    with pytest.raises(SystemExit, match="Frances already graded #878 in run `no-gemini`"):
+        G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", RUN)
+    with pytest.raises(SystemExit, match="isn't blind"):
+        run_claude(tmp_path, 1)
+    assert not G.record_path(tmp_path, 878).exists()  # the main run was never touched
+
+
+def test_iteration_0_of_a_run_is_blind_to_its_own_gemini_rounds_only(tmp_path):
+    gemini_round(tmp_path, 1, 0.3)  # the main run's review doesn't make a run's iteration 0 unblind
+    run_claude(tmp_path, 0, run="second")
+    G.save(tmp_path, {"pr": 878, "rubric": G.RUBRIC, "run": {"label": "first", "started": "x", "note": NOTE,
+                                                             "skipped": []},
+                      "gemini": {"rounds": [{"round": 1, "grades": []}]}})
+    with pytest.raises(SystemExit, match="Gemini already reviewed #878 in run `first`"):
+        G.save_claude(tmp_path, 878, 0, "abc1234", PAGES, GRADES, "first")
+
+
+def test_a_run_needs_a_note_to_start_and_keeps_it(tmp_path):
+    with pytest.raises(SystemExit, match="--run-note"):
+        run_claude(tmp_path, 0, note=None)
+    with pytest.raises(SystemExit, match="save Claude's grades of #878 in run `no-gemini` first"):
+        G.save_guess(tmp_path, 878, GUESS, RUN)  # a guess can't start a run's record
+    run_claude(tmp_path, 0)
+    with pytest.raises(SystemExit, match="another note"):
+        G.save_claude(tmp_path, 878, 1, "bcd2345", PAGES, REGRADE, RUN, "something else")
+    with pytest.raises(SystemExit, match="--run <label>"):
+        G.save_claude(tmp_path, 878, 0, "abc1234", PAGES, GRADES, None, NOTE)
+
+
+def test_list_shows_the_run_and_filters_by_it(tmp_path):
+    full_loop(tmp_path)
+    run_loop(tmp_path)
+    claude(tmp_path, 0, pr=879)
+    run_claude(tmp_path, 0, pr=880, run="hidden-run")  # Frances hasn't graded it, so it doesn't show
+    rows = G.rows(tmp_path)
+    assert {(r[0], r[1]) for r in rows} == {(878, "main"), (878, RUN)}
+    assert {r[1] for r in G.rows(tmp_path, [RUN])} == {RUN}
+    assert {r[1] for r in G.rows(tmp_path, ["main"])} == {"main"}
+    assert G.rows(tmp_path, ["hidden-run"]) == []
+    mine = [r for r in G.rows(tmp_path, [RUN]) if r[2] == "example"]
+    assert [(r[3], r[4], r[5], r[6]) for r in mine] == [("claude", 0, 0.4, 0.3), ("guess", 0, 0.3, 0.3)]
+
+
+def test_compare_sets_runs_side_by_side(tmp_path):
+    full_loop(tmp_path)
+    run_loop(tmp_path)
+    out = G.compare(tmp_path, 878, [None, RUN])
+    lines = out.splitlines()
+    assert lines[0] == f"#878: run main against run {RUN}"
+    assert any(line.startswith(f"{RUN}\t") and NOTE in line and "step 7: control" in line and line.endswith("yes")
+               for line in lines)
+    assert "question\tgrader\tn\tmain\tno-gemini" in lines
+    assert "example\tfrances\t–\t0.2\t0.3" in lines
+    assert "example\tclaude\t0\t0.4\t0.4" in lines
+    assert "example\tclaude\t1\t0.6\t–" in lines
+    assert "example\tgemini\t2\t0.8\t–" in lines
+    assert "example\tguess\t–\t0.3\t0.3" in lines  # one guess per run, whichever iteration it came with
+    assert "example\tclaude-final\t–\t0.6\t0.4" in lines  # each run's last iteration, lined up
+    assert len([l for l in lines if l.startswith("example\t")]) == 7
+
+
+def test_compare_hides_every_grade_of_a_run_frances_hasnt_graded(tmp_path):
+    full_loop(tmp_path)
+    run_claude(tmp_path, 0)
+    G.save(tmp_path, G.save_guess(tmp_path, 878, GUESS, RUN))
+    out = G.compare(tmp_path, 878, [None, RUN])
+    assert "no, so its grades stay hidden" in out
+    run_rows = [l.split("\t") for l in out.splitlines() if l.startswith(("example\t", "size\t"))]
+    assert run_rows and all(r[4] == "hidden" for r in run_rows)
+    assert "example\tfrances\t–\t0.2\thidden" in out
+    assert "0.4\t0.4" not in out
+    hidden_only = G.compare(tmp_path, 878, [RUN, "missing-run"])
+    assert "no record" in hidden_only and "0.4" not in hidden_only and "0.3" not in hidden_only.split("pass threshold")[1]
+
+
+def test_the_cli_takes_the_run_from_the_flag_or_the_environment(tmp_path):
+    env = {"DOCS_EFFORT_DIR": str(tmp_path / "private" / "docs-effort"), "PATH": "/usr/bin:/bin"}
+
+    def run(*args, stdin=None, extra=None, ok=True):
+        out = subprocess.run([sys.executable, str(SCRIPT), *args], input=stdin, capture_output=True, text=True,
+                             env={**env, **(extra or {})})
+        assert (out.returncode == 0) == ok, out.stderr
+        return out.stdout + out.stderr
+
+    store = tmp_path / "private" / "draft-grades"
+    printed = run("claude", "878", "--run", RUN, "--run-note", NOTE, "--skip", "step 7: control", "--iteration", "0",
+                  "--commit", "abc1234", "docs/a.md", stdin=json.dumps(GRADES))
+    assert "in run `no-gemini`" in printed and "0.4" not in printed
+    printed += run("guess", "878", stdin=json.dumps(GUESS), extra={"DOCS_EVAL_RUN": RUN})
+    printed += run("compare", "878", "--run", RUN)
+    assert "0.4" not in printed and "0.3" not in printed.split("pass threshold")[-1]
+    run("frances", "878", "--commit", "def5678", "0.5", "0.2", "0.7", "0.6", "1", extra={"DOCS_EVAL_RUN": "other"},
+        ok=False)  # run `other` has no grades from Claude
+    run("frances", "878", "--run", RUN, "--commit", "def5678", "0.5", "0.2", "0.7", "0.6", "1",
+        extra={"DOCS_EVAL_RUN": "other"})  # the flag wins
+    assert (store / "records" / "runs" / RUN / "pr-878.json").is_file()
+    assert not (store / "records" / "pr-878.json").exists() and not (store / "records" / "runs" / "other").exists()
+    listed = run("list", "--run", RUN)
+    assert f"878\t{RUN}\texample\tclaude\t0\t0.4\t0.2" in listed
+    assert "878\tmain" not in run("list", "--run", "main")
+    assert "example\tclaude\t0\tno record\t0.4" in run("compare", "878", "--run", RUN)
+    assert "isn't a run label" in run("claude", "878", "--run", "Bad", "--iteration", "0", "--commit", "abc1234",
+                                      "docs/a.md", stdin=json.dumps(GRADES), ok=False)

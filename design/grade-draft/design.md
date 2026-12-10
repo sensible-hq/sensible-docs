@@ -65,3 +65,24 @@ One file per docs PR, `draft-grades/records/pr-<N>.json` in the private repo `fs
 ## list
 
 `draft_grade.py list` prints one row per question per grade, for each record Frances has graded: Claude's per iteration, Gemini's per round, and the guess, each beside her grade, with the delta, whether her grade passes the rubric's threshold, and whether both grades were given under the same rubric version.
+
+## Experiment runs
+
+An experiment run re-runs pipeline skills on a PR that already has a main run, under a label, such as `no-style-pass`. The `experiment-run` skill sets it up. Every script that saves takes `--run <label>`, or reads `DOCS_EVAL_RUN`; the flag wins, and `main` or no label is the main run. `scripts/docs_pr_metrics/runs.py` holds the rules the three scripts share.
+
+**Where the records go.** The main run's records stay where they are, `records/pr-<N>.json`, and nothing a run saves touches them. A run's records go in a folder per label, `records/runs/<label>/pr-<N>.json`, in both `draft-grades/` and `docs-effort/`. A folder per label, rather than a sibling file such as `pr-<N>.run-<label>.json`, groups an experiment's records across PRs, so a run like `no-gemini` on several PRs reads as one folder, and keeps the `records/pr-*.json` globs of older copies of the scripts, in worktrees branched before this change, from reading a run's record as the main run's.
+
+**What a run's record carries.** Everything a main record does, plus a `run` object:
+
+```json
+"run": {"label": "no-style-pass", "started": "2026-12-10T18:00:00+00:00",
+        "note": "does the full style pass help the first draft?",
+        "skipped": ["step 5 full style pass: the control", "step 11: an experiment branch is never merged"]}
+```
+
+The save that starts the record, Claude's iteration 0 for a grade record or the report for an effort record, takes `--run-note` and a `--skip` for each skip; without a note, the scripts refuse it. The note never changes after, and a later save can add a skip but not drop one. The main run's record gets no `run` object, and its saves refuse a note or a skip.
+
+**Refusals.** Each rule above applies within the run's record, so a run's iteration 0 is blind to its own Gemini rounds, not the main run's, and Frances can grade each run once. Nothing is refused across runs.
+
+**list and compare.** `list` has a `run` column after `pr`, and `--run <label>`, repeatable, keeps only the runs named; `main` names the main run. `compare <N> --run <a>` sets the main run beside run `a`, and `compare <N> --run <a> --run <b>` two runs: each run's note and skips, then one row per question per grader, with each run's grade in its own column: Frances's, Claude's last iteration as `claude-final`, which lines up runs with different numbers of revisions, each of Claude's iterations, each Gemini round, and the guess. A run Frances hasn't graded shows `hidden` for every grade, the rule `list` follows, so `compare` never shows a grade before she has given hers in that run. Commit messages to the private repo name the run, as `#885 (run no-style-pass): Claude graded iteration 0 of the draft`.
+

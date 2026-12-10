@@ -12,6 +12,11 @@ $DOCS_EFFORT_DIR (a clone of fscelliott/sensible-docs-private), and each save is
 does. Every save adds to the record; no grade replaces an earlier one. The record's schema is in
 design/grade-draft/design.md.
 
+An experiment run re-runs the pipeline on a PR that already has a main run. Pass `--run <label>` to every save, or
+set $DOCS_EVAL_RUN; the flag wins. Its record is draft-grades/records/runs/<label>/pr-<N>.json, apart from the main
+run's, and every refusal applies within the run. The save that starts a run's record takes `--run-note`, what the
+experiment tests, and a `--skip` for each step or resource it skips on purpose. See runs.py.
+
 Usage:
   draft_grade.py questions                       print the five questions
   draft_grade.py claude <pr> --iteration <k> --commit <sha> <page>... < json
@@ -22,10 +27,17 @@ Usage:
   draft_grade.py frances <pr> --commit <sha> <p1..p5> [note]
                                                  save Frances's grades of the docs commit; refuses until Claude's
                                                  iterations and guess are saved, and refuses a second time
-  draft_grade.py list                            for each record Frances has graded, one row per question per grade:
+  draft_grade.py list [--run <label>]...         for each record Frances has graded, one row per question per grade:
                                                  Claude's per iteration, Gemini's per round, the guess, each one's
                                                  delta from Frances's grade, whether hers passes the rubric's
-                                                 threshold, and whether both were given under the same rubric version
+                                                 threshold, and whether both were given under the same rubric version;
+                                                 the run column names the run, and --run keeps only the runs named
+  draft_grade.py compare <pr> --run <a> [--run <b>]
+                                                 one PR's grades per question per grader, side by side: the main run
+                                                 against run a, or run a against run b. A run Frances hasn't graded
+                                                 shows no grade, as in list.
+
+The saves take [--run <label>] [--run-note <text>] [--skip <what: why>]... after the subcommand.
 """
 
 from __future__ import annotations
@@ -38,6 +50,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import runs
 from effort import check_private, publish
 
 RUBRIC_FILE = Path(__file__).resolve().parents[2] / "evals" / "rubric_eval_1st_draft.md"
@@ -60,17 +73,22 @@ def store_dir() -> Path:
     return Path(effort).parent / "draft-grades" if effort else Path.home() / ".claude" / "draft-grades"
 
 
-def record_path(store: Path, pr: int) -> Path:
-    return store / "records" / f"pr-{pr}.json"
+def record_path(store: Path, pr: int, run: str | None = None) -> Path:
+    return runs.record_path(store, pr, run)
 
 
-def load(store: Path, pr: int) -> dict:
-    path = record_path(store, pr)
+def load(store: Path, pr: int, run: str | None = None) -> dict:
+    path = record_path(store, pr, run)
     return json.loads(path.read_text()) if path.exists() else {"pr": pr, "rubric": RUBRIC}
 
 
+def ref(pr: int, run: str | None) -> str:
+    """The PR as messages name it, with the run when it's an experiment's."""
+    return f"#{pr}" if run is None else f"#{pr} in run `{run}`"
+
+
 def save(store: Path, record: dict) -> None:
-    path = record_path(store, record["pr"])
+    path = record_path(store, record["pr"], runs.label_of(record))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n")
 
@@ -122,21 +140,35 @@ def guessed(its: list[dict]) -> dict | None:
     return next((it for it in reversed(its) if "guess" in it), None)
 
 
-def refuse_after_frances(record: dict, pr: int) -> None:
+def refuse_after_frances(record: dict, pr: int, run: str | None = None) -> None:
     if "frances" in record:
-        raise SystemExit(f"draft_grade.py: Frances already graded #{pr}, and hers is the last grade, so a grade "
-                         "from Claude now isn't blind")
+        raise SystemExit(f"draft_grade.py: Frances already graded {ref(pr, run)}, and hers is the last grade, so a "
+                         "grade from Claude now isn't blind")
 
 
-def save_claude(store: Path, pr: int, iteration: int, commit: str, pages: list[str], data: dict) -> dict:
-    record = load(store, pr)
-    refuse_after_frances(record, pr)
+def start(store: Path, pr: int, run: str | None, note: str | None, skips: list[str] | None,
+          can_start: bool = True) -> dict:
+    """The run's record, with its run object put on or checked. Only Claude's iteration 0 starts a record, so a save
+    that can't start one gets the empty record back, and refuses it for what it lacks."""
+    record = load(store, pr, run)
+    if not can_start and run is not None and "run" not in record:
+        return record
+    try:
+        return runs.stamp(record, run, note, skips, pr)
+    except runs.RunError as e:
+        raise SystemExit(f"draft_grade.py: {e}")
+
+
+def save_claude(store: Path, pr: int, iteration: int, commit: str, pages: list[str], data: dict,
+                run: str | None = None, note: str | None = None, skips: list[str] | None = None) -> dict:
+    record = start(store, pr, run, note, skips)
+    refuse_after_frances(record, pr, run)
     its = iterations(record)
     if iteration != len(its):
-        raise SystemExit(f"draft_grade.py: #{pr}'s next iteration is {len(its)}, not {iteration}; earlier "
+        raise SystemExit(f"draft_grade.py: {ref(pr, run)}'s next iteration is {len(its)}, not {iteration}; earlier "
                          "iterations are kept, never replaced")
     if iteration == 0 and record.get("gemini", {}).get("rounds"):
-        raise SystemExit(f"draft_grade.py: Gemini already reviewed #{pr}, so iteration 0 wouldn't be blind")
+        raise SystemExit(f"draft_grade.py: Gemini already reviewed {ref(pr, run)}, so iteration 0 wouldn't be blind")
     grades = data.get("grades", [])
     ps = five([g.get("p") for g in grades])
     whys = [str(g.get("why", "")).strip() for g in grades]
@@ -150,112 +182,214 @@ def save_claude(store: Path, pr: int, iteration: int, commit: str, pages: list[s
     return record
 
 
-def save_guess(store: Path, pr: int, data: dict) -> dict:
-    record = load(store, pr)
-    refuse_after_frances(record, pr)
+def save_guess(store: Path, pr: int, data: dict, run: str | None = None, note: str | None = None,
+               skips: list[str] | None = None) -> dict:
+    record = start(store, pr, run, note, skips, can_start=False)
+    refuse_after_frances(record, pr, run)
     its = iterations(record)
     if not its:
-        raise SystemExit(f"draft_grade.py: save Claude's grades of #{pr} first; the guess goes with an iteration")
+        raise SystemExit(f"draft_grade.py: save Claude's grades of {ref(pr, run)} first; the guess goes with an "
+                         "iteration")
     if "guess" in its[-1]:
-        raise SystemExit(f"draft_grade.py: iteration {its[-1]['iteration']} of #{pr} already has a guess, and it's kept")
+        raise SystemExit(f"draft_grade.py: iteration {its[-1]['iteration']} of {ref(pr, run)} already has a guess, "
+                         "and it's kept")
     its[-1]["guess"] = five(data.get("guess", []))
     its[-1]["guess_at"] = now()
     record["claude"] = {"iterations": its}
     return record
 
 
-def save_frances(store: Path, pr: int, commit: str, values: list[str], note: str) -> dict:
-    record = load(store, pr)
+def save_frances(store: Path, pr: int, commit: str, values: list[str], note: str, run: str | None = None,
+                 run_note: str | None = None, skips: list[str] | None = None) -> dict:
+    record = start(store, pr, run, run_note, skips, can_start=False)
     its = iterations(record)
     if not its:
-        raise SystemExit(f"draft_grade.py: save Claude's blind grades for #{pr} first, so they're the experiment")
+        raise SystemExit(f"draft_grade.py: save Claude's blind grades for {ref(pr, run)} first, so they're the "
+                         "experiment")
     if not guessed(its):
-        raise SystemExit(f"draft_grade.py: save Claude's guess of Frances's grades for #{pr} first")
+        raise SystemExit(f"draft_grade.py: save Claude's guess of Frances's grades for {ref(pr, run)} first")
     if "frances" in record:
-        raise SystemExit(f"draft_grade.py: Frances already graded #{pr}, and her grades are kept")
+        raise SystemExit(f"draft_grade.py: Frances already graded {ref(pr, run)}, and her grades are kept")
     record["frances"] = {"at": now(), "rubric": RUBRIC, "commit": commit_hash(commit), "grades": five(values),
                          "note": note}
     return record
 
 
-HEADER = ("pr", "question", "grader", "n", "p", "frances", "frances-minus-p", "frances-passes", "same-rubric")
+HEADER = ("pr", "run", "question", "grader", "n", "p", "frances", "frances-minus-p", "frances-passes", "same-rubric")
 
 
-def rows(store: Path) -> list[tuple]:
-    """For each record Frances has graded, one row per question per grade: Claude's per iteration (grader `claude`,
-    n the iteration), Gemini's per round (`gemini`, n the round), and the guess (`guess`, n the iteration it was
-    saved with), each beside Frances's grade."""
+def grades_of(record: dict) -> list[tuple[str, str, int | None, str | None, float]]:
+    """Every grade in a record, as (question, grader, n, rubric, p): Claude's per iteration (n the iteration),
+    Gemini's per round (n the round), the guess (n the iteration it was saved with), and Frances's (n None)."""
+    its = iterations(record)
+    guess = guessed(its)
     out = []
-    for path in sorted((store / "records").glob("pr-*.json")):
+    for i, (q, _) in enumerate(QUESTIONS):
+        if "frances" in record:
+            out.append((q, "frances", None, record["frances"].get("rubric", record.get("rubric")),
+                        record["frances"]["grades"][i]))
+        out += [(q, "claude", it["iteration"], it.get("rubric", record.get("rubric")), it["grades"][i]["p"])
+                for it in its]
+        for rnd in record.get("gemini", {}).get("rounds", []):
+            mine = next((g["p"] for g in rnd.get("grades", []) if g.get("q") == q), None)
+            if mine is not None:
+                out.append((q, "gemini", rnd["round"], rnd.get("rubric"), mine))
+        if guess:
+            out.append((q, "guess", guess["iteration"], guess.get("rubric", record.get("rubric")), guess["guess"][i]))
+    return out
+
+
+def rows(store: Path, only: list[str] | None = None) -> list[tuple]:
+    """For each record Frances has graded, in every run or the runs named, one row per question per grade: Claude's
+    per iteration (grader `claude`, n the iteration), Gemini's per round (`gemini`, n the round), and the guess
+    (`guess`, n the iteration it was saved with), each beside Frances's grade."""
+    out = []
+    for label, path in runs.all_records(store):
+        if not runs.wanted(label, only):
+            continue
         r = json.loads(path.read_text())
-        its = iterations(r)
-        if "frances" not in r or not its:
+        if "frances" not in r or not iterations(r):
             continue  # nothing to show until she has graded
         hers_rubric = r["frances"].get("rubric", r.get("rubric"))
-        guess = guessed(its)
-        for i, (q, _) in enumerate(QUESTIONS):
-            hers = r["frances"]["grades"][i]
-            grades = [("claude", it["iteration"], it.get("rubric", r.get("rubric")), it["grades"][i]["p"]) for it in its]
-            for rnd in r.get("gemini", {}).get("rounds", []):
-                mine = next((g["p"] for g in rnd.get("grades", []) if g.get("q") == q), None)
-                if mine is not None:
-                    grades.append(("gemini", rnd["round"], rnd.get("rubric"), mine))
-            if guess:
-                grades.append(("guess", guess["iteration"], guess.get("rubric", r.get("rubric")), guess["guess"][i]))
-            for grader, n, rubric, p in grades:
-                out.append((r["pr"], q, grader, n, p, hers, round(hers - p, 2), hers >= THRESHOLD,
-                            rubric == hers_rubric))
+        for q, grader, n, rubric, p in grades_of(r):
+            if grader == "frances":
+                continue
+            hers = r["frances"]["grades"][[k for k, _ in QUESTIONS].index(q)]
+            out.append((r["pr"], runs.name(label), q, grader, n, p, hers, round(hers - p, 2), hers >= THRESHOLD,
+                        rubric == hers_rubric))
     return out
+
+
+GRADER_ORDER = ("frances", "claude-final", "claude", "gemini", "guess")
+
+
+def compared(record: dict) -> list[tuple[str, str, int | None, float]]:
+    """A record's grades as compare shows them: each grade from grades_of, with the guess under no n, because a
+    record has one guess, and Claude's latest iteration again as `claude-final`, the draft Frances graded, so runs
+    with different numbers of revisions line up."""
+    out = []
+    last = iterations(record)[-1]["iteration"] if iterations(record) else None
+    for q, grader, n, _, p in grades_of(record):
+        out.append((q, grader, None if grader == "guess" else n, p))
+        if grader == "claude" and n == last:
+            out.append((q, "claude-final", None, p))
+    return out
+
+
+def compare(store: Path, pr: int, labels: list[str | None]) -> str:
+    """One PR's grades in two runs, side by side, per question per grader. A run Frances hasn't graded shows
+    `hidden` for every grade, as list shows nothing of it, and a run with no record shows `no record`."""
+    records = []
+    for label in labels:
+        path = record_path(store, pr, label)
+        records.append(json.loads(path.read_text()) if path.exists() else None)
+    lines = [f"#{pr}: " + " against ".join(f"run {runs.name(l)}" for l in labels), "",
+             "\t".join(("run", "started", "note", "skipped", "frances-graded"))]
+    for label, r in zip(labels, records):
+        run = (r or {}).get("run") or {}
+        graded = "no record" if r is None else ("yes" if "frances" in r else "no, so its grades stay hidden")
+        lines.append("\t".join((runs.name(label), run.get("started", "–"), run.get("note", "–"),
+                                "; ".join(run.get("skipped", [])) or "–", graded)))
+    lines += ["", f"pass threshold: {THRESHOLD}", "\t".join(("question", "grader", "n", *map(runs.name, labels)))]
+    cells: dict[tuple, dict[int, float]] = {}
+    for col, r in enumerate(records):
+        if r is None or "frances" not in r:
+            continue
+        for q, grader, n, p in compared(r):
+            cells.setdefault((q, grader, n), {})[col] = p
+    keys = set(cells)
+    for col, r in enumerate(records):
+        if r is not None and "frances" not in r:
+            keys |= {(q, "frances", None) for q, _ in QUESTIONS}  # a row per question, so the hiding shows
+    order = [q for q, _ in QUESTIONS]
+    for q, grader, n in sorted(keys, key=lambda k: (order.index(k[0]), GRADER_ORDER.index(k[1]), k[2] or 0)):
+        values = []
+        for col, r in enumerate(records):
+            if r is None:
+                values.append("no record")
+            elif "frances" not in r:
+                values.append("hidden")
+            else:
+                p = cells.get((q, grader, n), {}).get(col)
+                values.append("–" if p is None else f"{p:g}")
+        lines.append("\t".join((q, grader, "–" if n is None else str(n), *values)))
+    return "\n".join(lines) + "\n"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("questions")
-    c = sub.add_parser("claude")
+    saving = argparse.ArgumentParser(add_help=False)
+    saving.add_argument("--run", help="an experiment run's label; else $DOCS_EVAL_RUN; `main` or none is the main run")
+    saving.add_argument("--run-note", help="what the experiment tests, on the save that starts the run's record")
+    saving.add_argument("--skip", action="append", default=[], help="a step or resource the run skips on purpose, "
+                                                                    "and why; repeatable")
+    c = sub.add_parser("claude", parents=[saving])
     c.add_argument("pr", type=int)
     c.add_argument("--iteration", type=int, required=True)
     c.add_argument("--commit", required=True)
     c.add_argument("pages", nargs="+")
-    g = sub.add_parser("guess")
+    g = sub.add_parser("guess", parents=[saving])
     g.add_argument("pr", type=int)
-    f = sub.add_parser("frances")
+    f = sub.add_parser("frances", parents=[saving])
     f.add_argument("pr", type=int)
     f.add_argument("--commit", required=True)
     f.add_argument("grades", nargs=len(QUESTIONS))
     f.add_argument("note", nargs="*")
-    sub.add_parser("list")
+    ls = sub.add_parser("list")
+    ls.add_argument("--run", action="append", help="show only this run; repeatable; `main` is the main run")
+    cmp = sub.add_parser("compare")
+    cmp.add_argument("pr", type=int)
+    cmp.add_argument("--run", action="append", required=True,
+                     help="once to compare the main run with this run, twice to compare two runs")
     args = ap.parse_args()
 
     store = store_dir()
-    if args.cmd == "questions":
-        for n, (q, text) in enumerate(QUESTIONS, 1):
-            print(f"{n}. {q}: {text}")
-        return 0
-    if args.cmd == "list":
-        print(f"pass threshold: {THRESHOLD}")
-        print("\t".join(HEADER))
-        for row in rows(store):
-            print("\t".join(str(v) for v in row))
-        return 0
+    try:
+        if args.cmd == "questions":
+            for n, (q, text) in enumerate(QUESTIONS, 1):
+                print(f"{n}. {q}: {text}")
+            return 0
+        if args.cmd == "list":
+            only = runs.filter_names(args.run)
+            print(f"pass threshold: {THRESHOLD}")
+            print("\t".join(HEADER))
+            for row in rows(store, only):
+                print("\t".join(str(v) for v in row))
+            return 0
+        if args.cmd == "compare":
+            if len(args.run) > 2:
+                raise SystemExit("draft_grade.py: compare takes --run once or twice")
+            labels = [runs.resolve(v, {}) for v in args.run]
+            if len(labels) == 1:
+                labels = [None] + labels
+            print(compare(store, args.pr, labels), end="")
+            return 0
+        run = runs.resolve(args.run)
+    except runs.RunError as e:
+        raise SystemExit(f"draft_grade.py: {e}")
 
     # the folder may not exist yet; check the clone it will live in
     check_private(store if store.is_dir() else store.parent)
     if args.cmd == "claude":
-        record = save_claude(store, args.pr, args.iteration, args.commit, args.pages, json.load(sys.stdin))
+        record = save_claude(store, args.pr, args.iteration, args.commit, args.pages, json.load(sys.stdin), run,
+                             args.run_note, args.skip)
         save(store, record)
-        publish(store, f"#{args.pr}: Claude graded iteration {args.iteration} of the draft")
-        print(f"Saved Claude's iteration {args.iteration} for #{args.pr}. It stays hidden until Frances grades.")
+        publish(store, runs.commit_message(args.pr, run, f"Claude graded iteration {args.iteration} of the draft"))
+        print(f"Saved Claude's iteration {args.iteration} for {ref(args.pr, run)}. It stays hidden until Frances "
+              "grades.")
     elif args.cmd == "guess":
-        record = save_guess(store, args.pr, json.load(sys.stdin))
+        record = save_guess(store, args.pr, json.load(sys.stdin), run, args.run_note, args.skip)
         save(store, record)
-        publish(store, f"#{args.pr}: Claude guessed Frances's grades")
-        print(f"Saved Claude's guess for #{args.pr}. It stays hidden until Frances grades.")
+        publish(store, runs.commit_message(args.pr, run, "Claude guessed Frances's grades"))
+        print(f"Saved Claude's guess for {ref(args.pr, run)}. It stays hidden until Frances grades.")
     else:
-        record = save_frances(store, args.pr, args.commit, args.grades, " ".join(args.note))
+        record = save_frances(store, args.pr, args.commit, args.grades, " ".join(args.note), run, args.run_note,
+                              args.skip)
         save(store, record)
-        publish(store, f"#{args.pr}: Frances graded the draft")
-        print(f"Saved Frances's grades for #{args.pr}.")
+        publish(store, runs.commit_message(args.pr, run, "Frances graded the draft"))
+        print(f"Saved Frances's grades for {ref(args.pr, run)}.")
     return 0
 
 
