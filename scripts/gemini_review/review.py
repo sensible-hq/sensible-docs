@@ -6,7 +6,9 @@ seed pack: the rubric, the changed `docs/` pages in full and as a diff against o
 and diff, `llms.txt`, and, from round 2, the previous round's feedback and Claude's response to it. Gemini can
 gather more with read-only tools that the script runs for it: read a file in the docs worktree, grep `docs/`,
 list a directory, and view a PR in sensible-hq/sensible-docs or sensible-hq/sensible. The brief isn't in the
-seed pack; Gemini reads it through a tool if it wants it.
+seed pack; Gemini is told to read it through a tool. If a changed page has a brief and Gemini stops investigating
+without reading it, the script sends one nudge to read it, the sibling pages, and the engine PR's comments. A round
+that ends with no tool call at all is recorded and said in the feedback file, but doesn't fail.
 
 Each round has two calls to Gemini on Vertex AI. In the first, Gemini investigates with the tools and writes
 its case against the draft. In the second, with tools off, it grades each rubric question as JSON that must
@@ -14,9 +16,16 @@ match a response schema. A reply that doesn't match is sent back once with the v
 failure fails the round, and nothing records a pass. Gemini 3.1 Flash-Lite loops on tool calls when tools and
 a response schema are in the same call, which is why the two are separate.
 
+Gemini gives problems, not prose. Each feedback item quotes a line of a changed page, states the problem, and states
+what a fix must achieve, with no replacement wording, and Gemini doesn't judge house style; the pipeline's style
+step comes after the review. A quote that isn't verbatim in the changed pages, or a goal that quotes new wording, is
+sent back with the same retry; if the retry still has one, the item is marked in the feedback file rather than
+failing the round.
+
 Outputs:
   - the record, under the `gemini` key of draft-grades/records/pr-<N>.json in the private repo, beside
-    grade-draft's records: the grades, feedback, disagreements with the brief, and the tool-call log
+    grade-draft's records: the grades, feedback, disagreements with the brief, the tool-call log, whether Gemini read
+    the brief and was nudged, the timing, and the tokens the round used, from each call's usageMetadata
   - the feedback file, <session-dir>/gemini-review-round-<k>.md, which Claude revises from. Each item has a
     stable id that Claude's response file must answer. It carries no grades.
 
@@ -25,7 +34,10 @@ $DOCS_EVAL_RUN; the flag wins. Its record is draft-grades/records/runs/<label>/p
 are its own, and the script looks for its worktree on the docs branch's `-run-<label>` branch and its checklist by its
 `Experiment run:` line. See scripts/docs_pr_metrics/runs.py.
 
-The script prints only the round, pass or fail, and the feedback file's path, never a grade. It checks the grades
+The review has a hard cap of 3 rounds: MAX_ROUNDS is a constant, and no flag or environment variable changes it.
+
+The script prints only the round, pass or fail, the feedback file's path, and a timing line with the tokens used,
+never a grade. It checks the grades
 grade-draft saved in the same record: round 1 needs Claude's blind iteration 0, so Gemini can't color it; round k > 1
 needs Claude's re-grade of the revision, iteration k - 1; and no round runs once Frances has graded, because her grade
 is the last step. The shared record schema is in design/gemini-review/design.md.
@@ -60,7 +72,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts/docs_pr_metrics"))
 import runs  # noqa: E402
-MAX_ROUNDS = 3
+MAX_ROUNDS = 3  # a hard cap: no flag or environment variable raises it
 MAX_TOOL_CALLS = 30
 MAX_TURNS = 40  # model turns in the tool phase, a backstop beside the call cap
 MAX_RESULT_BYTES = 20_000
@@ -446,6 +458,10 @@ def tool_view_pr(_root: Path, args: dict) -> str:
     return "\n\n".join(notes) or "no comments"
 
 
+# usageMetadata's token counts, and the names the round's `usage` sums them under.
+USAGE_FIELDS = {"promptTokenCount": "prompt_tokens", "candidatesTokenCount": "response_tokens",
+                "thoughtsTokenCount": "thoughts_tokens", "totalTokenCount": "total_tokens"}
+
 TOOLS = {"read_file": tool_read_file, "grep_docs": tool_grep_docs, "list_dir": tool_list_dir, "view_pr": tool_view_pr}
 
 TOOL_DECLARATIONS = json.loads((PROMPTS / "tools.json").read_text())
@@ -561,14 +577,40 @@ def validate(data, rubric: dict) -> list[str]:
             errors.append(f"{key}: `case_against` can't be empty")
         fb = q.get("feedback")
         if not isinstance(fb, list) or not all(
-                isinstance(i, dict) and all(isinstance(i.get(f), str) and i[f].strip() for f in ("quote", "problem", "fix"))
+                isinstance(i, dict) and all(isinstance(i.get(f), str) and i[f].strip() for f in FEEDBACK_FIELDS)
                 for i in fb):
-            errors.append(f"{key}: `feedback` must be an array of objects with non-empty `quote`, `problem`, and `fix`")
+            errors.append(f"{key}: `feedback` must be an array of objects with non-empty `quote`, `problem`, and "
+                          "`goal`")
             continue
         if p < rubric["threshold"] and not fb and not (q.get("could_not_judge") or "").strip():
             errors.append(f"{key}: below the pass threshold of {rubric['threshold']}, so it needs feedback with a "
-                          "quote and a fix, or `could_not_judge` saying what was missing")
+                          "quote, a problem, and a goal, or `could_not_judge` saying what was missing")
     return errors
+
+
+FEEDBACK_FIELDS = ("quote", "problem", "goal")
+# A double-quoted span of 4 or more words: in a goal, wording Gemini proposes, unless the draft already has it.
+QUOTED_RE = re.compile(r'["\u201c]([^"\u201c\u201d]+)["\u201d]')
+
+
+def suggests_wording(goal: str, draft: str) -> bool:
+    """Does the goal quote wording the draft doesn't have, which reads as replacement text?"""
+    return any(len(span.split()) >= 4 and normalize(span) not in draft for span in QUOTED_RE.findall(goal))
+
+
+def soft_problems(data: dict, draft: str) -> list[str]:
+    """Problems with a valid reply's feedback that are worth one retry but don't fail the round: a quote that isn't
+    verbatim in the changed pages, and a goal that proposes wording. `draft` is the changed pages, normalized."""
+    out = []
+    for q in data.get("questions", []):
+        for item in q.get("feedback", []):
+            if normalize(item["quote"]) not in draft:
+                out.append(f"{q['key']}: the quote `{item['quote'][:80]}` isn't verbatim in the changed pages; copy "
+                           "one line exactly from a changed page")
+            if suggests_wording(item["goal"], draft):
+                out.append(f"{q['key']}: the goal `{item['goal'][:80]}` proposes wording; say what a fix must "
+                           "achieve, not the words")
+    return out
 
 
 def seed_pack(ctx: dict) -> str:
@@ -596,10 +638,23 @@ def seed_pack(ctx: dict) -> str:
     return "\n\n".join(parts)
 
 
+def brief_paths(ctx: dict) -> list[str]:
+    """The research briefs of the changed pages that have one in the worktree."""
+    paths = [f".claude/briefs/brief-{Path(p).stem}.md" for p in ctx["pages"]]
+    return [p for p in dict.fromkeys(paths) if (ctx["worktree"] / p).is_file()]
+
+
+def read_a_brief(log: list) -> bool:
+    """Did a tool call read a brief? From the tool log, not Gemini's word."""
+    return any(c["name"] == "read_file" and "briefs/" in str(c["args"].get("path", "")) and "error" not in c
+               for c in log)
+
+
 def task_text(ctx: dict) -> str:
     k, pr = ctx["round"], ctx["docs_pr"]
-    briefs = "The research brief for each changed page, if it has one: " + ", ".join(
-        f"`.claude/briefs/brief-{Path(p).stem}.md` for `{p}`" for p in ctx["pages"]) + ".\n\n"
+    found = brief_paths(ctx)
+    briefs = ("The research briefs of the changed pages: " + ", ".join(f"`{b}`" for b in found) + ".\n\n" if found
+              else "No changed page has a research brief.\n\n")
     later = "" if k == 1 else prompt("later-round.md", round=k, previous_round=k - 1)
     return (prompt("task.md", docs_pr=pr, engine_pr=ctx["engine_pr"], later_round=later,
                    max_tool_calls=MAX_TOOL_CALLS) + "\n\n" + briefs + seed_pack(ctx))
@@ -612,23 +667,36 @@ def review(ctx: dict, poster=None) -> dict:
     the case against."""
     raw_poster = poster or post
     clock = {"model_seconds": 0.0, "model_calls": 0}
+    usage = {name: 0 for name in USAGE_FIELDS.values()}
 
     def poster(body: dict) -> dict:
         started = time.monotonic()
         try:
-            return raw_poster(body)
+            response = raw_poster(body)
         finally:
             clock["model_seconds"] += time.monotonic() - started
             clock["model_calls"] += 1
+        meta = response.get("usageMetadata") or {} if isinstance(response, dict) else {}
+        for field, name in USAGE_FIELDS.items():
+            usage[name] += int(meta.get(field) or 0)
+        return response
 
     contents = [{"role": "user", "parts": [{"text": task_text(ctx)}]}]
     system = {"parts": [{"text": SYSTEM}]}
     log: list = []
+    briefs, nudged, cases = brief_paths(ctx), False, []
     for _ in range(MAX_TURNS):
         content = reply_content(poster({"systemInstruction": system, "contents": contents, "tools": TOOL_DECLARATIONS}))
         contents.append(content)
         calls = [p["functionCall"] for p in content.get("parts", []) if "functionCall" in p]
         if not calls:
+            cases.append(reply_text(content).strip())
+            if briefs and not nudged and not read_a_brief(log) and len(log) < MAX_TOOL_CALLS:
+                # Gemini wrote its case without reading the brief: one nudge to investigate first.
+                nudged = True
+                contents.append({"role": "user", "parts": [{"text": prompt(
+                    "nudge.md", briefs=", ".join(f"`{b}`" for b in briefs))}]})
+                continue
             break
         responses = []
         for call in calls:
@@ -641,7 +709,11 @@ def review(ctx: dict, poster=None) -> dict:
             responses.append({"functionResponse": {"name": call.get("name", ""), "id": call.get("id"),
                                                    "response": {"result": result}}})
         contents.append({"role": "user", "parts": responses})
-    case_against = reply_text(contents[-1]) if contents[-1].get("role") == "model" else ""
+    case_against = "\n\n".join(c for c in cases if c)
+    investigation = {"tool_calls": sum(1 for c in log if "over the call limit" not in c.get("error", "")),
+                     "briefs": briefs, "read_brief": read_a_brief(log), "nudged": nudged}
+    investigation["no_tool_calls"] = investigation["tool_calls"] == 0
+    draft = normalize("\n".join((ctx["worktree"] / p).read_text(errors="replace") for p in ctx["pages"]))
     contents.append({"role": "user", "parts": [{"text": prompt("grade.md", threshold=ctx["rubric"]["threshold"])}]})
     config = {"responseMimeType": "application/json", "responseSchema": schema(ctx["rubric"])}
     errors: list[str] = []
@@ -655,11 +727,13 @@ def review(ctx: dict, poster=None) -> dict:
             errors = validate(data, ctx["rubric"])
         except json.JSONDecodeError as e:
             data, errors = None, [f"the reply isn't valid JSON: {e}"]
-        if not errors:
+        # A quote that isn't verbatim, or a goal with wording, gets the retry too, but doesn't fail the round.
+        soft = [] if errors else soft_problems(data, draft)
+        if not errors and (not soft or attempt == 2):
             return {"data": data, "tool_calls": log, "case_against": case_against, "attempts": attempt,
-                    "clock": clock}
+                    "clock": clock, "usage": usage, "investigation": investigation}
         contents += [content, {"role": "user", "parts": [{"text": prompt(
-            "schema-retry.md", errors="\n".join(f"- {e}" for e in errors))}]}]
+            "schema-retry.md", errors="\n".join(f"- {e}" for e in errors + soft))}]}]
     raise ReviewFailed("Gemini's reply didn't match the schema after one retry: " + "; ".join(errors[:5]))
 
 
@@ -683,12 +757,15 @@ def build_round(ctx: dict, result: dict) -> dict:
             for i, item in enumerate(q["feedback"], 1):
                 feedback.append({"id": f"round-{k}-{slug(key)}-{i}", "q": key, "question": text[key],
                                  "quote": item["quote"].strip(), "problem": item["problem"].strip(),
-                                 "fix": item["fix"].strip(), "quote_found": normalize(item["quote"]) in draft})
+                                 "goal": item["goal"].strip(), "quote_found": normalize(item["quote"]) in draft,
+                                 "suggests_wording": suggests_wording(item["goal"], draft)})
         if q["could_not_judge"].strip():
             missing.append({"id": f"round-{k}-{slug(key)}-missing", "q": key, "question": text[key],
                             "missing": q["could_not_judge"].strip()})
-    read_brief = any(c["name"] == "read_file" and "briefs/" in str(c["args"].get("path", "")) and "error" not in c
-                     for c in result["tool_calls"])
+    read_brief = read_a_brief(result["tool_calls"])
+    investigation = result.get("investigation") or {
+        "tool_calls": len(result["tool_calls"]), "briefs": [], "read_brief": read_brief, "nudged": False,
+        "no_tool_calls": not result["tool_calls"]}
     briefs = [{"id": f"round-{k}-brief-{i}", "brief": b["brief"].strip(), "why": b["why"].strip()}
               for i, b in enumerate(data["brief_disagreements"], 1)]
     return {"round": k, "at": now(), "model": model_name(), "rubric": rubric["version"],
@@ -696,18 +773,25 @@ def build_round(ctx: dict, result: dict) -> dict:
             "engine_pr": ctx["engine_pr"], "passed": all(g["passes"] for g in grades), "grades": grades,
             "feedback": feedback, "could_not_judge": missing, "read_brief": read_brief, "brief_disagreements": briefs,
             "case_against": result["case_against"], "tool_calls": result["tool_calls"], "attempts": result["attempts"],
-            "timing": result.get("timing", {})}
+            "investigation": investigation, "timing": result.get("timing", {}), "usage": result.get("usage", {})}
 
 
 def render_feedback(ctx: dict, entry: dict) -> str:
     """The handoff file Claude revises from. It names failing questions but carries no grades."""
     k, result = entry["round"], "pass" if entry["passed"] else "fail"
+    inv = entry["investigation"]
+    brief = "no changed page has one" if not inv["briefs"] else ("yes" if inv["read_brief"] else "no")
     lines = [f"# Gemini review, round {k}", "",
              f"Docs PR: sensible-hq/sensible-docs#{ctx['docs_pr']}",
              f"Engine PR: sensible-hq/sensible#{ctx['engine_pr']}",
              f"Round: {k}", f"Result: {result}", f"Reviewed commit: {entry['reviewed_commit']}",
              f"Reviewed at: {entry['at']}", f"Model: {entry['model']}", f"Rubric: {entry['rubric']}",
-             f"Tool calls: {len(entry['tool_calls'])}", ""]
+             f"Tool calls: {inv['tool_calls']}", f"Read the brief: {brief}",
+             f"Nudged to investigate: {'yes' if inv['nudged'] else 'no'}", ""]
+    if inv["no_tool_calls"]:
+        lines += ["Gemini made no tool calls" + (", even after the nudge to read the brief" if inv["nudged"] else "")
+                  + ". It judged from the seed pack alone, without checking the brief, the sibling pages, or the "
+                  "engine PR's comments, so weigh its items with that in mind.", ""]
     if entry["passed"]:
         lines += ["Every rubric question passed. The review stops here.", ""]
     elif k >= MAX_ROUNDS:
@@ -716,6 +800,7 @@ def render_feedback(ctx: dict, entry: dict) -> str:
     else:
         lines += [f"Answer every id below in `{response_path(ctx['session'], k).name}`: a `### <id>` heading, then "
                   "`Changed:` with what you changed and the commit, or `Disagree:` with why, and the evidence. "
+                  "Gemini states problems and what a fix must achieve; write the words yourself. "
                   f"Then commit the revision, grade it with grade-draft as iteration {k}, and run the next round.", ""]
     if entry["feedback"]:
         lines += ["## Feedback on failing questions", ""]
@@ -723,8 +808,11 @@ def render_feedback(ctx: dict, entry: dict) -> str:
             lines += [f"### {f['id']}", "", f"Question: {f['q']}: {f['question']}", "",
                       *[f"> {line}" for line in f["quote"].splitlines()], ""]
             if not f["quote_found"]:
-                lines += ["This quote isn't verbatim in the changed pages; find the line it means.", ""]
-            lines += [f"Problem: {f['problem']}", "", f"Suggested fix: {f['fix']}", ""]
+                lines += ["This quote isn't verbatim in the changed pages; find the line it means, and check that "
+                          "it exists before you act on the item.", ""]
+            lines += [f"Problem: {f['problem']}", "", f"What a fix must achieve: {f['goal']}", ""]
+            if f.get("suggests_wording"):
+                lines += ["This goal quotes wording. Don't use it: write the fix in house style.", ""]
     if entry["could_not_judge"]:
         lines += ["## Questions Gemini couldn't fully judge", ""]
         for m in entry["could_not_judge"]:
@@ -770,8 +858,14 @@ def timing_line(entry: dict, rounds: list[dict]) -> str:
             f" {t.get('tool_calls', 0)} calls, setup and saving {duration(t.get('other_seconds', 0))}.")
     in_review = sum(r.get("timing", {}).get("seconds", 0) for r in rounds)
     between = sum(r.get("timing", {}).get("since_previous_round_seconds", 0) for r in rounds)
+    u = entry.get("usage") or {}
+    if u.get("total_tokens"):
+        line += (f" Tokens: {u.get('prompt_tokens', 0):,} prompt, {u.get('response_tokens', 0):,} response,"
+                 f" {u.get('thoughts_tokens', 0):,} thoughts, {u.get('total_tokens', 0):,} total.")
     line += f" Review so far: {len(rounds)} round(s), {duration(in_review)} in review.py"
-    return line + (f", {duration(between)} between rounds." if between else ".")
+    line += f", {duration(between)} between rounds" if between else ""
+    total = sum((r.get("usage") or {}).get("total_tokens", 0) for r in rounds)
+    return line + (f", {total:,} tokens." if total else ".")
 
 
 def main(argv: list[str] | None = None, poster=None) -> int:

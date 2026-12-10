@@ -77,7 +77,7 @@ An experiment run re-runs pipeline skills on a PR that already has a main run, u
 ```json
 "run": {"label": "no-style-pass", "started": "2026-12-10T18:00:00+00:00",
         "note": "does the full style pass help the first draft?",
-        "skipped": ["step 5 full style pass: the control", "step 11: an experiment branch is never merged"]}
+        "skipped": ["step 8 full style pass: the control", "step 12: an experiment branch is never merged"]}
 ```
 
 The save that starts the record, Claude's iteration 0 for a grade record or the report for an effort record, takes `--run-note` and a `--skip` for each skip; without a note, the scripts refuse it. The note never changes after, and a later save can add a skip but not drop one. The main run's record gets no `run` object, and its saves refuse a note or a skip.

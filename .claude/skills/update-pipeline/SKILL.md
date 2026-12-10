@@ -12,7 +12,7 @@ You are changing `pipeline-for-pr`, the skill that takes an engine PR to a teste
 ## Step 1 — Read the intent
 
 Read these in full before you change anything, rather than relying on a summary of them:
-- `.claude/skills/pipeline-for-pr/SKILL.md`, `checklist-template.md`, and `evidence.yaml` in the same folder.
+- `.claude/skills/pipeline-for-pr/SKILL.md`, `checklist-template.md`, `evidence.yaml`, and `style-pass.md`, the style pass step's procedure, in the same folder.
 - `design/pipeline-step-evidence/design.md` and `implementation.md`, for why the evidence is checked by a script and a `Stop` hook, how a step's window opens and closes, and the known limits.
 - `scripts/pipeline/step_evidence.py`, its tests in `scripts/pipeline/test/`, and `.claude/hooks/pipeline_evidence_gate.py`.
 
@@ -43,6 +43,7 @@ Show Frances the sorted list, and agree with her which to fix, before you edit.
 A change to what a step does usually changes what proves it. Keep each step's **Reads:** and **Writes:** lines, its checklist fields, and its `file`, `read`, and `cites` checks in step with each other. Change these together, in one PR:
 - `.claude/skills/pipeline-for-pr/SKILL.md`
 - `.claude/skills/pipeline-for-pr/checklist-template.md`
+- `.claude/skills/pipeline-for-pr/style-pass.md`, if the style pass step changes. Only that step reads it, because its read opens the step's window.
 - `.claude/skills/pipeline-for-pr/evidence.yaml`
 - `scripts/pipeline/step_evidence.py`, with a test in `scripts/pipeline/test/test_step_evidence.py` for each behavior you add or fix. Each test should fail against the old code.
 - `.claude/hooks/pipeline_evidence_gate.py`, if what the hook asks for changes.

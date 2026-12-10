@@ -15,8 +15,8 @@ If a block is missing, blocks the stop and hands the blocks to the agent to past
 later stops pass until the evidence changes.
 
 Also blocks every stop while the current step, once it has started, has a failing `gate` check: a gated earlier step,
-such as the Gemini review or Frances's grades, whose evidence isn't all ✅. Showing the block doesn't clear that; finishing the gated
-step does. Lets the stop through when stop_hook_active is set, so a turn can't loop.
+such as the Gemini review, the style pass, or Frances's grades, whose evidence isn't all ✅. Showing the block doesn't
+clear that; finishing the gated step does. Lets the stop through when stop_hook_active is set, so a turn can't loop.
 
 Design: design/pipeline-step-evidence/design.md.
 """

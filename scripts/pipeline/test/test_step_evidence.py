@@ -444,46 +444,113 @@ def test_a_commit_counts_only_for_the_step_whose_window_it_falls_in(world):
 STYLE_GUIDES = "Read every style guide in `.claude/style-guide/`"
 PREFERENCES = "Read `.claude/preferences/editorial-preferences.md`"
 REVISE = "Read `.claude/skills/revise-doc-style/SKILL.md`"
+STYLE_PASS = "/r/.claude/skills/pipeline-for-pr/style-pass.md"
 
 
-def at_step_5(world):
-    for n, skill in enumerate(["update-docs-from-pr", "upload-pr-extractor", "json5-commenter",
-                               "create-docs-example", "update-docs-from-pr"]):
-        world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
-    world.write_checklist(ticked=(1, 2, 3, 4))
+def at_step_8(world, **experiment_args):
+    """The Gemini review done and ticked, and step 8 opened by its read of style-pass.md."""
+    finish_step_7(world)
+    tick(world, 7)
+    if experiment_args:
+        experiment(world, **experiment_args)
+    world.say("2026-11-24T12:30:00Z", ("Read", STYLE_PASS))
+
+
+def test_the_drafting_steps_carry_no_style_checks(world):
+    # Steps 4 and 5 write content only: the style pass, Vale, and the Jev judge are step 8's.
+    import yaml
+    spec = yaml.safe_load((REPO / ".claude/skills/pipeline-for-pr/evidence.yaml").read_text())
+    for n in (4, 5, 7):
+        assert not [c for c in spec[n] if c.get("resource") in ("full style pass", "vale", "jev judge")], n
+    assert {c["resource"] for c in spec[8] if c.get("resource")} == {"full style pass", "vale", "jev judge"}
 
 
 def test_the_style_pass_needs_every_style_guide_read(world):
-    at_step_5(world)
+    at_step_8(world)
     guides = sorted(p.name for p in (REPO / ".claude/style-guide").glob("*.md"))
     for i, name in enumerate(guides[:-1]):
-        world.say(f"2026-11-24T10:10:{i:02d}Z", ("Read", f"/r/.claude/style-guide/{name}"))
+        world.say(f"2026-11-24T12:31:{i:02d}Z", ("Read", f"/r/.claude/style-guide/{name}"))
     _, out = world.script()
     result = {r["label"]: r for r in out["results"]}
+    assert out["step"] == 8
     assert result[STYLE_GUIDES]["status"] == "missing"
     assert result[STYLE_GUIDES]["detail"] == f"1 of {len(guides)} not read in full: {guides[-1]}"
     assert result[PREFERENCES]["status"] == result[REVISE]["status"] == "missing"
-    world.say("2026-11-24T10:11:00Z", ("Bash", f"cat /r/.claude/style-guide/{guides[-1]} "
+    world.say("2026-11-24T12:32:00Z", ("Bash", f"cat /r/.claude/style-guide/{guides[-1]} "
                                                "/r/.claude/preferences/editorial-preferences.md"))
-    world.say("2026-11-24T10:12:00Z", ("Skill", "revise-doc-style"))
+    finished = len(world.records)
+    world.say("2026-11-24T12:33:00Z", ("Skill", "revise-doc-style"))
     _, out = world.script()
     result = {r["label"]: r for r in out["results"]}
     assert [result[k]["status"] for k in (STYLE_GUIDES, PREFERENCES, REVISE)] == ["pass"] * 3
-    assert result[STYLE_GUIDES]["link"] == f"{world.transcript}:{5 + len(guides)}"  # the read that finished them
+    assert result[STYLE_GUIDES]["link"] == f"{world.transcript}:{finished}"  # the read that finished them
 
 
 def test_a_shell_glob_reads_every_style_guide(world):
-    at_step_5(world)
-    world.say("2026-11-24T10:10:00Z", ("Bash", 'cd "$DOCS_DIR" && cat .claude/style-guide/*.md'))
+    at_step_8(world)
+    world.say("2026-11-24T12:31:00Z", ("Bash", 'cd "$DOCS_DIR" && cat .claude/style-guide/*.md'))
     _, out = world.script()
     assert dict(statuses(out))[STYLE_GUIDES] == "pass"
 
 
 def test_style_guides_read_before_the_step_dont_count(world):
     world.say("2026-11-24T09:00:00Z", ("Bash", "cat .claude/style-guide/*.md .claude/preferences/editorial-preferences.md"))
-    at_step_5(world)
+    at_step_8(world)
     _, out = world.script()
     assert dict(statuses(out))[STYLE_GUIDES] == dict(statuses(out))[PREFERENCES] == "missing"
+
+
+def style_the_draft(world, iteration=1, run=""):
+    """A full step 8 after at_step_8: the reads, Vale, the judge, the style commit, the final grade, the fields."""
+    world.say("2026-11-24T12:31:00Z", ("Bash", "cat .claude/style-guide/*.md .claude/preferences/editorial-preferences.md"))
+    world.say("2026-11-24T12:32:00Z", ("Read", "/r/.claude/skills/revise-doc-style/SKILL.md"))
+    world.say("2026-11-24T12:33:00Z", ("Read", "/r/docs/a.md"))
+    world.say("2026-11-24T12:34:00Z", ("Bash", 'vale --minAlertLevel=warning "docs/a.md"'))
+    world.say("2026-11-24T12:35:00Z", ("Bash", "python3 scripts/style/judge.py docs/a.md --base origin/v0"))
+    docs_commit(world, "styled", "2026-11-24T12:36:00Z")
+    world.say("2026-11-24T12:37:00Z", ("Bash", f"python3 scripts/docs_pr_metrics/draft_grade.py claude 9 {run}"
+                                               f"--iteration {iteration} --commit {head(world)} docs/a.md <<'EOF'\n"
+                                               "{\"grades\": [{\"p\": 0.77}]}\nEOF"))
+    set_field(world, "Pages styled", "`docs/a.md`")
+    set_field(world, "Vale and Jev judge results", "clean")
+    set_field(world, "Style commit", f"`{head(world)}`")
+    set_field(world, "Claude's final iteration", f"{iteration} at `{head(world)}`")
+
+
+FINAL_GRADE = "Saved Claude's grade of the styled draft"
+
+
+def test_the_style_pass_ends_with_a_commit_and_claudes_final_grade_unshown(world):
+    at_step_8(world)
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}
+    assert result["Committed the styled draft"]["status"] == result[FINAL_GRADE]["status"] == "missing"
+    style_the_draft(world)
+    _, out = world.script()
+    assert all(s == "pass" for _, s in statuses(out)), statuses(out)
+    assert {r["label"]: r for r in out["results"]}[FINAL_GRADE]["detail"] == "command not shown"
+    assert "0.77" not in json.dumps(out)
+
+
+def test_the_blind_grade_isnt_the_final_grade(world):
+    at_step_8(world)
+    style_the_draft(world, iteration=0)
+    _, out = world.script()
+    assert dict(statuses(out))[FINAL_GRADE] == "missing"
+
+
+def test_style_reads_during_the_review_dont_end_its_window(world):
+    # The review's revisions may read revise-doc-style or the guides; step 8 opens only at style-pass.md, so step 7's
+    # later work still counts for step 7.
+    finish_step_7(world)
+    world.say("2026-11-24T11:01:00Z", ("Read", "/r/.claude/skills/revise-doc-style/SKILL.md"))
+    world.say("2026-11-24T11:01:30Z", ("Bash", "cat .claude/style-guide/*.md"))
+    tick(world, 7)
+    world.say("2026-11-24T12:30:00Z", ("Read", STYLE_PASS))
+    _, out = world.script("--step", "7")
+    assert all(s == "pass" for _, s in statuses(out)), statuses(out)
+    _, out = world.script()
+    assert out["step"] == 8 and dict(statuses(out))[STYLE_GUIDES] == "missing"  # read before step 8 opened
 
 
 def test_a_style_guide_read_doesnt_open_a_steps_window(world):
@@ -506,9 +573,9 @@ def test_a_step_that_hasnt_started_gets_a_one_line_status(world):
 
 
 def test_a_filled_checklist_field_starts_a_step_without_its_read(world):
-    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8), fields={"Claims Frances picked": "claims 1 and 3"})
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8, 9), fields={"Claims Frances picked": "claims 1 and 3"})
     code, out = world.script()
-    assert (code, out["step"], out["started"]) == (1, 9, True)
+    assert (code, out["step"], out["started"]) == (1, 10, True)
     assert dict(statuses(out))["Read `.claude/skills/extract-testable-claims/SKILL.md`"] == "missing"
 
 
@@ -520,9 +587,9 @@ def test_a_field_the_template_fills_doesnt_start_a_step(world):
 
 
 def test_a_step_without_a_skill_file_has_always_started(world):
-    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11))
     _, out = world.script()
-    assert (out["step"], out["started"]) == (11, True)
+    assert (out["step"], out["started"]) == (12, True)
 
 
 # --- hook ---------------------------------------------------------------------------------------------------
@@ -673,7 +740,8 @@ def test_cross_skill_references_name_existing_headings():
     """The pipeline names other skills' steps by heading, as the "Identify affected docs" step of
     `update-docs-from-pr`, so a renumbered skill doesn't break it. Each named heading must exist."""
     import re
-    skill = (REPO / ".claude/skills/pipeline-for-pr/SKILL.md").read_text()
+    skill = "\n".join((REPO / f".claude/skills/pipeline-for-pr/{name}").read_text()
+                      for name in ("SKILL.md", "style-pass.md"))
     refs = re.findall(r'"([^"]+)" step of `([a-z0-9-]+)`', skill)
     assert refs
     for heading, name in refs:
@@ -792,17 +860,18 @@ python3 scripts/style/check_registry.py | tail -1; python3 -m pytest -q scripts/
 FRANCES = "/r/.claude/skills/grade-draft/frances.md"
 
 
-def at_step_9(world):
+def at_step_10(world):
     for n, skill in enumerate(["research-feature", "upload-pr-extractor", "json5-commenter", "create-docs-example",
                                "update-docs-from-pr", "grade-draft", "gemini-review"]):
         world.say(f"2026-11-24T10:0{n}:00Z", ("Read", f"/r/.claude/skills/{skill}/SKILL.md"))
+    world.say("2026-11-24T10:06:30Z", ("Read", STYLE_PASS))
     world.say("2026-11-24T10:07:00Z", ("Read", FRANCES))
     world.say("2026-11-24T10:08:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
-    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7, 8, 9))
 
 
 def test_a_script_named_in_a_heredoc_doesnt_count_as_run(world):
-    at_step_9(world)
+    at_step_10(world)
     world.say("2026-11-24T10:10:00Z", ("Bash", README_HEREDOC))
     _, out = world.script()
     assert dict(statuses(out))["Scored the claims"] == "missing"
@@ -881,6 +950,7 @@ def fill_step_7(world, rounds, iterations="none: round 1 passed"):
     set_field(world, "Rounds", ", ".join(f"`{RUN_DIR}/gemini-review-round-{k}.md`" for k in rounds))
     set_field(world, "Responses", "see the folder")
     set_field(world, "Claude's iterations", iterations)
+    set_field(world, "Gemini's investigation", "round 1: 6 tool calls, read the brief")
     for k in rounds:
         world.say(f"2026-11-24T12:0{k}:00Z", ("Read", f"/r/{RUN_DIR}/gemini-review-round-{k}.md"))
 
@@ -994,6 +1064,16 @@ def test_three_failed_rounds_end_the_review_without_revising_the_last(world):
     assert "pass" not in results[ROUNDS]["detail"].replace("passes", "")  # no hint of how the last round went
 
 
+def test_the_review_is_capped_at_three_rounds_whatever_the_spec_says(world, tmp_path):
+    three_failed_rounds(world)
+    feedback(world, 4, "pass")
+    fill_step_7(world, [1, 2, 3, 4], iterations="1 to 3")
+    assert "4 rounds ran; the limit is 3" in rounds_result(world)["detail"]
+    import yaml
+    spec = yaml.safe_load((REPO / ".claude/skills/pipeline-for-pr/evidence.yaml").read_text())
+    assert not any("max_rounds" in c for c in spec[7])  # the cap is the checker's constant, not a spec setting
+
+
 def test_rounds_must_be_numbered_from_one(world):
     at_step_7(world)
     feedback(world, 2, "pass")
@@ -1009,24 +1089,31 @@ def finish_step_7(world):
 
 
 GATE = "The Gemini review's evidence all passes"
+STYLE_GATE = "The style pass's evidence all passes"
 FRANCES_GATE = "Frances's grading step's evidence all passes"
+
+
+def finish_step_8(world):
+    at_step_8(world)
+    style_the_draft(world)
+    tick(world, 8)
 
 
 def tick(world, n):
     world.checklist.write_text(world.checklist.read_text().replace(f"- [ ] **{n}.", f"- [x] **{n}."))
 
 
-def test_frances_grades_after_the_review_and_her_step_is_gated_on_it(world):
-    finish_step_7(world)
-    _, out = world.script("--step", "7")
-    assert all(s == "pass" for _, s in statuses(out)), statuses(out)
-    tick(world, 7)
+def test_frances_grades_after_the_review_and_the_style_pass_and_her_step_is_gated_on_both(world):
+    finish_step_8(world)
+    for n in (7, 8):
+        _, out = world.script("--step", str(n))
+        assert all(s == "pass" for _, s in statuses(out)), statuses(out)
     world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
     world.say("2026-11-24T13:01:00Z", ("Bash", "python3 scripts/docs_pr_metrics/draft_grade.py guess 9 <<'EOF'\n"
                                                "{\"guess\": [0.42, 0.5, 0.5, 0.5, 0.5]}\nEOF"))
     _, out = world.script()
     results = {r["label"]: r for r in out["results"]}
-    assert out["step"] == 8 and results[GATE]["status"] == "pass"
+    assert out["step"] == 9 and results[GATE]["status"] == results[STYLE_GATE]["status"] == "pass"
     assert results["Saved Claude's guess of Frances's grades"]["status"] == "pass" and "0.42" not in json.dumps(out)
     assert results["Saved Frances's grades"]["status"] == "missing"
     world.say("2026-11-24T13:05:00Z", ("Bash", "python3 scripts/docs_pr_metrics/draft_grade.py frances 9 --commit "
@@ -1038,16 +1125,19 @@ def test_frances_grades_after_the_review_and_her_step_is_gated_on_it(world):
     assert all(s == "pass" for _, s in statuses(out)), statuses(out)
 
 
-def test_the_next_step_is_gated_on_the_gemini_review_and_frances_grades(world):
-    finish_step_7(world)
-    tick(world, 7)
+def test_the_next_step_is_gated_on_the_gemini_review_the_style_pass_and_frances_grades(world):
+    finish_step_8(world)
     world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
-    tick(world, 8)
+    tick(world, 9)
     world.say("2026-11-24T13:10:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
     _, out = world.script()
     results = {r["label"]: r for r in out["results"]}
-    assert out["step"] == 9 and results[GATE]["status"] == "pass"
-    assert results[FRANCES_GATE]["status"] == "missing" and "step 8 is blocking" in results[FRANCES_GATE]["detail"]
+    assert out["step"] == 10 and results[GATE]["status"] == results[STYLE_GATE]["status"] == "pass"
+    assert results[FRANCES_GATE]["status"] == "missing" and "step 9 is blocking" in results[FRANCES_GATE]["detail"]
+    set_field(world, "Vale and Jev judge results", "")
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}[STYLE_GATE]
+    assert result["status"] == "missing" and "step 8 is blocking" in result["detail"]
     feedback(world, 1, "fail", ["round-1-example-1"])
     _, out = world.script()
     result = {r["label"]: r for r in out["results"]}[GATE]
@@ -1058,7 +1148,7 @@ def test_the_hook_blocks_a_started_step_while_the_gate_fails(world):
     at_step_7(world)
     feedback(world, 1, "fail", ["round-1-example-1"])
     world.write_checklist(ticked=(1, 2, 3, 4, 5, 6, 7), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
-    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    world.say("2026-11-24T13:00:00Z", ("Read", STYLE_PASS))
     decision = world.hook()
     assert decision["decision"] == "block"
     assert "Step 8 is blocked: The Gemini review's evidence all passes" in decision["reason"]
@@ -1071,18 +1161,24 @@ def test_the_hook_blocks_a_started_step_while_the_gate_fails(world):
 
 def test_the_hook_blocks_a_later_step_started_without_ticking_the_gemini_review(world):
     at_step_7(world)
-    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    world.say("2026-11-24T13:00:00Z", ("Read", STYLE_PASS))
     decision = world.hook()
     assert "Step 8 is blocked" in decision["reason"]
 
 
+def test_the_hook_blocks_frances_grades_before_the_style_pass_is_done(world):
+    at_step_8(world)
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    decision = world.hook()
+    assert "Step 9 is blocked: The style pass's evidence all passes" in decision["reason"]
+
+
 def test_the_hook_blocks_extracting_claims_before_frances_grades(world):
-    finish_step_7(world)
-    tick(world, 7)
+    finish_step_8(world)
     world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
     world.say("2026-11-24T13:10:00Z", ("Read", "/r/.claude/skills/extract-testable-claims/SKILL.md"))
     decision = world.hook()
-    assert "Step 9 is blocked: Frances's grading step's evidence all passes" in decision["reason"]
+    assert "Step 10 is blocked: Frances's grading step's evidence all passes" in decision["reason"]
 
 
 def test_the_hook_doesnt_gate_before_a_later_step_begins(world):
@@ -1092,14 +1188,14 @@ def test_the_hook_doesnt_gate_before_a_later_step_begins(world):
 
 
 def test_a_skipped_gemini_review_passes_the_gate_with_its_reason(world):
-    at_step_9(world)
+    at_step_10(world)
     text = world.checklist.read_text().replace("- [x] **7. Gemini review**",
                                                "- [ ] **7. Gemini review**", 1)
     text = text.replace("- [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)",
                         "- [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)\n"
                         "  - Skipped: Frances said no gcloud login today")
     world.checklist.write_text(text)
-    _, out = world.script("--step", "8")
+    _, out = world.script("--step", "9")
     result = {r["label"]: r for r in out["results"]}[GATE]
     assert result["status"] == "pass" and "no gcloud login" in result["detail"]
 
@@ -1197,7 +1293,7 @@ def test_an_experiments_regrades_must_name_its_run(world):
 def test_a_step_skipped_on_purpose_passes_its_gate_with_the_reason(world):
     finish_step_7(world)
     feedback(world, 1, "fail", ["round-1-example-1"])  # step 7's evidence would fail, but it's skipped on purpose
-    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    world.say("2026-11-24T13:00:00Z", ("Read", STYLE_PASS))
     experiment(world, skips=[("step 7", "does the draft grade as well without Gemini?")])
     code, out = world.script()
     assert out["step"] == 8  # step 7 isn't the current step
@@ -1226,31 +1322,22 @@ def test_a_skip_needs_a_reason(world):
     assert out["step"] == 7
 
 
-def drafting_in_an_experiment(world):
-    world.say("2026-11-24T09:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
-    world.say("2026-11-24T09:30:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
-    world.say("2026-11-24T10:00:00Z", ("Read", UPDATE_DOCS))
-    world.write_checklist(ticked=(1, 2, 3, 4), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
-
-
 def test_a_resource_skipped_on_purpose_shows_its_reason_in_place_of_its_check(world):
-    drafting_in_an_experiment(world)
-    experiment(world, skips=[("step 5 vale", "the control"), ("full style pass", "is the pass worth it?")])
-    code, out = world.script("--step", "5")
+    at_step_8(world, skips=[("step 8 vale", "the control"), ("full style pass", "is the pass worth it?")])
+    code, out = world.script("--step", "8")
     result = {r["label"]: r for r in out["results"]}
     assert result["Ran Vale on the changed pages"]["status"] == "skipped"
     assert result["Ran Vale on the changed pages"]["detail"] == "vale skipped on purpose: the control"
     assert result["Ran the Jev judge"]["status"] == "missing"  # not skipped, so it still has to run
     style = [r for label, r in result.items() if "style-guide" in label or "editorial" in label or "revise-doc" in label]
     assert len(style) == 3 and all(r["status"] == "skipped" for r in style)
-    _, out = world.script("--step", "4")  # a resource named without a step is skipped in every step that uses it
-    assert dict(statuses(out))["Read every style guide in `.claude/style-guide/`"] == "skipped"
+    assert result[FINAL_GRADE]["status"] == "missing"  # skipping the pass's resources keeps the final grade
 
 
 def test_a_resource_skipped_in_one_step_still_runs_in_others(world):
-    drafting_in_an_experiment(world)
-    experiment(world, skips=[("step 4 full style pass", "the control")])
-    _, out = world.script("--step", "5")
+    # A skip written for the old drafting step no longer covers the style pass, which moved to step 8.
+    at_step_8(world, skips=[("step 5 full style pass", "the control")])
+    _, out = world.script("--step", "8")
     assert dict(statuses(out))["Read every style guide in `.claude/style-guide/`"] == "missing"
 
 
@@ -1273,7 +1360,7 @@ def test_the_hook_doesnt_block_on_a_gate_skipped_on_purpose(world):
     at_step_7(world)
     world.write_checklist(ticked=(1, 2, 3, 4, 5, 6), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
     experiment(world, skips=[("step 7", "no Gemini review")])
-    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    world.say("2026-11-24T13:00:00Z", ("Read", STYLE_PASS))
     decision = world.hook()
     assert decision is None or "blocked" not in decision["reason"]
     block = world.script()[1]

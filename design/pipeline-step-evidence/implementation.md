@@ -11,6 +11,7 @@ The design is in `design.md` beside this file.
 | `.claude/hooks/pipeline_evidence_gate.py` | The `Stop` hook. Imports the checker, and blocks a pipeline session's stop until the reply has carried the block of the current step, once it has started, and of every step ticked since the last block shown, and while a step that has begun has a failing `gate` check. |
 | `.claude/settings.json` | Registers the hook under `Stop`. |
 | `.claude/skills/pipeline-for-pr/SKILL.md` | Tells the agent to end each report with the block, to mark skipped steps with `Skipped:`, and to list every session's ID. |
+| `.claude/skills/pipeline-for-pr/style-pass.md` | Step 8's procedure: the full style pass, Vale, the Jev judge, the commit, and Claude's grade of the styled draft. Only step 8 reads it, so its read opens step 8's window. |
 | `.claude/skills/pipeline-for-pr/checklist-template.md` | The same conventions, in the checklist the checker reads. Fields the template already fills, such as step 3's draft path, don't show that a step has started. |
 | `.claude/skills/update-pipeline/SKILL.md` | How to change the pipeline: audit recent runs, change these files together, and prove the change on real transcripts. |
 | `scripts/pipeline/test/test_step_evidence.py` | Tests for the checker and the hook. Runs in the `Test scripts` workflow. |

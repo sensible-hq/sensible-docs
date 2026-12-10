@@ -21,7 +21,7 @@ Until she has saved her grades for the PR, no grade, why, or guess of yours, and
 
 ## Claude grades
 
-Iteration 0 is your blind grade of the draft as you wrote it, before any review. Iteration `k` is your grade of the draft after its `k`th revision, graded on the commit that holds it. This invocation doesn't stop for Frances.
+Iteration 0 is your blind grade of the draft as you wrote it, before any review. Iteration `k` is your grade of the draft after its `k`th revision, graded on the commit that holds it. In `pipeline-for-pr`, your last iteration grades the commit its style pass made after the Gemini review, the commit Frances grades. This invocation doesn't stop for Frances.
 
 ### Step 1 — Read the draft
 

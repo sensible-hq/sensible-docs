@@ -24,13 +24,13 @@ If it's a docs PR, read the engine PR from its body. The experiment's records ar
 
 Propose a label from what she said, a slug of lowercase letters, digits, and single hyphens, such as `no-style-pass`. Check the run is new for this PR: `$DOCS_EFFORT_DIR/../draft-grades/records/runs/<label>/pr-<docs-pr>.json` doesn't exist. Then confirm in one line, and let her rename it or change the list:
 
-> Experiment `no-style-pass` on sensible#3609 (docs #885): skips the full style pass in step 5. Steps 11 and 12 are skipped, as in every experiment. OK?
+> Experiment `no-style-pass` on sensible#3609 (docs #885): skips the full style pass in step 8. Steps 12 and 13 are skipped, as in every experiment. OK?
 
 Record what the experiment changes in two parts:
 - **The note**: what the experiment tests, in her words, such as "does the full style pass help the first draft?". A change that isn't a skip, such as a different brief, goes here.
-- **The skips on purpose**: each step or resource the run leaves out as a control, with the reason. Name a step as `step 7`, a resource as `vale`, or a resource in one step as `step 5 vale`. The resources are notion search, slack search, full style pass, vale, and jev judge. Every experiment also skips step 11, because an experiment branch is never merged, and step 12, because `effort.py` measures a merged PR.
+- **The skips on purpose**: each step or resource the run leaves out as a control, with the reason. Name a step as `step 7`, a resource as `vale`, or a resource in one step as `step 8 vale`. The resources are notion search, slack search, full style pass, vale, and jev judge; the last three are all in step 8, the style pass, which comes after the Gemini review. Every experiment also skips step 12, because an experiment branch is never merged, and step 13, because `effort.py` measures a merged PR.
 
-Steps 6 and 8, Claude's and Frances's grades, are the measurement, so an experiment doesn't skip them. If the experiment reuses a step's output from the main run rather than redoing it, such as the settled config from step 2, propose that step as a skip with `reused <file>` as the reason. Only Frances chooses what's skipped.
+Steps 6 and 9, Claude's blind grade and Frances's grades, are the measurement, so an experiment doesn't skip them. To leave out the style work, skip step 8's resources rather than step 8, so your grade of the final draft in step 8 still runs. A checklist from before the style pass moved names it as `step 5 full style pass`; that skip no longer covers step 8, so rename it. If the experiment reuses a step's output from the main run rather than redoing it, such as the settled config from step 2, propose that step as a skip with `reused <file>` as the reason. Only Frances chooses what's skipped.
 
 ## Step 3 — Create the branch and worktree
 
@@ -70,7 +70,7 @@ Prefer `--run`: the grading skills allow commands that start with `python3`. `DO
 
 ## Step 6 — Compare
 
-Once Frances has graded the run in step 8, compare it with the main run, or with another run:
+Once Frances has graded the run in step 9, compare it with the main run, or with another run:
 
 ```
 python3 scripts/docs_pr_metrics/draft_grade.py compare <docs-pr> --run <label>
@@ -81,6 +81,6 @@ It prints each run's note and skips, then each question's grades per grader side
 
 ## Step 7 — End the experiment
 
-The experiment ends when step 10 is done, or when Frances says it's over. Report the label, the branch, the checklist, and the comparison. Commit the checklist and push.
+The experiment ends when step 11 is done, or when Frances says it's over. Report the label, the branch, the checklist, and the comparison. Commit the checklist and push.
 
 Keep everything unless Frances asks otherwise: the records stay in the private repo, and the branch stays pushed. Ask whether to remove the worktree; if she says yes, remove it with `git worktree remove`, keep the branch, and remove its path from `additionalDirectories`. Don't delete a record, a branch, or a session folder she didn't ask to delete. If she asks to discard a run, list what would go, the record files and the branch, and delete only what she confirms.
