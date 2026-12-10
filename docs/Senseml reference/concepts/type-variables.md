@@ -207,6 +207,6 @@ Type variables follow the same rules as [anchor variables](doc:anchor-nuances):
 
 ## Errors
 
-If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns null for the field and adds a configuration error to the extraction's errors, for example, `ConfigurationError: Undefined named type euAmont` or `ConfigurationError: Circular named type a -> b -> a`. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.
+If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns null for the field and adds a configuration error to the extraction's errors. For example, a field that misspells `euAmount` as `euAmont` returns `ConfigurationError: Undefined named type euAmont`, and 2 definitions that refer to each other return `ConfigurationError: Circular named type a -> b -> a`. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.
 
-Sensible checks a reference only when it extracts the field that uses it. So a field that Sensible skips, for example, in a conditional branch that doesn't run, reports no error, and Sensible doesn't check names when you save a config.
+Sensible doesn't check names when you save a config. It checks a reference only when it extracts the field that uses it, so a field that Sensible skips, for example, in a conditional branch that doesn't run, reports no error.
