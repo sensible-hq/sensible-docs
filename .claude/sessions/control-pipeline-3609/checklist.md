@@ -1,6 +1,6 @@
 # Checklist: pipeline for sensible#3609
 
-Claude Code session name: control-pipeline-3609
+Claude Code session name: experiment-type-def (renamed from control-pipeline-3609; the folder keeps the old name)
 Claude Code session ID: 67f86238-ff3b-4d25-b5ed-839144f26250
 Engine PR: sensible-hq/sensible#3609
 Docs branch: named-types-control-3609
@@ -50,10 +50,10 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Responses: `.claude/sessions/control-pipeline-3609/gemini-review-round-1-response.md`, `.claude/sessions/control-pipeline-3609/gemini-review-round-2-response.md`
   - Claude's iterations: iteration 1 on `fc64a8f6d`, iteration 2 on `0bc28609f`, both in the temp store
   - Round 1 first exited 3 on an expired gcloud login; Frances logged in and it reran. 3 rounds ran; round 3 failed, so its items wait for Frances after she grades. Timing: 37s in review.py across 3 rounds, 1m33s between rounds.
-- [ ] **8. Frances grades the final draft** (`grade-draft frances`)
+- [x] **8. Frances grades the final draft** (`grade-draft frances`)
   - Claude's guess saved: yes, in the temp store, with iteration 2
   - Frances's grades saved, and the commit she graded: yes, `7911c80b57d2`, in the temp store
-  - Frances's decision on items still in dispute:
+  - Frances's decision on items still in dispute: accept the draft as graded (Q1 a), then edit it after grading, starting with a style pass, Vale, and claims extraction.
 - [ ] **9. Extract testable claims** (`extract-testable-claims`)
   - Claims Frances picked:
   - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
