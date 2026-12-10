@@ -4,7 +4,7 @@ Claude Code session name: control-pipeline-3609
 Claude Code session ID: 67f86238-ff3b-4d25-b5ed-839144f26250
 Engine PR: sensible-hq/sensible#3609
 Docs branch: named-types-control-3609
-Docs PR: <sensible-docs#number, once step 4 opens it>
+Docs PR: sensible-docs#885
 Run mode: unattended "make your own decisions i won't monitor"
 
 Tick an item only when its skill has run and Frances has replied to the report. Steps 6 and 7 don't stop for her: tick each when its evidence block has no ❌ you can't explain. In an unattended run (`Run mode: unattended`, followed by what Frances said, quoted), tick it when its evidence block has no ❌ you can't explain, and record under the step each decision you made in her place. The checklist is an index: under each step, link the files it wrote, in backticks, rather than summarizing them, and in `Drew on:` name each input file and what the step took from it, such as the use case from the brief. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
@@ -31,7 +31,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Page: `docs/Senseml reference/concepts/type-variables.md`
   - Explanatory comments added to step 3's, or none: 6, on `typeDefinition`, both `pattern` keys, the first `ref` inside `compose`, the first table-column `ref`, and the first field `ref`. Step 3's comments are unchanged.
   - Full style pass: read every file in `.claude/style-guide/`, `.claude/preferences/editorial-preferences.md`, and `.claude/skills/revise-doc-style/SKILL.md`; Vale shows 0 errors and 0 warnings; the Jev judge made 0 calls on this concept page and skipped only `sensible-copy-sibling-wording`, which is manual.
-  - Docs PR opened:
+  - Docs PR opened: https://github.com/sensible-hq/sensible-docs/pull/885
   - Drew on: `.claude/briefs/brief-type-variables.md` for the 19-field use case in the opening and the example's framing; `drafts/3609-example.md` for the commented config, used unchanged plus explanatory comments.
   - Decisions made in Frances's place: a new concept page beside Anchor variables rather than a section on Types, because the feature's syntax and scoping copy anchor variables. Example document: the engine PR's golden, which has no PII. Ran the example with `SENSIBLE_API_KEY` as the pipeline says. Heading "Extract amounts with decimal commas" rather than "Parse European-format amounts", which Vale flagged twice.
 - [ ] **5. Draft the docs** (`update-docs-from-pr`, from the step after "Identify affected docs")
