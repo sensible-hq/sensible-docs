@@ -8,6 +8,7 @@ on:
       - 'scripts/style_images/**'
       - 'scripts/style/**'
       - 'scripts/pipeline/**'
+      - 'scripts/gemini_review/**'
       - 'scripts/docs_pr_metrics/**'
       - 'scripts/bot/**'
       - '.claude/hooks/pipeline_evidence_gate.py'
@@ -28,6 +29,7 @@ on:
       - 'scripts/style_images/**'
       - 'scripts/style/**'
       - 'scripts/pipeline/**'
+      - 'scripts/gemini_review/**'
       - 'scripts/docs_pr_metrics/**'
       - 'scripts/bot/**'
       - '.claude/hooks/pipeline_evidence_gate.py'
@@ -52,6 +54,7 @@ jobs:
           - scripts/style_images/test/tests
           - scripts/style/test
           - scripts/pipeline/test
+          - scripts/gemini_review/test
           - scripts/docs_pr_metrics/test
           - scripts/bot/test
 

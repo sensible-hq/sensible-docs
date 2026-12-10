@@ -1,6 +1,6 @@
 ---
 name: pipeline-for-pr
-description: Take one sensible-hq/sensible engine PR from research to a tested docs PR by running the docs skills in order, stopping for Frances's review after each step. Research the PR, upload its extractor, comment the example config, write the example page, draft the docs, grade the draft, extract testable claims, add tests, then, after the merge and her post-merge edits, report the effort the PR took. Invoke when Frances asks to run the pipeline, or to take an engine PR "all the way" or "end to end".
+description: Take one sensible-hq/sensible engine PR from research to a tested docs PR by running the docs skills in order, stopping for Frances's review after each step. Research the PR, upload its extractor, comment the example config, write the example page, draft the docs, grade the draft blind, revise it through Gemini's review, which runs on its own, have Frances grade the final draft, extract testable claims, add tests, then, after the merge and her post-merge edits, report the effort the PR took. Invoke when Frances asks to run the pipeline, or to take an engine PR "all the way" or "end to end".
 argument-hint: <engine-pr-number> [hints about affected doc areas or related PRs]
 disable-model-invocation: true
 ---
@@ -15,7 +15,7 @@ Parse **$ARGUMENTS** as follows:
 
 ## How the steps hand off
 
-Stop after every step. Report what the step produced and what Frances should check, then wait for her to reply. Her reply is input to the next step: carry her corrections forward, and don't start the next step until she says to. She can skip a step or jump to one by name. An unattended run, described below, doesn't stop.
+Stop after every step except steps 6 and 7. Report what the step produced and what Frances should check, then wait for her to reply. Steps 6 and 7, your blind grade and Gemini's review, run on into step 8 without stopping, because Frances asked for the review to run on its own; step 8 stops for her to grade the final draft. Her reply is input to the next step: carry her corrections forward, and don't start the next step until she says to. She can skip a step or jump to one by name. An unattended run, described below, doesn't stop.
 
 End every step's report with its evidence block, which a script writes rather than you:
 
@@ -33,7 +33,8 @@ Frances may start a run, or switch one, to unattended, for example by saying she
 - Tick a step when its evidence block shows no ❌ that you can't explain, rather than after her reply.
 - Under the step, where her reply would go, record each decision you made in her place and why, such as the config you settled on or the comments you kept.
 - Go on to the next step without stopping. Every step's report and evidence block still goes in the reply, so a turn that finishes several steps ends with each of their blocks.
-- Still stop for step 6's grades, which only she can give, and before step 9's merge, which she does herself. Also stop before anything the repo's rules say needs her word, such as a missing test key or a rule pair to settle.
+- Still stop for step 8's grades, which only she can give, and before step 11's merge, which she does herself. Also stop before anything the repo's rules say needs her word, such as a missing test key or a rule pair to settle.
+- Don't skip step 7 or step 8 on your own. Later steps' evidence is gated on both, and only Frances can skip them.
 
 Everything else stays the same: each step follows its skill in full, the evidence check and the `Stop` hook work as in an attended run, and a skipped step still gets its `Skipped:` line.
 
@@ -43,7 +44,7 @@ Steps hand off through files, not through chat. Each step below has a **Reads:**
 
 Keep one docs branch, one worktree, and one docs PR for the whole run. Step 4 creates them, and every later step reuses them.
 
-Before step 1, copy `checklist-template.md` from this skill's folder to `.claude/sessions/<session-name>/checklist.md`, fill in its header, and replace every `<engine-pr>` with the PR number. Tick a step only after its skill has run and Frances has replied to the report, or, in an unattended run, after its evidence block has no ❌ you can't explain. Under each step, link the files the step wrote. A skipped step stays unticked, with a `Skipped:` line under it giving the reason. If the run moves to a new session, add that session's ID to the `Claude Code session ID:` line, separated by a comma, so the evidence check reads every session's transcript. Until step 4 creates the worktree, keep the checklist and the briefs in the main checkout. Then move them into the worktree and commit them with the step 4 commit. Commit it again whenever a step is ticked. When Frances asks where the run stands, answer from the checklist.
+Before step 1, copy `checklist-template.md` from this skill's folder to `.claude/sessions/<session-name>/checklist.md`, fill in its header, and replace every `<engine-pr>` with the PR number. Tick a step only after its skill has run and Frances has replied to the report, or, in an unattended run, after its evidence block has no ❌ you can't explain. Steps 6 and 7 don't wait for her reply in any run: tick each when its evidence block has no ❌ you can't explain. Under each step, link the files the step wrote. A skipped step stays unticked, with a `Skipped:` line under it giving the reason. If the run moves to a new session, add that session's ID to the `Claude Code session ID:` line, separated by a comma, so the evidence check reads every session's transcript. Until step 4 creates the worktree, keep the checklist and the briefs in the main checkout. Then move them into the worktree and commit them with the step 4 commit. Commit it again whenever a step is ticked. When Frances asks where the run stands, answer from the checklist.
 
 ## Step 1 — Research the PR
 
@@ -98,25 +99,41 @@ Before committing, do the full style pass `CLAUDE.md` requires for a docs change
 
 Read `.claude/skills/update-docs-from-pr/SKILL.md` in full, then follow it from the step after the "Identify affected docs" step of `update-docs-from-pr`, in the step 4 worktree. It pushes to the open docs PR rather than opening a new one. Its style check runs Vale and the Jev judge; before committing, also do the full style pass `CLAUDE.md` requires, as in step 4. The evidence check looks for the pass's reads in both steps.
 
-## Step 6 — Grade the draft
+## Step 6 — Claude grades the draft blind
 
-**Reads:** the changed pages. **Writes:** the grades, which `draft_grade.py` saves to the private repo.
+**Reads:** the changed pages. **Writes:** your iteration 0, which `draft_grade.py` saves to the private repo.
 
-Follow `.claude/skills/grade-draft/SKILL.md` with the docs PR number: grade the draft yourself, blind, then ask Frances for her grades and save them. This step stops for her even in an unattended run, because her grades are the control and can't come from you. Until she has saved hers, keep your grades out of every reply, the step's report included.
+Follow the `claude` invocation of `.claude/skills/grade-draft/SKILL.md` with the docs PR number and iteration 0, on the commit step 5 pushed, and name that commit in the checklist's `Iteration 0 commit:` field. Gemini hasn't seen the draft yet, so this grade is blind. Don't stop for Frances: go on to step 7. Until she has graded in step 8, keep your grades out of every reply, the step's report included.
 
-## Step 7 — Extract testable claims
+## Step 7 — Gemini review
+
+**Reads:** each round's feedback file. **Writes:** each round's feedback file, `.claude/sessions/<session-name>/gemini-review-round-<k>.md`, which `review.py` writes, and your response to each failed round before the last, `gemini-review-round-<k>-response.md` beside it, in the worktree; the revision commits; your iteration `k` after each revision, which `draft_grade.py` saves; and Gemini's grades, which `review.py` saves.
+
+Follow `.claude/skills/gemini-review/SKILL.md` with the docs PR and engine PR numbers. Gemini grades the draft on the same rubric as step 6, as an outside judge. When a round fails, revise, answer every item by id, commit, grade the revision with grade-draft as iteration `k`, then run the next round. The step ends only after a round passes or 3 rounds have run. It doesn't stop for Frances between rounds or after the last, even in an attended run, because she asked for the review to run on its own. Keep every grade out of every reply; `review.py` prints only pass or fail.
+
+List each round's feedback file in the checklist's `Rounds:` field, each response in `Responses:`, and each of your iterations after the first, with its commit, in `Claude's iterations:`, or `none` if round 1 passed. Steps 8 to 11 can't proceed until this step's evidence is all ✅: each has a gate check on it, and the `Stop` hook blocks a reply while a started step's gate fails.
+
+## Step 8 — Frances grades the final draft
+
+**Reads:** nothing new; your guess draws on your reading in steps 6 and 7. **Writes:** your guess of her grades and her grades, which `draft_grade.py` saves to the private repo.
+
+Read `.claude/skills/grade-draft/frances.md` in full and follow it with the docs PR number. Just before you ask her, save your guess of her grades. This step always stops for her, even in an unattended run, because her grades are the control and can't come from you. Until she has saved them, show her no grade of yours or Gemini's, and no summary of Gemini's feedback.
+
+After she has graded, if step 7's last round failed, show her the items still in dispute and ask whether to accept the draft as it stands or revise it, and record her answer in `Frances's decision on items still in dispute:`. If a round passed, write that none was needed. Steps 9 to 11 also have a gate check on this step.
+
+## Step 9 — Extract testable claims
 
 **Reads:** the changed pages. **Writes:** the claim records, `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`.
 
 Follow `.claude/skills/extract-testable-claims/SKILL.md` with the docs PR number and the engine PR number. Frances picks the claims to test.
 
-## Step 8 — Add tests
+## Step 10 — Add tests
 
 **Reads:** the claim records. **Writes:** the tests in the changed pages, and the test report.
 
 Follow `.claude/skills/add-doc-tests/SKILL.md` for the claims Frances picked, and push the tests to the docs PR.
 
-## Step 9 — Hand off for merge
+## Step 11 — Hand off for merge
 
 **Reads:** the checklist. **Writes:** nothing; `close-docs-pr` writes its results after the merge.
 
@@ -124,7 +141,7 @@ Report the docs PR URL, the checklist, and anything still open. Frances reviews 
 
 When she says she has squashed and merged it, follow `.claude/skills/close-docs-pr/SKILL.md` with the docs PR number.
 
-## Step 10 — Report the effort
+## Step 12 — Report the effort
 
 **Reads:** the docs PR. **Writes:** the effort record, which `effort.py` saves to the private repo.
 

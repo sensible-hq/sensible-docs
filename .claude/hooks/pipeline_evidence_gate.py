@@ -12,8 +12,11 @@ block, verbatim, in an assistant message from this session:
 - every ticked step after the highest step whose block has been shown. In an unattended run several steps finish
   in one turn, and the reply has to carry each one's block, not only the current step's.
 If a block is missing, blocks the stop and hands the blocks to the agent to paste. Once a block has been shown,
-later stops pass until the evidence changes. Lets the stop through when stop_hook_active is set, so a turn can't
-loop.
+later stops pass until the evidence changes.
+
+Also blocks every stop while the current step, once it has started, has a failing `gate` check: a gated earlier step,
+such as the Gemini review or Frances's grades, whose evidence isn't all ✅. Showing the block doesn't clear that; finishing the gated
+step does. Lets the stop through when stop_hook_active is set, so a turn can't loop.
 
 Design: design/pipeline-step-evidence/design.md.
 """
@@ -58,6 +61,32 @@ def steps_to_report(base: dict, shown: list[str]) -> list:
     return due + ([current] if current else [])
 
 
+def gate_failures(base: dict) -> list[str]:
+    """A line for each failing `gate` check of a step that has begun: the current step once it has started, or a
+    later step whose skill has been read or whose checklist fields have been filled, which is starting it without
+    ticking the gated step."""
+    current = se.current_step(base["checklist"])
+    if current is None:
+        return []
+    lines = []
+    for step in base["checklist"]["steps"]:
+        checks = base["spec"].get(step.number, [])
+        if step.number < current.number or not any(c["kind"] == "gate" for c in checks):
+            continue
+        outcome = se.outcome_for(base, step)
+        if step.number == current.number:
+            began = outcome["started"]
+        else:
+            window = se.step_windows(base["spec"], base["events"], base["roots"], step.number).get(step.number)
+            prefilled = se.template_fields().get(step.number, set())
+            began = step.ticked or bool(window and window.hit) or any(
+                filled and name not in prefilled for name, filled, _, _ in step.fields)
+        if began:
+            lines += [f"- Step {step.number} is blocked: {r.label}: {r.detail}"
+                      for c, r in zip(checks, outcome["results"]) if c["kind"] == "gate" and r.status != "pass"]
+    return lines
+
+
 def main() -> int:
     try:
         event = json.load(sys.stdin)
@@ -76,6 +105,7 @@ def main() -> int:
         return 0
     shown = [e.value for e in base["events"] if e.kind == "text"] + [event.get("last_assistant_message") or ""]
     shown_normalized = [normalize(text) for text in shown]
+    gates = gate_failures(base)
     missing = []
     for step in steps_to_report(base, shown):
         outcome = se.outcome_for(base, step)
@@ -84,13 +114,21 @@ def main() -> int:
         block = se.render(outcome)
         if not any(normalize(block) in text for text in shown_normalized):
             missing.append((step.number, block))
-    if not missing:
+    if not missing and not gates:
         return 0
-    numbers = ("step " if len(missing) == 1 else "steps ") + ", ".join(str(n) for n, _ in missing)
-    reason = (f"This is a pipeline-for-pr session, and the reply doesn't carry the evidence for {numbers}. "
-              "End the report with each block below, verbatim and unedited, so Frances can check the step. If a line "
-              "is ❌ or ⚠️, say why after the block in your own words; don't change the block.\n\n"
-              + "\n\n".join(block for _, block in missing))
+    parts = []
+    if gates:
+        parts.append("This pipeline-for-pr run has gone past a step whose evidence fails, and the next step can't "
+                     "proceed until it passes. Go back and finish it, and don't report the later step as done. If "
+                     "only Frances can unblock it, such as her grades of the final draft, ask her and say the run "
+                     "is stopped.\n\n" + "\n".join(gates))
+    if missing:
+        numbers = ("step " if len(missing) == 1 else "steps ") + ", ".join(str(n) for n, _ in missing)
+        parts.append(f"This is a pipeline-for-pr session, and the reply doesn't carry the evidence for {numbers}. "
+                     "End the report with each block below, verbatim and unedited, so Frances can check the step. If "
+                     "a line is ❌ or ⚠️, say why after the block in your own words; don't change the block.\n\n"
+                     + "\n\n".join(block for _, block in missing))
+    reason = "\n\n".join(parts)
     print(json.dumps({"decision": "block", "reason": reason}))
     return 0
 

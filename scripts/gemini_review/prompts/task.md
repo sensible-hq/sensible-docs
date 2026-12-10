@@ -1,0 +1,1 @@
+Review the draft in docs PR sensible-hq/sensible-docs#$docs_pr, which documents engine PR sensible-hq/sensible#$engine_pr.$later_round The seed pack is below. Use the tools to check claims and gather more context; you have up to $max_tool_calls tool calls. When you're done investigating, write your case against the draft, question by question, in plain text.
