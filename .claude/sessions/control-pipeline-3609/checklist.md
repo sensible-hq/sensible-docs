@@ -47,6 +47,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Evidence note: types.md shows ❌ for a full read. This PR adds 1 line to that 1,179-line page; I graded from lines 1-60, which hold the change, and the diff. Reading the rest wouldn't change the grade of this draft.
 - [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
   - Rounds: `.claude/sessions/control-pipeline-3609/gemini-review-round-1.md`
+  - Blocked: round 1 exited 3 with "no gcloud login". `gcloud auth application-default print-access-token` says the application-default credentials need a fresh `gcloud auth application-default login`, which only Frances can run. No feedback file was written. Rerun round 1 once she has logged in.
   - Responses:
   - Claude's iterations:
 - [ ] **8. Frances grades the final draft** (`grade-draft frances`)
