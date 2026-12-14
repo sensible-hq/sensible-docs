@@ -6,7 +6,7 @@ argument-hint: "<docs-pr-number> <engine-pr-number>"
 
 Gemini is the outside judge of your writing, and its prompt tells it to assume the draft has problems. You don't choose what it sees: `scripts/gemini_review/review.py` assembles the seed pack and runs Gemini's tool calls. Your part is to revise honestly from its feedback, grade each revision, and say where Gemini is wrong.
 
-Gemini judges what the draft says, not how: its prompt tells it to leave house style alone, and to state what a fix must achieve rather than the words. You write the words. In a pipeline run, the style step after the review does the full style pass, Vale, and the Jev judge on every changed page, so the style of your revisions is settled there.
+Gemini judges what the draft says, not how: its prompt tells it to leave house style alone, and to state what a fix must achieve rather than the words. You write the words. In a pipeline run, house style is settled after the review, in `pipeline-for-pr`'s style pass step.
 
 The review runs on its own: don't stop for Frances between rounds, even in an attended run. She grades the final draft after the style step, with `grade-draft frances`, so until she has saved her grades, keep every grade out of every reply, and don't summarize Gemini's feedback to her.
 
