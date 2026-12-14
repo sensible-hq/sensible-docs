@@ -44,7 +44,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [x] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
   - Iteration 0 commit: `4487415cf9d1`
 - [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
-  - Rounds: `.claude/sessions/delete-api/gemini-review-round-1.md`
+  - Rounds: none. `review.py` refused round 1 with exit 2, "no changed pages under docs/ against origin/v0": this PR changes only `reference/openapi_extraction.json`. Waiting on Frances to skip the step or extend the script.
   - Responses:
   - Claude's iterations:
 - [ ] **8. Frances grades the final draft** (`grade-draft frances`)
