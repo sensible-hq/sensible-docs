@@ -130,17 +130,7 @@ To use the type, write `{"ref": "<name>"}` where you'd otherwise write the type:
 }
 ```
 
-You can use a reference anywhere SenseML accepts a type:
-
-* a field's Type parameter, including computed fields
-* a table column's Type parameter
-* a property's type in the [List](doc:list) method
-* a query's Type parameter in the [Query Group](doc:query-group) method
-* the [Type Filters](doc:method#parameters) parameter
-* inside a [Compose](doc:types#compose) or [Any](doc:types#any) type
-* inside another type definition, so you can build a type from smaller named types
-
-A reference can't take other parameters. For example, Sensible won't save or publish a config that contains `{"ref": "roundedAmount", "roundTo": 0}`. To vary a named type for one field, define a second named type, or write the type inline.
+You can use a reference anywhere SenseML accepts a type, including inside another type definition, so you can build a type from smaller named types.
 
 ### Where a type variable is visible
 
