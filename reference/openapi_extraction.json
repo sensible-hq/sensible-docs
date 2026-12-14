@@ -1635,7 +1635,7 @@
             "$ref": "#/components/schemas/DocumentTypeNames"
           },
           "segment_documents_with": {
-            "$ref": "#/components/schemas/SegmentDocumentsWith"
+            "$ref": "#/components/schemas/SegmentDocumentsWithResponse"
           },
           "fallback_type": {
             "$ref": "#/components/schemas/PortfolioFallbackTypeResponse"
@@ -1723,7 +1723,7 @@
             "$ref": "#/components/schemas/DocumentTypeNames"
           },
           "segment_documents_with": {
-            "$ref": "#/components/schemas/SegmentDocumentsWith"
+            "$ref": "#/components/schemas/SegmentDocumentsWithResponse"
           },
           "fallback_type": {
             "$ref": "#/components/schemas/PortfolioFallbackTypeResponse"
@@ -1961,7 +1961,7 @@
             "$ref": "#/components/schemas/DocumentTypeNames"
           },
           "segment_documents_with": {
-            "$ref": "#/components/schemas/SegmentDocumentsWith"
+            "$ref": "#/components/schemas/SegmentDocumentsWithResponse"
           },
           "environment": {
             "$ref": "#/components/schemas/EnvironmentResponse"
@@ -2645,7 +2645,16 @@
         ],
         "default": "fingerprints",
         "example": "llm",
-        "description": "Specifies how to segment the page ranges of the documents in the portfolio. For more information, see [Multi-document extraction](doc:portfolio)."
+        "description": "Specifies how to segment the page ranges of the documents in the portfolio. For `fingerprints`, Sensible returns an error if no config in the portfolio's document types has a fingerprint and you don't specify the Fallback Type parameter. In the portfolio extraction's `errors` array, Sensible lists each document type that has no fingerprints, other than the fallback document type, and if it finds no documents, each config that has no fingerprints. For more information, see [Multi-document extraction](doc:portfolio)."
+      },
+      "SegmentDocumentsWithResponse": {
+        "type": "string",
+        "enum": [
+          "llm",
+          "fingerprints"
+        ],
+        "example": "llm",
+        "description": "How Sensible segmented the page ranges of the documents in the portfolio. For more information, see [Multi-document extraction](doc:portfolio)."
       },
       "Webhook": {
         "type": "object",
