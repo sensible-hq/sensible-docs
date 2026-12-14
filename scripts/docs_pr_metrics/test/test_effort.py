@@ -216,6 +216,96 @@ def test_verdict_round_trip(tmp_path, monkeypatch):
         E.main(["verdict", "857", "huge"])
 
 
+def saved(tmp_path, monkeypatch, rec=None):
+    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path))
+    path = E.record_path(857)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(rec or record()))
+    return path
+
+
+def test_both_guesses_then_both_sizes_in_one_verdict(tmp_path, monkeypatch, capsys):
+    path = saved(tmp_path, monkeypatch)
+    assert E.main(["guess", "857", "M", "two sessions"]) == 0
+    assert E.main(["guess-feature", "857", "L", "touches three methods", "--drivers", "complex,broad-impact"]) == 0
+    assert E.main(["verdict", "857", "S", "XL", "the spec changed twice", "--drivers", "underspecified"]) == 0
+    assert "saved: #857 Frances sized it S, feature XL" in capsys.readouterr().out
+    rec = json.loads(path.read_text())
+    assert rec["feature_guess"] == {**rec["feature_guess"], "size": "L", "why": "touches three methods",
+                                    "drivers": ["complex", "broad-impact"]}
+    assert rec["verdict"] == {**rec["verdict"], "size": "S", "note": "the spec changed twice"}
+    assert rec["feature_verdict"] == {**rec["feature_verdict"], "size": "XL", "drivers": ["underspecified"]}
+    out = E.render(rec)
+    assert "Claude's feature difficulty guess: L: complex, broad-impact. touches three methods" in out
+    assert "Your feature difficulty: XL: underspecified" in out
+    row = E.render_list([rec]).splitlines()[2]
+    assert row.endswith("| M | S | L: complex, broad-impact | XL: underspecified |")
+
+
+def test_a_feature_size_with_no_note_and_no_drivers(tmp_path, monkeypatch):
+    path = saved(tmp_path, monkeypatch, record(guess={"size": "M", "why": "w"},
+                                               feature_guess={"size": "M", "why": "w", "drivers": []}))
+    assert E.main(["verdict", "857", "L", "S"]) == 0
+    rec = json.loads(path.read_text())
+    assert rec["verdict"]["size"] == "L" and rec["verdict"]["note"] == "" and rec["feature_verdict"]["size"] == "S"
+    assert E.render_list([rec]).splitlines()[2].endswith("| M | L | M | S |")
+
+
+def test_her_feature_size_is_refused_until_both_guesses_are_saved(tmp_path, monkeypatch):
+    path = saved(tmp_path, monkeypatch)
+    with pytest.raises(SystemExit, match="save Claude's guess and guess-feature for #857"):
+        E.main(["verdict", "857", "M", "L", "note"])
+    assert E.main(["guess", "857", "M", "w"]) == 0
+    with pytest.raises(SystemExit, match="save Claude's guess-feature for #857"):
+        E.main(["verdict", "857", "M", "L"])
+    assert json.loads(path.read_text())["verdict"] is None  # nothing saved by a refused verdict
+    assert E.main(["guess-feature", "857", "L", "w"]) == 0
+    assert E.main(["verdict", "857", "M", "L"]) == 0
+
+
+def test_the_one_size_verdict_still_works_and_keeps_a_feature_rating(tmp_path, monkeypatch):
+    fv = {"size": "XL", "drivers": [], "at": "x"}
+    path = saved(tmp_path, monkeypatch, record(feature_verdict=fv))
+    assert E.main(["verdict", "857", "M", "it felt medium"]) == 0  # no guesses needed for the old form
+    rec = json.loads(path.read_text())
+    assert rec["verdict"]["size"] == "M" and rec["verdict"]["note"] == "it felt medium"
+    assert rec["feature_verdict"] == fv
+
+
+@pytest.mark.parametrize("argv, message", [
+    (["guess-feature", "857", "L", "w", "--drivers", "hard"], "not a driver"),
+    (["guess-feature", "857", "XXL", "w"], "invalid choice"),
+    (["verdict", "857", "M", "--drivers", "complex"], "goes with a feature size"),
+    (["verdict", "857", "M", "L", "note", "extra"], "quote the note"),
+])
+def test_bad_feature_arguments_are_refused(tmp_path, monkeypatch, capsys, argv, message):
+    saved(tmp_path, monkeypatch)
+    with pytest.raises(SystemExit):
+        E.main(argv)
+    assert message in capsys.readouterr().err
+
+
+def test_a_record_from_before_feature_difficulty_loads_and_lists(tmp_path, monkeypatch, capsys):
+    old = record(guess={"size": "M", "why": "w"}, verdict={"size": "L", "note": ""})
+    assert "feature_guess" not in old
+    saved(tmp_path, monkeypatch, old)
+    assert E.main(["list"]) == 0
+    assert capsys.readouterr().out.splitlines()[2].endswith("| M | L | – | – |")
+    out = E.render(old)
+    assert "Claude's feature difficulty guess: none yet" in out and "Your feature difficulty: none yet" in out
+    assert E.main(["guess-feature", "857", "S", "one method"]) == 0  # and takes a feature guess
+
+
+def test_a_rerun_keeps_the_feature_ratings(tmp_path, monkeypatch):
+    fg, fv = {"size": "L", "why": "w", "drivers": [], "at": "x"}, {"size": "XL", "drivers": [], "at": "x"}
+    path = saved(tmp_path, monkeypatch, record(feature_guess=fg, feature_verdict=fv))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(E, "measure", lambda pr, repo: record(**dict.fromkeys(E.RATINGS)))
+    assert E.main(["report", "857"]) == 0
+    rec = json.loads(path.read_text())
+    assert rec["feature_guess"] == fg and rec["feature_verdict"] == fv
+
+
 def test_added_tests_counts_page_tests_and_table_rows_but_not_the_table_test():
     diff = "\n".join([
         "+++ b/docs/p.md",
@@ -361,7 +451,7 @@ def test_render_list_groups_by_kind_and_gives_rework_for_tooling():
     out = E.render_list([tooling_record(), record()])
     rows = out.splitlines()[2:]
     assert rows[0].startswith("| #857 | main | docs |")
-    assert rows[1] == "| #857 | main | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – | – | – |"
+    assert rows[1] == "| #857 | main | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – | – | – | – | – |"
 
 
 def test_a_follow_up_squash_with_claudes_trailer_is_still_a_follow_up():
@@ -502,3 +592,21 @@ def test_list_shows_and_filters_by_run(tmp_path, monkeypatch, capsys):
     E.main(["list", "--run", "no-style"])
     out = capsys.readouterr().out
     assert "| #857 | no-style |" in out and "| main |" not in out
+
+
+def test_a_runs_feature_ratings_go_to_its_own_record(marked, capsys):
+    main, run = E.record_path(857), E.record_path(857, "no-style")
+    for path, rec in ((main, record()), (run, record(run={"label": "no-style", "started": "x", "note": MARKER["note"],
+                                                           "skipped": []}))):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rec))
+    before = main.read_bytes()
+    assert E.main(["guess", "857", "S", "one sitting"]) == 0
+    assert E.main(["guess-feature", "857", "M", "one method"]) == 0
+    assert E.main(["verdict", "857", "S", "L", "harder than it looked"]) == 0
+    assert capsys.readouterr().out.count("Saving to run `no-style`") == 3
+    assert main.read_bytes() == before
+    rec = json.loads(run.read_text())
+    assert rec["feature_guess"]["size"] == "M" and rec["feature_verdict"]["size"] == "L"
+    E.main(["list", "--run", "no-style"])
+    assert "| #857 | no-style |" in capsys.readouterr().out

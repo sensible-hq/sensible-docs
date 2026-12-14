@@ -18,4 +18,5 @@ Their tools read them from fixed paths, so they stay put.
 | Skill routing requests | `style-rules/skill-requests.yaml` | Whether skill descriptions route requests to the right skill (`scripts/style/skill_overlap.py`) |
 | Judgment-rule calibration | `style-rules/judgment/`, `style-rules/corpus-*.tsv` | How well the Jev judge's verdicts match Frances's (`scripts/style/calibrate.py`) |
 | Effort size scale | `.claude/skills/effort-report/SKILL.md` | How much effort a PR took Frances, as a t-shirt size |
+| Feature difficulty scale | `.claude/skills/effort-report/SKILL.md` | How hard a PR's feature was to document, apart from the effort, as a t-shirt size |
 | Skill test cases | `.claude/skills/*/evals/evals.json` | Each skill's behavior, in skill-creator's format |
