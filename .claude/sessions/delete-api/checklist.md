@@ -41,8 +41,8 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Full style pass: read every style guide that applies to API reference prose (writing rules, glossary, overview, sentence guidance, reference template, editorial preferences, rubric, friction log) and the api-spec template; skipped the blog, changelog, concept, and integration-guide templates, which don't apply to a spec.
   - Drew on: engine PR diff (the endpoint, its status codes, what deletion keeps); `openapi_template.jsonc` (DELETE operation shape)
   - Review edits after Frances's PR comments, commit `f6e74f536`: cut the sentence added to Retrieve extraction by ID, moved the enablement sentence to the top, cut the repeat-deletion sentence.
-- [ ] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
-  - Iteration 0 commit:
+- [x] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
+  - Iteration 0 commit: `4487415cf9d1`
 - [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
   - Rounds: `.claude/sessions/delete-api/gemini-review-round-1.md`
   - Responses:
