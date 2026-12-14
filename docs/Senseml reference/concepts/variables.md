@@ -12,7 +12,7 @@ next:
 ---
 **Note:** If you're familiar with Sensible, this detailed topic is for you. If you're new to Sensible, see [Anchor](doc:anchor) and [Types](doc:types).
 
-Define an anchor or a type once, and refer to it by name in every field that needs it. For example, if 19 fields in a config extract European-format amounts such as `24.000,50`, define the type once, so that a fix to the format is one edit instead of 19.
+Define an anchor or a type once, and refer to it by name in every field that needs it. For example, if 19 fields in a config round a currency to the third decimal place, define `roundedTo3` type once, so that a fix to the format is one edit instead of 19.
 
 ## Define and refer to variables
 
