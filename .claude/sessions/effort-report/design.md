@@ -5,6 +5,7 @@
 - **What it measures:** how much Frances put into one docs PR, from the first prompt to the edits after merge: the prompts she typed, the PR comments she wrote, her hand commits, and her edits to the same pages on `v0` after the merge.
 - **Size and kind:** each prompt and comment has a word count and a kind: correction, new request, question, go-ahead, or unrelated. Code sorts the plain cases, such as "a" or "go ahead", and Jev answers five yes-or-no questions on the rest.
 - **The check:** after each report, Claude guesses the PR's effort as a t-shirt size (S, M, L, or XL) and says what drove the guess, and Frances gives her own size. The counts miss most of the judgment a PR took: decisions made in conversation, scope that changed, and days between sessions. The gap between the two sizes, across PRs, is the test of both the counts and the guess, the way the hand-labeled hunks test `classify.py`. Records from before the sizes keep her about-right, more, or less answer.
+- **Satisfaction:** her satisfaction with the whole experience, from 0 to 1, where 0.7 passes; see "Satisfaction".
 - **Feature difficulty:** a second t-shirt size, for how hard the feature itself was, apart from the work with Claude. Claude guesses it too, and Frances gives both sizes in one answer. Read together, the two separate a hard feature from a hard collaboration; see "Feature difficulty".
 - **Claim coverage:** the percent of the PR's claims, as `extract-testable-claims` listed them, that an evidence record or a page test checks.
 - **Where:** `scripts/docs_pr_metrics/effort.py`, run by the `effort-report` skill, which is step 9 of `pipeline-for-pr`. It reports on tooling PRs too, sized in lines; see "Tooling PRs". Records stay on her machine in `~/.claude/docs-effort/`.
@@ -89,6 +90,14 @@ The effort size measures the work with Claude, so on its own it can't tell an XL
 - **Runs:** the fields live in the same record, so an experiment run's ratings go to its own record like its other fields.
 
 Claude's guess comes from the engine PR, its research, and the pages changed, which is thinner evidence than the report gives for the effort guess. Expect the feature guess to miss more often at first.
+
+## Satisfaction
+
+The sizes say how much the PR took, not whether the pipeline was worth it. Frances also gives her satisfaction with the whole experience, at the end of the pipeline, so a run that took little effort but felt bad, or a big one that felt fine, shows up.
+
+- **Scale:** a number from 0 to 1, where 0.7 or above passes. `effort.py` refuses anything outside 0 to 1.
+- **No guess:** Claude doesn't guess it. It's her judgment of the experience, which Claude has no evidence for beyond the counts already in the report.
+- **Field:** `satisfaction` (score), given with `verdict <pr> <size> [feature-size] [note] --satisfaction <0-1>`. The verdict's note covers it too. A later verdict without it keeps the one saved, and a rerun keeps it like the other ratings.
 
 ## Size
 
