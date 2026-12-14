@@ -195,7 +195,8 @@ def test_grades_are_never_printed_or_written_to_the_feedback_file(world, capsys)
     printed = capsys.readouterr()
     for text in (printed.out + printed.err, (world.session / "gemini-review-round-1.md").read_text()):
         assert "0.31" not in text and "0.84" not in text and "probability" not in text
-    first, timing = printed.out.strip().split("\n")
+    saving, first, timing = printed.out.strip().split("\n")
+    assert saving.startswith("Saving to the main run (no experiment marker in ")
     assert first == f"Round 1 failed. Feedback: {world.session / 'gemini-review-round-1.md'}"
     assert timing.startswith("Round 1 took ") and "Gemini " in timing and "Review so far: 1 round(s)" in timing
 
@@ -562,3 +563,145 @@ def test_prompts_live_in_files_and_fill_every_placeholder():
     assert set(view_pr["parameters"]["properties"]["repo"]["enum"]) == review.PR_REPOS
     rubric = {"questions": [("a", ""), ("b", "")], "threshold": 0.7}
     assert review.schema(rubric)["properties"]["questions"]["items"]["properties"]["key"]["enum"] == ["a", "b"]
+
+
+# --- experiment runs --------------------------------------------------------------------------------------
+
+RUN = "no-style"
+NOTE = "is the style pass worth it?"
+
+
+def experiment(world, label=RUN):
+    """The run's own worktree, as the experiment-run skill makes it: a branch off the base, the draft, and the marker
+    committed on it, with its checklist."""
+    wt = world.tmp / f"wt-run-{label}"
+    branch = f"feature-run-{label}"
+    git(world.wt, "worktree", "add", "-q", str(wt), "-b", branch, "base")
+    (wt / "docs/batch.md").write_text(PAGE)
+    (wt / ".claude").mkdir(exist_ok=True)
+    (wt / ".claude/experiment-run.json").write_text(json.dumps(
+        {"label": label, "docs_pr": 9, "branch": branch, "note": NOTE,
+         "skipped": ["step 5 full style pass: the control"]}))
+    session = wt / f".claude/sessions/run-{label}"
+    session.mkdir(parents=True)
+    (session / "checklist.md").write_text(f"# Checklist: pipeline for sensible#4321\n\nExperiment run: {label}\n")
+    git(wt, "add", ".")
+    git(wt, "commit", "-qm", "Draft the batch page in the experiment")
+    return wt
+
+
+def run_record(world, wt, run=RUN, **extra):
+    """The run's record as draft_grade.py starts it: the run object and Claude's iteration 0 of the run's commit."""
+    record = json.loads((FIXTURES / "record-iterations.json").read_text())
+    first = record["claude"]["iterations"][0]
+    record["claude"]["iterations"] = [{**first, "commit": git(wt, "rev-parse", "--short", "HEAD").strip()}]
+    record["run"] = {"label": run, "started": "2026-12-10T18:00:00+00:00", "note": NOTE,
+                     "skipped": ["step 5 full style pass: the control"]}
+    record.update(extra)
+    path = world.store / "records" / "runs" / run / "pr-9.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record))
+    return path
+
+
+def run_args(world, k=1, *extra):
+    """No --worktree, --session-dir, or --run: the script takes all three from the worktree it runs in."""
+    return ["9", "--engine-pr", "4321", "--round", str(k), "--store", str(world.store), "--rubric",
+            str(world.rubric), *extra]
+
+
+def test_a_round_run_from_the_runs_worktree_saves_to_its_record(world, monkeypatch, capsys):
+    world.frances_grades()  # the main run is over, which refuses any round in it
+    main = world.store / "records/pr-9.json"
+    before = main.read_bytes()
+    wt = experiment(world)
+    path = run_record(world, wt)
+    monkeypatch.chdir(wt / "docs")
+    assert review.main(run_args(world), passing_poster()) == 1
+    assert f"Saving to run `no-style` ({wt / '.claude/experiment-run.json'})." in capsys.readouterr().out
+    assert main.read_bytes() == before
+    record = json.loads(path.read_text())
+    assert [r["round"] for r in record["gemini"]["rounds"]] == [1] and record["run"]["label"] == RUN
+    assert (wt / ".claude/sessions/run-no-style/gemini-review-round-1.md").is_file()
+    assert not (world.session / "gemini-review-round-1.md").exists()
+    assert review.main(run_args(world), Poster()) == 2  # round 1 is already saved in the run
+
+
+def test_a_flag_that_disagrees_with_the_marker_is_refused(world, monkeypatch, capsys):
+    wt = experiment(world)
+    run_record(world, wt)
+    monkeypatch.chdir(wt)
+    assert review.main(run_args(world, 1, "--run", "other"), Poster()) == 2
+    assert "--run says run `other`" in capsys.readouterr().err
+    assert review.main(run_args(world, 1, "--run", "main"), Poster()) == 2
+    assert "--run says the main run" in capsys.readouterr().err
+
+
+def test_every_refusal_applies_within_the_run(world, monkeypatch, capsys):
+    wt = experiment(world)
+    monkeypatch.chdir(wt)
+    assert review.main(run_args(world), Poster()) == 2
+    assert "#9 in run `no-style` has no Claude iteration 0" in capsys.readouterr().err
+    run_record(world, wt, frances={"at": "x", "rubric": "draft-grade-v2", "commit": "abc1234", "grades": [0.5] * 5})
+    assert review.main(run_args(world), Poster()) == 2
+    assert "Frances already graded #9 in run `no-style`" in capsys.readouterr().err
+    monkeypatch.chdir(world.tmp)
+    assert review.main(world.args(), passing_poster()) == 1  # the main run's round 1 is unaffected
+    assert "Saving to the main run" in capsys.readouterr().out
+
+
+def test_a_round_that_starts_a_runs_record_takes_the_markers_note(world, monkeypatch):
+    wt = experiment(world)
+    monkeypatch.chdir(wt)
+    assert review.main(run_args(world, 1, "--no-grade-check"), passing_poster()) == 1
+    record = json.loads((world.store / "records/runs/no-style/pr-9.json").read_text())
+    assert record["run"]["note"] == NOTE and record["run"]["skipped"] == ["step 5 full style pass: the control"]
+
+
+def test_a_bad_label_is_refused(world, capsys):
+    assert review.main(world.args(1, "--run", "No Style"), Poster()) == 2
+    assert "isn't a run label" in capsys.readouterr().err
+
+
+def test_commit_messages_name_the_run(world, monkeypatch):
+    messages = []
+    monkeypatch.setattr(review, "private_store", lambda: (lambda store: None, lambda store, msg: messages.append(msg)))
+    wt = experiment(world)
+    run_record(world, wt)
+    monkeypatch.chdir(wt)
+    review.main(run_args(world), passing_poster())
+    monkeypatch.chdir(world.tmp)
+    review.main(world.args(), passing_poster())
+    assert messages == ["#9 (run no-style): Gemini review round 1 failed", "#9: Gemini review round 1 failed"]
+
+
+def test_the_session_folder_is_the_runs_checklist(world, capsys):
+    sessions = world.wt / ".claude/sessions"
+    for folder, line in (("a-main", "Experiment run: none"), ("b-run", "Experiment run: no-style"),
+                         ("c-other", "Experiment run: other"), ("d-old", None)):
+        (sessions / folder).mkdir(parents=True, exist_ok=True)
+        text = "# Checklist: pipeline for sensible#4321\n\n" + (line + "\n" if line else "")
+        (sessions / folder / "checklist.md").write_text(text)
+    assert review.find_session_dir(world.wt, 4321) == sessions / "a-main"
+    assert review.find_session_dir(world.wt, 4321, "no-style") == sessions / "b-run"
+    (sessions / "a-main/checklist.md").unlink()
+    assert review.find_session_dir(world.wt, 4321) == sessions / "d-old"  # a checklist from before experiment runs
+    with pytest.raises(review.Refused, match="run `missing`'s"):
+        review.find_session_dir(world.wt, 4321, "missing")
+
+
+def test_with_the_flag_and_no_worktree_the_worktree_is_the_runs_branch(world, monkeypatch):
+    calls = []
+
+    def fake_run(cmd, cwd=None, timeout=60):
+        calls.append(cmd)
+        out = ('{"headRefName": "fe_batch_docs"}' if cmd[0] == "gh" else
+               "worktree /w/main\nbranch refs/heads/v0\n\nworktree /w/docs\nbranch refs/heads/fe_batch_docs\n\n"
+               "worktree /w/run\nbranch refs/heads/fe_batch_docs-run-no-style\n")
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+    monkeypatch.setattr(review, "run", fake_run)
+    assert review.find_worktree(9) == Path("/w/docs")
+    assert review.find_worktree(9, "no-style") == Path("/w/run")
+    with pytest.raises(review.Refused, match="fe_batch_docs-run-other"):
+        review.find_worktree(9, "other")

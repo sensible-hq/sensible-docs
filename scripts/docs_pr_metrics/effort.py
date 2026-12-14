@@ -17,11 +17,16 @@ pushes after each save. sensible-docs points it at a clone of fscelliott/sensibl
 
 Design: .claude/sessions/effort-report/design.md
 
+An experiment run re-runs the pipeline on a PR that already has a main run. report, guess, and verdict run in an
+experiment's worktree, which holds its marker, save to records/runs/<label>/pr-<N>.json, apart from the main run's,
+with a `run` object from the marker; elsewhere they save to the main run. Each save prints the run it saves to.
+`--run` overrides the marker, and is refused when they disagree. See runs.py.
+
 Usage:
   effort.py report <pr> [--replay]       measure, save the record, print the report
   effort.py guess <pr> <size> <why>      save Claude's t-shirt size for the PR: S, M, L, or XL, and why
   effort.py verdict <pr> <size> [note]   save Frances's own t-shirt size for the PR, and why
-  effort.py list                         one row per saved record
+  effort.py list [--run <label>]...      one row per saved record, with its run; --run keeps only the runs named
 """
 
 from __future__ import annotations
@@ -43,6 +48,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[0] / "style"))
 import metrics as M  # noqa: E402
 import jev  # noqa: E402
+import runs  # noqa: E402
 
 MODEL = "jev-1.14.0"        # pinned, as in classify.py
 YES = 0.7
@@ -805,10 +811,10 @@ def fmt(v) -> str:
 def render_list(records: list[dict]) -> str:
     """One row per PR. Docs PRs are sized in words changed and tooling PRs in lines changed, so compare
     ratios within a kind, not across kinds."""
-    rows = ["| PR | Kind | Merged | Size | Prompts | Words you typed | Typed per unit | Corrections | "
+    rows = ["| PR | Run | Kind | Merged | Size | Prompts | Words you typed | Typed per unit | Corrections | "
             "Per 1,000 units | Comments | Post-merge | Claims tested | Claude's size | Your size |",
-            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for r in sorted(records, key=lambda r: (r.get("kind", "docs"), r["merged"])):
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in sorted(records, key=lambda r: (r.get("kind", "docs"), r["merged"], runs.name(runs.label_of(r)))):
         pt, ct = r["prompts"]["tally"], r["comments"]["tally"]
         counted = [k for k in KINDS if k != "unrelated"]
         pm = r["post_merge"]
@@ -824,8 +830,8 @@ def render_list(records: list[dict]) -> str:
             tested = f"{cl['percent']}%" if cl.get("percent") is not None else "unknown"
         if pm["open"]:
             after += " (open)"
-        rows.append("| #{} | {} | {} | {:,} {}s | {} | {:,} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
-            r["pr"], "tooling" if tooling else "docs", r["merged"][:10], n, unit,
+        rows.append("| #{} | {} | {} | {} | {:,} {}s | {} | {:,} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            r["pr"], runs.name(runs.label_of(r)), "tooling" if tooling else "docs", r["merged"][:10], n, unit,
             sum(pt[k]["count"] for k in counted),
             typed, fmt(round(typed / n, 2) if n else None),
             corrections, fmt(per_1000(corrections, n)),
@@ -899,38 +905,55 @@ def measure(pr: int, repo: Path) -> dict:
     }
 
 
-def record_path(pr: int) -> Path:
-    return store_dir() / "records" / f"pr-{pr}.json"
+def record_path(pr: int, run: runs.Run | str | None = None) -> Path:
+    return runs.record_path(store_dir(), pr, runs.as_run(run).label)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("report")
+    saving = argparse.ArgumentParser(add_help=False)
+    saving.add_argument("--run", help="override the run the worktree's marker sets: a label, or `main`; refused "
+                                      "when it disagrees with the marker")
+    r = sub.add_parser("report", parents=[saving])
     r.add_argument("pr", type=int)
     r.add_argument("--replay", action="store_true", help="answer only from recorded Jev responses")
     r.add_argument("--repo", type=Path, default=HERE.parents[1])
-    g = sub.add_parser("guess")
+    g = sub.add_parser("guess", parents=[saving])
     g.add_argument("pr", type=int)
     g.add_argument("size", choices=SIZES)
     g.add_argument("why")
-    v = sub.add_parser("verdict")
+    v = sub.add_parser("verdict", parents=[saving])
     v.add_argument("pr", type=int)
     v.add_argument("size", choices=SIZES)
     v.add_argument("note", nargs="?", default="")
-    sub.add_parser("list")
+    ls = sub.add_parser("list")
+    ls.add_argument("--run", action="append", help="show only this run; repeatable; `main` is the main run")
     args = ap.parse_args(argv)
 
-    if args.cmd == "list":
-        recs = [{"guess": None, "verdict": None, **json.loads(p.read_text())}
-                for p in sorted((store_dir() / "records").glob("pr-*.json"))]
-        print(render_list(recs) if recs else "No records yet.", end="")
-        return 0
+    try:
+        if args.cmd == "list":
+            only = runs.filter_names(args.run)
+            recs = [{"guess": None, "verdict": None, **json.loads(p.read_text())}
+                    for label, p in runs.all_records(store_dir()) if runs.wanted(label, only)]
+            print(render_list(recs) if recs else "No records yet.", end="")
+            return 0
+        run = runs.resolve(args.run, Path.cwd(), args.pr)
+    except runs.RunError as e:
+        raise SystemExit(f"effort.py: {e}")
 
-    path = record_path(args.pr)
+    path = record_path(args.pr, run)
     check_private(store_dir())
+    print(runs.saving_line(run, args.pr))
     if args.cmd in ("guess", "verdict"):
+        if not path.exists():
+            raise SystemExit(f"effort.py: no effort record for #{args.pr} in {runs.name_of(run.label)}; run the "
+                             "report first")
         rec = json.loads(path.read_text())
+        try:
+            runs.stamp(rec, run, args.pr)
+        except runs.RunError as e:
+            raise SystemExit(f"effort.py: {e}")
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         if args.cmd == "guess":
             rec["guess"] = {"size": args.size, "why": args.why, "at": now}
@@ -938,20 +961,26 @@ def main(argv: list[str] | None = None) -> int:
             rec["verdict"] = {"size": args.size, "note": args.note, "at": now}
         path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
         print(f"saved: #{args.pr} {'Claude guessed' if args.cmd == 'guess' else 'you sized it'} {args.size}")
-        publish(store_dir(), f"#{args.pr}: {'Claude' if args.cmd == 'guess' else 'Frances'} sized it {args.size}")
+        publish(store_dir(), runs.commit_message(
+            args.pr, run.label, f"{'Claude' if args.cmd == 'guess' else 'Frances'} sized it {args.size}"))
         return 0
 
+    old = json.loads(path.read_text()) if path.exists() else {}
+    try:  # before measuring, so a record of another run is refused before the Jev calls
+        stamped = runs.stamp(old, run, args.pr).get("run")
+    except runs.RunError as e:
+        raise SystemExit(f"effort.py: {e}")
     recordings = str(store_dir() / "jev-recordings")
     os.environ["JEV_REPLAY" if args.replay else "JEV_RECORD"] = recordings
     rec = measure(args.pr, args.repo)
-    if path.exists():
-        old = json.loads(path.read_text())
-        rec["verdict"], rec["guess"] = old.get("verdict"), old.get("guess")   # a rerun keeps both sizes
+    rec["verdict"], rec["guess"] = old.get("verdict"), old.get("guess")   # a rerun keeps both sizes
+    if stamped:
+        rec["run"] = stamped
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
     print(render(rec), end="")
     print(f"\nRecord: {path}", file=sys.stderr)
-    publish(store_dir(), f"#{args.pr}: effort report")
+    publish(store_dir(), runs.commit_message(args.pr, run.label, "effort report"))
     return 0
 
 

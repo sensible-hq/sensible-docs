@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -191,7 +192,7 @@ def test_render_leaves_unrelated_out_of_the_totals():
 
 def test_render_list_shows_both_sizes():
     out = E.render_list([record(guess={"size": "M", "why": "w"}, verdict={"size": "L", "note": ""})])
-    assert "| #857 | docs | 2026-12-01 | 0 words | 1 | 3 | – | 1 | – | 0 | 30 words (open) | unknown | M | L |" in out
+    assert "| #857 | main | docs | 2026-12-01 | 0 words | 1 | 3 | – | 1 | – | 0 | 30 words (open) | unknown | M | L |" in out
 
 
 def test_an_old_check_still_shows():
@@ -283,7 +284,7 @@ def test_word_change(old, new, expected):
 
 def test_render_list_normalizes_by_words_changed():
     out = E.render_list([record(size={"pages": 1, "words_added": 1500, "words_removed": 500, "words_changed": 2000})])
-    assert "| #857 | docs | 2026-12-01 | 2,000 words | 1 | 3 | 0 | 1 | 0.5 |" in out
+    assert "| #857 | main | docs | 2026-12-01 | 2,000 words | 1 | 3 | 0 | 1 | 0.5 |" in out
 
 
 def test_render_gives_the_ratios_for_one_pr():
@@ -359,8 +360,8 @@ def test_render_tooling_pr():
 def test_render_list_groups_by_kind_and_gives_rework_for_tooling():
     out = E.render_list([tooling_record(), record()])
     rows = out.splitlines()[2:]
-    assert rows[0].startswith("| #857 | docs |")
-    assert rows[1] == "| #857 | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – | – | – |"
+    assert rows[0].startswith("| #857 | main | docs |")
+    assert rows[1] == "| #857 | main | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – | – | – |"
 
 
 def test_a_follow_up_squash_with_claudes_trailer_is_still_a_follow_up():
@@ -423,3 +424,81 @@ def test_every_report_shows_both_sizes_even_before_either_is_given():
     out = E.render(record())
     assert "Claude's size guess: none yet" in out and "Your size: none yet" in out
     assert out.index("Claude's size guess") < out.index("| What you did |")
+
+
+# --- experiment runs --------------------------------------------------------------------------------------
+
+GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+MARKER = {"label": "no-style", "docs_pr": 857, "branch": "docs-run-no-style", "note": "is the style pass worth it?",
+          "skipped": ["step 5 full style pass: the control"]}
+
+
+@pytest.fixture
+def marked(tmp_path, monkeypatch):
+    """Run from an experiment worktree that holds its marker, with the store in a scratch folder."""
+    wt = tmp_path / "wt"
+    (wt / ".claude").mkdir(parents=True)
+    subprocess.run(["git", "-C", str(wt), "init", "-q", "-b", MARKER["branch"]], check=True)
+    (wt / ".claude/experiment-run.json").write_text(json.dumps(MARKER))
+    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path / "store"))
+    monkeypatch.chdir(wt)
+    return wt
+
+
+def test_a_runs_sizes_go_to_its_own_record(marked, capsys):
+    main, run = E.record_path(857), E.record_path(857, "no-style")
+    for path, rec in ((main, record()), (run, record(run={"label": "no-style", "started": "x", "note": MARKER["note"],
+                                                           "skipped": []}))):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rec))
+    before = main.read_bytes()
+    assert E.main(["guess", "857", "S", "one sitting"]) == 0
+    assert E.main(["verdict", "857", "M", "short", "--run", "no-style"]) == 0  # a flag that agrees is fine
+    assert "Saving to run `no-style`" in capsys.readouterr().out
+    assert main.read_bytes() == before
+    rec = json.loads(run.read_text())
+    assert rec["guess"]["size"] == "S" and rec["verdict"]["size"] == "M" and rec["run"]["label"] == "no-style"
+    assert rec["run"]["skipped"] == MARKER["skipped"]  # the marker's skips are added
+    with pytest.raises(SystemExit, match="--run says run `other`"):
+        E.main(["guess", "857", "S", "x", "--run", "other"])
+    with pytest.raises(SystemExit, match="isn't a run label"):
+        E.main(["guess", "857", "S", "x", "--run", "Bad"])
+
+
+def test_a_runs_report_takes_its_run_object_from_the_marker(marked, monkeypatch, capsys):
+    monkeypatch.setattr(E, "measure", lambda pr, repo: record(guess=None))
+    with pytest.raises(SystemExit, match="docs #857, not #858"):
+        E.main(["report", "858"])
+    assert E.main(["report", "857"]) == 0
+    assert "Saving to run `no-style`" in capsys.readouterr().out
+    path = E.record_path(857, "no-style")
+    first = json.loads(path.read_text())["run"]
+    assert first["note"] == MARKER["note"] and first["skipped"] == MARKER["skipped"]
+    assert E.main(["guess", "857", "S", "x"]) == 0
+    assert E.main(["report", "857"]) == 0  # a rerun keeps the run object and the sizes
+    rec = json.loads(path.read_text())
+    assert rec["run"] == first and rec["guess"]["size"] == "S"
+    assert not E.record_path(857).exists()
+
+
+def test_with_no_marker_a_save_goes_to_the_main_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path / "store"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(E, "measure", lambda pr, repo: record(guess=None))
+    assert E.main(["report", "857"]) == 0
+    assert "Saving to the main run" in capsys.readouterr().out
+    assert E.record_path(857).is_file() and "run" not in json.loads(E.record_path(857).read_text())
+
+
+def test_list_shows_and_filters_by_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path))
+    for path, rec in ((E.record_path(857), record()),
+                      (E.record_path(857, "no-style"), record(run={"label": "no-style"}))):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rec))
+    E.main(["list"])
+    out = capsys.readouterr().out
+    assert "| #857 | main | docs |" in out and "| #857 | no-style | docs |" in out
+    E.main(["list", "--run", "no-style"])
+    out = capsys.readouterr().out
+    assert "| #857 | no-style |" in out and "| main |" not in out
