@@ -1,0 +1,33 @@
+{
+  "id": "1d2c35d8-d823-41e7-a165-bbecf0d4ebcc",
+  "status": "COMPLETE",
+  "types": [
+    "fixture_fallback_auto_insurance_quotes",
+    "exp_fperr_nofp",
+    "fixture_fallback_loss_run_reports"
+  ],
+  "segment_documents_with": "fingerprints",
+  "fallback_type": null,
+  "errors": [
+    {
+      "documentType": "exp_fperr_nofp",
+      "error": "Document type has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+    }
+  ],
+  "error": null,
+  "page_count": 4,
+  "documents": [
+    {
+      "documentType": "fixture_fallback_auto_insurance_quotes",
+      "configuration": "fixture_anyco",
+      "startPage": 1,
+      "endPage": 1
+    },
+    {
+      "documentType": "fixture_fallback_loss_run_reports",
+      "configuration": "fixture_acme",
+      "startPage": 3,
+      "endPage": 3
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "claim_id": "fingerprint_portfolio_no_fingerprints_fails",
+  "docs_pr": 890,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Portfolio parameters",
+  "claim": "With segment_documents_with set to fingerprints, Sensible returns an error if no config in any of the portfolio's document types has a fingerprint and the request doesn't specify the Fallback Type parameter.",
+  "claim_kind": "empty, null, or missing input",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "no_fingerprints",
+      "role": "test",
+      "purpose": "The only doc type has one config and no fingerprint, and there's no fallback_type: the extraction fails with the no-fingerprints error.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3524 merged 2026-11-16"
+      },
+      "doc_type": "exp_fperr_nofp",
+      "extraction_id": "32cf6848-7682-4e62-ba26-bb683000ef29",
+      "config": {
+        "path": "files/no_fingerprints.request.json",
+        "sha256": "9400c1329214300a4248a25525830f58a4a848691464ebcdb27d363a114e18c6"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_no_fingerprints.json",
+        "sha256": "6d7c922ae6c32c9e5ae45bfcf6fe189abf2216fc1641a6f816460d60d9e5d907"
+      },
+      "fields": [
+        {
+          "field": "status",
+          "expected": "FAILED",
+          "actual": "FAILED"
+        },
+        {
+          "field": "error",
+          "expected": "No document type in this portfolio has fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM",
+          "actual": "No document type in this portfolio has fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+        }
+      ]
+    },
+    {
+      "run_id": "no_fingerprints_fallback",
+      "role": "control",
+      "purpose": "The same doc type named as fallback_type: the extraction completes, and the fallback extracts all four pages as one document.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3524 merged 2026-11-16"
+      },
+      "doc_type": "exp_fperr_nofp",
+      "extraction_id": "0e877419-5a15-4deb-a8e5-216bd5127c58",
+      "config": {
+        "path": "files/no_fingerprints_fallback.request.json",
+        "sha256": "7c1b663ead113d7227dcfc75c3b0946d959d4ef03ed653bac0ed54f190660e00"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_no_fingerprints_fallback.json",
+        "sha256": "bb252a318345fc13989730369c6e5acc6d02081d75c0dc24b95170f01fddb5c7"
+      },
+      "fields": [
+        {
+          "field": "status",
+          "expected": "COMPLETE",
+          "actual": "COMPLETE"
+        },
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "exp_fperr_nofp",
+              "any_insurer",
+              0,
+              3
+            ]
+          ],
+          "actual": [
+            [
+              "exp_fperr_nofp",
+              "any_insurer",
+              0,
+              3
+            ]
+          ]
+        },
+        {
+          "field": "errors (doc type, message)",
+          "expected": [],
+          "actual": []
+        }
+      ]
+    }
+  ],
+  "notes": "The claim is in the segment_documents_with description in reference/openapi_extraction.json. API reference pages are generated and can't carry a tested-claims comment, so the record points to the Portfolio parameters table, which documents the same parameter.",
+  "approval": {
+    "by": "Claude, on Frances Elliott's delegation (\"make your own decisions\")",
+    "date": "2026-12-14"
+  }
+}
