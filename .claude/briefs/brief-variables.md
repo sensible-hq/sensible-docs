@@ -1,11 +1,11 @@
 ---
-page: type-variables
-doc-path: docs/Senseml reference/concepts/type-variables.md
+page: variables
+doc-path: docs/Senseml reference/concepts/variables.md
 page-type: concept
-last-updated: 2026-12-10
+last-updated: 2026-12-14
 ---
 
-# User brief: Type variables
+# User brief: Variables
 
 ## Who is reading this page
 

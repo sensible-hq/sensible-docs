@@ -32,8 +32,6 @@ For example, the following field returns null unless it finds data that Sensible
 
 As an alternative to types, you can use LLM-based fields to format and filter data. For example, instead of using the [Compose](doc:types#compose) type, you can use the Source IDs parameter on the [Query Group](doc:query-group) method.
 
-To use the same type on many fields, define it once as a type variable. For more information, see [Type variables](doc:type-variables).
-
 The following types are available:
 
 #### **TYPES**
@@ -1179,3 +1177,7 @@ $527.01-
     "type": "accountingCurrency"
   }
 ```
+
+# Notes
+
+To use the same type on many fields, define it once as a type variable. For more information, see [Variables](doc:variables#type-variables).
