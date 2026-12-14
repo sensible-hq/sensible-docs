@@ -1146,7 +1146,7 @@ Or, if it fails to recognize the total charge as a currency but does recognize i
 
 # Variables
 
-To use the same type on many fields, define it once as a type variable and refer to it by name, for example, `"type": {"ref": "euAmount"}`. For more information, see [Variables](doc:variables#type-variables).
+To use the same type on many fields, define it once as a type variable and refer to it by name, for example, `"type": {"ref": "roundedAmount"}`. For more information, see [Variables](doc:variables#type-variables).
 
 # DEPRECATED TYPES
 
