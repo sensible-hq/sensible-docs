@@ -1,0 +1,44 @@
+{
+  "fields": [
+    {
+      "type": "typeDefinition",
+      "name": "eu",
+      "definition": {
+        "id": "compose",
+        "types": [
+          {
+            "id": "replace",
+            "pattern": "[ .]",
+            "replaceWith": ""
+          },
+          {
+            "id": "replace",
+            "pattern": ",(\\d{2})$",
+            "replaceWith": ".$1"
+          },
+          "number"
+        ]
+      }
+    },
+    {
+      "id": "prices",
+      "method": {
+        "id": "list",
+        "description": "cars and their prices in the Price 2 list",
+        "properties": [
+          {
+            "id": "car",
+            "description": "the car"
+          },
+          {
+            "id": "price",
+            "description": "the price",
+            "type": {
+              "ref": "eu"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

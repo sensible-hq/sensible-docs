@@ -1,0 +1,82 @@
+{
+  "id": "92791b9b-f0f0-43c2-918a-ef28cbc152f1",
+  "created": "2026-12-14T22:14:00.271Z",
+  "completed": "2026-12-14T22:14:01.875Z",
+  "status": "COMPLETE",
+  "type": "type_variables_claims",
+  "configuration": "v2_h_list_control",
+  "configuration_version": "7UfQxXuSYug1LrwnpiQFcUd25snzl3e4",
+  "environment": "production",
+  "page_count": 1,
+  "parsed_document": {
+    "prices": {
+      "columns": [
+        {
+          "id": "car",
+          "values": [
+            {
+              "value": "New Car",
+              "type": "string"
+            },
+            {
+              "value": "Used Car",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "id": "price",
+          "values": [
+            {
+              "value": "24 000,50",
+              "type": "string"
+            },
+            {
+              "value": "12 350,00",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "validations": [],
+  "validation_summary": {
+    "fields": 1,
+    "fields_present": 1,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "classification_summary": [
+    {
+      "configuration": "v2_h_list_control",
+      "score": {
+        "value": 1,
+        "fields_present": 1,
+        "penalties": 0
+      }
+    }
+  ],
+  "errors": [],
+  "content_type": "application/pdf",
+  "file_metadata": {
+    "info": {
+      "creator": "Writer",
+      "producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "creation_date": "2025-04-04T11:12:38.000-07:00"
+    },
+    "metadata": {
+      "pdf:producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "pdf:pdfversion": "1.7",
+      "xmp:creatortool": "Writer",
+      "xmp:createdate": "2025-04-04T11:12:28-07:00",
+      "xmp:modifydate": "2025-04-04T11:12:28-07:00",
+      "xmp:metadatadate": "2025-04-04T11:12:28-07:00"
+    }
+  },
+  "coverage": 1,
+  "charged": 1,
+  "actor": "api_key: docs detective",
+  "version_id": "0gmQa2qvrp0upX4ZY4kXx8gnShRhyiu3"
+}

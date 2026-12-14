@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_define_in_branch",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Define and refer to variables",
+  "claim": "You can add it to any \"fields\" array, including in sections and in the branches of the Conditional method.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "v2_d_anchor_branch",
+      "role": "test",
+      "purpose": "An anchor defined in a passing Conditional branch, used by a field after the conditional.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "66f231c0-f8fe-488d-ab79-85968dda48f1",
+      "config": {
+        "path": "files/v2_d_anchor_branch.config.json",
+        "sha256": "20691d1a58376bc135cc52066adb968d96d7baddc441268f9b7032dd4566598a"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_d_anchor_branch.json",
+        "sha256": "0f16005df2e512764cb375998f324111df5078c58b75b8ec19ada72848644e22"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ]
+    },
+    {
+      "run_id": "v2_d_control",
+      "role": "control",
+      "purpose": "The same field with no definition fails, so the branch definition is what resolved it.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "c55418c3-4d37-401a-8fd6-529cf220eed0",
+      "config": {
+        "path": "files/v2_d_control.config.json",
+        "sha256": "3011e381616abd56bf7ad9253e194d217bbde13c8b26454b39436eee809447c8"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_d_control.json",
+        "sha256": "f4ac3b395b4d4254f1e0d2c473e4868679371c40d0cfe8f22a69092bc14d446e"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "x error",
+          "expected": "ConfigurationError: Undefined named anchor car",
+          "actual": "ConfigurationError: Undefined named anchor car"
+        }
+      ]
+    },
+    {
+      "run_id": "g_inner",
+      "role": "test",
+      "purpose": "A type defined inside a section's fields resolves for the section's field.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "56f3b646-4e17-4f73-95a0-63f25ad66c82",
+      "config": {
+        "path": "files/g_inner.config.json",
+        "sha256": "72872cf84c78a90da3ebc405e405143ac5c4a7519058364a6aa9ce7fdbae1b69"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_g_inner.json",
+        "sha256": "2b0d2c72588efd036bf5a8b09e6cfa2b3407d4f79a8ed1248423b14f99835e0f"
+      },
+      "fields": [
+        {
+          "field": "prices.amt",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}

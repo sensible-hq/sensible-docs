@@ -1,0 +1,63 @@
+{
+  "id": "de6211d7-43a8-4134-b10e-214da15c2598",
+  "created": "2026-12-14T22:14:18.038Z",
+  "completed": "2026-12-14T22:14:18.113Z",
+  "status": "COMPLETE",
+  "type": "type_variables_claims",
+  "configuration": "g_outer",
+  "configuration_version": "tWLATTcesVqrOmNbM9uDDAuqUTSwJn0c",
+  "environment": "production",
+  "page_count": 1,
+  "parsed_document": {
+    "prices": [
+      {
+        "amt": null
+      }
+    ]
+  },
+  "validations": [],
+  "validation_summary": {
+    "fields": 1,
+    "fields_present": 1,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "classification_summary": [
+    {
+      "configuration": "g_outer",
+      "score": {
+        "value": 0,
+        "fields_present": 0,
+        "penalties": 0
+      }
+    }
+  ],
+  "errors": [
+    {
+      "field_id": "prices.amt",
+      "message": "ConfigurationError: Undefined named type eu",
+      "type": "configuration"
+    }
+  ],
+  "content_type": "application/pdf",
+  "file_metadata": {
+    "info": {
+      "creator": "Writer",
+      "producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "creation_date": "2025-04-04T11:12:38.000-07:00"
+    },
+    "metadata": {
+      "pdf:producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "pdf:pdfversion": "1.7",
+      "xmp:creatortool": "Writer",
+      "xmp:createdate": "2025-04-04T11:12:28-07:00",
+      "xmp:modifydate": "2025-04-04T11:12:28-07:00",
+      "xmp:metadatadate": "2025-04-04T11:12:28-07:00"
+    }
+  },
+  "coverage": 0,
+  "charged": 1,
+  "actor": "api_key: docs detective",
+  "version_id": "mfWC5n0zpCxnZa6BVQxgZRUB2dRYxygA"
+}

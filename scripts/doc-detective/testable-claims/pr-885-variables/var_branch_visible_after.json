@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_branch_visible_after",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Where a variable is visible",
+  "claim": "A definition in the Fields On Pass or Fields On Fail parameter of the Conditional method is visible to the fields after the conditional.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "bc_pass",
+      "role": "test",
+      "purpose": "A type defined in the passing branch, used after the conditional.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "0ead5d5b-3434-4467-bb1f-b6cfbc17b748",
+      "config": {
+        "path": "files/bc_pass.config.json",
+        "sha256": "f5787da26493b1eb3b699cb2538f5fedd343aafa15f53463d42372cbf3f66149"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_bc_pass.json",
+        "sha256": "4390823f9910f16eb31321288961b627a4b1a4e3ac20c10dfb3d698ea197f7c4"
+      },
+      "fields": [
+        {
+          "field": "apples",
+          "expected": 300000,
+          "actual": 300000
+        }
+      ]
+    },
+    {
+      "run_id": "b_control_nodef",
+      "role": "control",
+      "purpose": "The same field with no definition fails.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "16b1d867-e916-4506-9db6-32122d049bea",
+      "config": {
+        "path": "files/b_control_nodef.config.json",
+        "sha256": "36628f3e96049fcff8fd67b552782992a6007c3973be8f82c92436baeddd5173"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_b_control_nodef.json",
+        "sha256": "955d760ce01a1152df7d95ffe4ad8181a2f73d3ef808f216e5dc6761ea601bd8"
+      },
+      "fields": [
+        {
+          "field": "apples",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "apples error",
+          "expected": "ConfigurationError: Undefined named type count",
+          "actual": "ConfigurationError: Undefined named type count"
+        }
+      ]
+    },
+    {
+      "run_id": "v2_d_anchor_branch",
+      "role": "test",
+      "purpose": "An anchor defined in the passing branch, used after the conditional.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "66f231c0-f8fe-488d-ab79-85968dda48f1",
+      "config": {
+        "path": "files/v2_d_anchor_branch.config.json",
+        "sha256": "20691d1a58376bc135cc52066adb968d96d7baddc441268f9b7032dd4566598a"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_d_anchor_branch.json",
+        "sha256": "0f16005df2e512764cb375998f324111df5078c58b75b8ec19ada72848644e22"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}

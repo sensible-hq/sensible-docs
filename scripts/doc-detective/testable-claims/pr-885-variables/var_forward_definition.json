@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_forward_definition",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Where a variable is visible",
+  "claim": "A definition can refer to definitions after it, as long as all of them come before the field that uses it.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "f_forward",
+      "role": "test",
+      "purpose": "Type outer refers to inner, defined after outer, both before the field.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "26fa211d-0881-429a-9c5c-afcd6b7c581e",
+      "config": {
+        "path": "files/f_forward.config.json",
+        "sha256": "8461e72e63f0cd156a55e57ac694d2aa80f933ff497671657a3fed86eed75249"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_f_forward.json",
+        "sha256": "5a345b33b389ff5fbc8bfe519701bcb5a39fd01a54ce98be6c4ce010c07f356e"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ]
+    },
+    {
+      "run_id": "f_control",
+      "role": "control",
+      "purpose": "inner defined after the field fails.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "f15f87e0-fb42-4856-a5e6-09d4b3688782",
+      "config": {
+        "path": "files/f_control.config.json",
+        "sha256": "30b39a7d3dd06de09988f916f38c5885435a3ff38a534b523626fd9defa461c8"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_f_control.json",
+        "sha256": "fcc4bb55430df3fb49d49232256ef7bebcd7ca03c6e5a51a3c36b024243789f1"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "x error",
+          "expected": "ConfigurationError: Undefined named type inner",
+          "actual": "ConfigurationError: Undefined named type inner"
+        }
+      ]
+    },
+    {
+      "run_id": "v2_g_forward",
+      "role": "test",
+      "purpose": "Anchor outer refers to inner, defined after outer, both before the field.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "90ea6c2c-f192-4111-b537-114a035513f8",
+      "config": {
+        "path": "files/v2_g_forward.config.json",
+        "sha256": "6115ba22865a945fbaf7a1efbc37d879093b523362c47993523a16cfd57b1440"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_g_forward.json",
+        "sha256": "80c45fa4952041d6753f747ca4c9abe38f7901980dfeae4aa71c01ccefdc21db"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ]
+    },
+    {
+      "run_id": "v2_g_control",
+      "role": "control",
+      "purpose": "Anchor inner defined after the field fails.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "41bdfbd1-288d-4fd4-9414-e83081977612",
+      "config": {
+        "path": "files/v2_g_control.config.json",
+        "sha256": "86ce2a3f89a393a67be18c49ce59b076497b72fe4be15da4273c8ad97cbb6127"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_g_control.json",
+        "sha256": "4c0bd01b3714d803802507ccedb678a79e3c93f0fe70e8ca5c8de79bb70130ee"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "x error",
+          "expected": "ConfigurationError: Undefined named anchor inner",
+          "actual": "ConfigurationError: Undefined named anchor inner"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}

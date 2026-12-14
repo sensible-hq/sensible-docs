@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_sections_scope",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Where a variable is visible",
+  "claim": "In sections, fields see only the definitions inside the section's \"fields\" array.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "g_outer",
+      "role": "test",
+      "purpose": "A type defined outside the section, used inside it.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "de6211d7-43a8-4134-b10e-214da15c2598",
+      "config": {
+        "path": "files/g_outer.config.json",
+        "sha256": "b92d946f74cddb71d9e9d75e7e05cc66b4447ad0f8613f1589f939a9cae5b914"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_g_outer.json",
+        "sha256": "66935beaee3bcbc3a833af7155f428dc192f8b2c6671e59f40db6dd8a2551b5a"
+      },
+      "fields": [
+        {
+          "field": "prices.amt",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "error",
+          "expected": "ConfigurationError: Undefined named type eu",
+          "actual": "ConfigurationError: Undefined named type eu"
+        }
+      ]
+    },
+    {
+      "run_id": "g_inner",
+      "role": "control",
+      "purpose": "The same type defined inside the section resolves.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "56f3b646-4e17-4f73-95a0-63f25ad66c82",
+      "config": {
+        "path": "files/g_inner.config.json",
+        "sha256": "72872cf84c78a90da3ebc405e405143ac5c4a7519058364a6aa9ce7fdbae1b69"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_g_inner.json",
+        "sha256": "2b0d2c72588efd036bf5a8b09e6cfa2b3407d4f79a8ed1248423b14f99835e0f"
+      },
+      "fields": [
+        {
+          "field": "prices.amt",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ]
+    },
+    {
+      "run_id": "anc_sec_outer",
+      "role": "test",
+      "purpose": "An anchor defined outside the section, used inside it.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "4fdd8caa-bf55-4aa5-94e1-c92bd19db19d",
+      "config": {
+        "path": "files/anc_sec_outer.config.json",
+        "sha256": "501d430b8fe4a38faddacc1d3e02b968ed68fc27c5eb6c87295ee00dd967604d"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_anc_sec_outer.json",
+        "sha256": "68ec213edbcc9e918941470eaa23fcf95b7ba8f0bfba122c1c5447c520f75a8f"
+      },
+      "fields": [
+        {
+          "field": "prices.amt",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "error",
+          "expected": "ConfigurationError: Undefined named anchor car",
+          "actual": "ConfigurationError: Undefined named anchor car"
+        }
+      ]
+    },
+    {
+      "run_id": "anc_sec_inner",
+      "role": "control",
+      "purpose": "The same anchor defined inside the section resolves.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "1128578e-747e-4da6-a7d3-9c3b504153e4",
+      "config": {
+        "path": "files/anc_sec_inner.config.json",
+        "sha256": "2b026eef2d0bc74d9847149874765c1a834c2f313a7906a013284041222b3cef"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_anc_sec_inner.json",
+        "sha256": "ea381b499b5e664385c3fd117ed709b5ffd4abe5aa298f22abe4dadf30979c52"
+      },
+      "fields": [
+        {
+          "field": "prices.amt",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}

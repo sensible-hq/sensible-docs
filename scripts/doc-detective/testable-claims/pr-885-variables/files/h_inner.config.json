@@ -1,0 +1,63 @@
+{
+  "fields": [
+    {
+      "id": "prices",
+      "type": "sections",
+      "range": {
+        "anchor": {
+          "start": "Price 2",
+          "match": "New Car"
+        }
+      },
+      "fields": [
+        {
+          "id": "amt",
+          "anchor": "New Car",
+          "type": "string",
+          "method": {
+            "id": "row"
+          }
+        }
+      ]
+    },
+    {
+      "id": "computed",
+      "method": {
+        "id": "addComputedFields",
+        "source_id": "prices",
+        "fields": [
+          {
+            "type": "typeDefinition",
+            "name": "eu",
+            "definition": {
+              "id": "compose",
+              "types": [
+                {
+                  "id": "replace",
+                  "pattern": "[ .]",
+                  "replaceWith": ""
+                },
+                {
+                  "id": "replace",
+                  "pattern": ",(\\d{2})$",
+                  "replaceWith": ".$1"
+                },
+                "number"
+              ]
+            }
+          },
+          {
+            "id": "c_amt",
+            "type": {
+              "ref": "eu"
+            },
+            "method": {
+              "id": "constant",
+              "value": "12 350,00"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

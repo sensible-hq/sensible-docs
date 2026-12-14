@@ -1,0 +1,59 @@
+{
+  "id": "41bdfbd1-288d-4fd4-9414-e83081977612",
+  "created": "2026-12-14T22:14:12.986Z",
+  "completed": "2026-12-14T22:14:13.068Z",
+  "status": "COMPLETE",
+  "type": "type_variables_claims",
+  "configuration": "v2_g_control",
+  "configuration_version": "HI5xl_lxj9FAmVCC2Q.7WlVdvSDHuVrG",
+  "environment": "production",
+  "page_count": 1,
+  "parsed_document": {
+    "x": null
+  },
+  "validations": [],
+  "validation_summary": {
+    "fields": 1,
+    "fields_present": 0,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "classification_summary": [
+    {
+      "configuration": "v2_g_control",
+      "score": {
+        "value": 0,
+        "fields_present": 0,
+        "penalties": 0
+      }
+    }
+  ],
+  "errors": [
+    {
+      "field_id": "x",
+      "message": "ConfigurationError: Undefined named anchor inner",
+      "type": "configuration"
+    }
+  ],
+  "content_type": "application/pdf",
+  "file_metadata": {
+    "info": {
+      "creator": "Writer",
+      "producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "creation_date": "2025-04-04T11:12:38.000-07:00"
+    },
+    "metadata": {
+      "pdf:producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "pdf:pdfversion": "1.7",
+      "xmp:creatortool": "Writer",
+      "xmp:createdate": "2025-04-04T11:12:28-07:00",
+      "xmp:modifydate": "2025-04-04T11:12:28-07:00",
+      "xmp:metadatadate": "2025-04-04T11:12:28-07:00"
+    }
+  },
+  "coverage": 0,
+  "charged": 1,
+  "actor": "api_key: docs detective",
+  "version_id": "dygYiTCIlv85ktJsMfKSZEYA0_PM463a"
+}

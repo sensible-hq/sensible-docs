@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_definition_no_output",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Define and refer to variables",
+  "claim": "To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing.",
+  "claim_kind": "output",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "v2_b_type_example",
+      "role": "test",
+      "purpose": "A type definition followed by one field: the output holds only that field.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "917dfc57-b0ae-448e-a15e-9972b02403de",
+      "config": {
+        "path": "files/v2_b_type_example.config.json",
+        "sha256": "a53b482b61dd82a08eadba44d2708297b0d42be2573b41ef0d24b14402f59bf2"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_b_type_example.json",
+        "sha256": "4455d24a2b99b43b6c3bfd354ffaef48f143bc23c7f7d26f7e59019b6c53b93a"
+      },
+      "fields": [
+        {
+          "field": "output keys",
+          "expected": [
+            "total"
+          ],
+          "actual": [
+            "total"
+          ]
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}

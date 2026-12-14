@@ -1,0 +1,56 @@
+{
+  "id": "452fc637-8dc9-4a31-ab91-1bd1671a08a3",
+  "created": "2026-12-14T22:14:15.555Z",
+  "completed": "2026-12-14T22:14:15.632Z",
+  "status": "COMPLETE",
+  "type": "type_variables_claims",
+  "configuration": "bc_fail",
+  "configuration_version": "pIqXXnd.f3QC1STUYxexJkWaE9dD37c6",
+  "environment": "production",
+  "page_count": 1,
+  "parsed_document": {
+    "apples": {
+      "type": "string",
+      "value": "300 000"
+    }
+  },
+  "validations": [],
+  "validation_summary": {
+    "fields": 1,
+    "fields_present": 1,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "classification_summary": [
+    {
+      "configuration": "bc_fail",
+      "score": {
+        "value": 1,
+        "fields_present": 1,
+        "penalties": 0
+      }
+    }
+  ],
+  "errors": [],
+  "content_type": "application/pdf",
+  "file_metadata": {
+    "info": {
+      "creator": "Writer",
+      "producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "creation_date": "2025-04-04T11:12:38.000-07:00"
+    },
+    "metadata": {
+      "pdf:producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "pdf:pdfversion": "1.7",
+      "xmp:creatortool": "Writer",
+      "xmp:createdate": "2025-04-04T11:12:28-07:00",
+      "xmp:modifydate": "2025-04-04T11:12:28-07:00",
+      "xmp:metadatadate": "2025-04-04T11:12:28-07:00"
+    }
+  },
+  "coverage": 1,
+  "charged": 1,
+  "actor": "api_key: docs detective",
+  "version_id": "pO7TmloyCFDTB.ZI6pWrjP.MOWoxbfTF"
+}

@@ -1,0 +1,45 @@
+{
+  "fields": [
+    {
+      "method": {
+        "id": "conditional",
+        "condition": {
+          "==": [
+            1,
+            1
+          ]
+        },
+        "fieldsOnPass": [
+          {
+            "type": "typeDefinition",
+            "name": "count",
+            "definition": {
+              "id": "number",
+              "thousandsSeparator": " "
+            }
+          }
+        ],
+        "fieldsOnFail": [
+          {
+            "type": "typeDefinition",
+            "name": "count",
+            "definition": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "apples",
+      "anchor": {
+        "start": "Inventory 2",
+        "match": "Apples"
+      },
+      "type": {
+        "ref": "count"
+      },
+      "method": {
+        "id": "row"
+      }
+    }
+  ]
+}

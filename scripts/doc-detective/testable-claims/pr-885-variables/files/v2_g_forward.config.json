@@ -1,0 +1,28 @@
+{
+  "fields": [
+    {
+      "type": "anchorDefinition",
+      "name": "outer",
+      "anchor": {
+        "ref": "inner"
+      }
+    },
+    {
+      "type": "anchorDefinition",
+      "name": "inner",
+      "anchor": {
+        "start": "Price 2",
+        "match": "New Car"
+      }
+    },
+    {
+      "id": "x",
+      "anchor": {
+        "ref": "outer"
+      },
+      "method": {
+        "id": "row"
+      }
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_ref_before_definition",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Where a variable is visible",
+  "claim": "A field can use a variable only if the definition comes before the field in the same \"fields\" array.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "e_before",
+      "role": "test",
+      "purpose": "A type ref before its definition.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "255b7ec4-e4e1-44b5-a8fd-93f949edefd4",
+      "config": {
+        "path": "files/e_before.config.json",
+        "sha256": "f24333a2b0ab0c1ff2961af82e39c82454e7f9a1f8a378114155d662eb898186"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_e_before.json",
+        "sha256": "a827deb7fc53359cb2fb0d3b4c78e64ab2029f5bea50bed54a3f56885c13457e"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "x error",
+          "expected": "ConfigurationError: Undefined named type eu",
+          "actual": "ConfigurationError: Undefined named type eu"
+        }
+      ]
+    },
+    {
+      "run_id": "e_control",
+      "role": "control",
+      "purpose": "The same definition before the field resolves.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "c38aa244-5ea4-4368-8374-aa92f157451b",
+      "config": {
+        "path": "files/e_control.config.json",
+        "sha256": "0002eca1b0bd4636023eaa41cc8415d45a49d34e9058864b85d5bd0fecc55bda"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_e_control.json",
+        "sha256": "7f5369399121460c0ee79e8b67711b8a20d4de02dfe44d4a5f2b83f02b299578"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ]
+    },
+    {
+      "run_id": "anc_before",
+      "role": "test",
+      "purpose": "An anchor ref before its definition.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "fa51cf89-c03f-430d-8ed9-80a236ee5c13",
+      "config": {
+        "path": "files/anc_before.config.json",
+        "sha256": "bb923d39d9e34d7a0500454909c7ff7205106d637af7bf4619abd64a68a95a45"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_anc_before.json",
+        "sha256": "0f33d64f3fddf29ee533af783e4d6264c910b064bcbff0dbd5b7010efac03f0c"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "field": "x error",
+          "expected": "ConfigurationError: Undefined named anchor car",
+          "actual": "ConfigurationError: Undefined named anchor car"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}
