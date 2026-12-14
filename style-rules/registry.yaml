@@ -599,7 +599,7 @@
 
 - id: sensible-no-table-for-unconfigurable
   map_id: J6
-  statement: Don't put values the user can't configure in a table; a table implies configurability.
+  statement: In a table of options the reader chooses from, list only options they can choose; leave out values Sensible uses internally.
   applies: [table]
   kind: judgment
   scope: construct
@@ -610,7 +610,7 @@
     - file: .claude/preferences/editorial-preferences.md
       quote: '2026-02 — email extraction: portfolio framing (branch `fe_email_portfolio_docs`)'
     - file: .claude/preferences/editorial-preferences.md
-      quote: If the user can't directly configure a set of values via the API or UI, don't document those values in a table.
+      quote: A table of options implies the reader can pick any row, so leave out values Sensible uses internally that the reader can't select.
 
 - id: sensible-label-method
   map_id: J8

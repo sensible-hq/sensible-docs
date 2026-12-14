@@ -80,7 +80,7 @@
   - sensible-copy-sibling-wording
   - sensible-no-table-for-unconfigurable
   verdict: conflict-accepted
-  hash: cbcd06a4da0b
+  hash: 049bf62d47de
   note: Copied sibling wording can break this rule; copy-sibling-wording says to fix it on both pages, so this rule wins.
 - pair:
   - sensible-copy-sibling-wording
@@ -152,7 +152,7 @@
   - sensible-example-download-table
   - sensible-no-table-for-unconfigurable
   verdict: distinct
-  hash: 8737f5320da9
+  hash: 0f14aa33db83
   note: The download table is a row of links, not values the user could configure.
 - pair:
   - sensible-example-heading-verb
