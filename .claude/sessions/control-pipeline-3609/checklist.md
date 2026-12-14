@@ -4,7 +4,7 @@ Claude Code session name: experiment-type-def (renamed from control-pipeline-360
 Claude Code session ID: 67f86238-ff3b-4d25-b5ed-839144f26250
 Engine PR: sensible-hq/sensible#3609
 Docs branch: named-types-control-3609 (docs only, PR 885); pipeline files on named-types-control-3609-pipeline, stacked on it
-Docs PR: sensible-docs#885
+Docs PR: sensible-docs#885 (docs only); pipeline files in sensible-docs#891, stacked on it
 Run mode: unattended "make your own decisions i won't monitor"
 Record store: grades, Gemini rounds, and effort records go to `/home/franc/experiment-records/control-pipeline-3609/`, not the private repo, because Frances asked this experiment not to touch sensible-docs-private. Every draft_grade.py, review.py, and effort.py command runs with `DOCS_EFFORT_DIR=/home/franc/experiment-records/control-pipeline-3609/docs-effort GEMINI_REVIEW_STORE=/home/franc/experiment-records/control-pipeline-3609/draft-grades`. The folder isn't a git clone, so nothing is pushed.
 
