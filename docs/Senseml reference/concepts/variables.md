@@ -32,6 +32,7 @@ To use a variable, write `{"ref": "<name>"}` anywhere SenseML accepts an anchor 
 You can reuse anchors by defining them with `"type": "anchorDefinition"` and then referring to them as variables. For example, reuse a complex anchor for concise syntax:
 
 ```json
+/* Sensible uses JSON5 to support in-line comments*/
   "fields": [
     {
       /* declare the named anchor variable for later reuse */
@@ -77,15 +78,20 @@ You can reuse types by defining them with `"type": "typeDefinition"` and then re
 {
   "fields": [
     {
-      "type": "typeDefinition",
+      "type": "typeDefinition", /* names a type for later reuse; this field extracts nothing */
       "name": "roundedAmount",
-      "definition": { "id": "number", "roundTo": 2 }
+      "definition": {
+        "id": "number",
+        "roundTo": 2 /* for example, 1,234.567 becomes 1234.57 */
+      }
     },
     {
-      "id": "total",
-      "anchor": "total",
-      "type": { "ref": "roundedAmount" },
-      "method": { "id": "row" }
+      "id": "total", /* user-friendly ID for extracted target data */
+      "anchor": "total", /* an anchor is text that always occurs in the same position relative to your target data. Without an anchor, Sensible wouldn't know which page to search in for your target data. */
+      "type": { "ref": "roundedAmount" }, /* Sensible formats extracted data as this data type, or returns null if it doesn't recognize extracted data as the specified type */
+      "method": {
+        "id": "row" /* target data to extract is distributed on same horizontal line as anchor */
+      }
     }
   ]
 }
