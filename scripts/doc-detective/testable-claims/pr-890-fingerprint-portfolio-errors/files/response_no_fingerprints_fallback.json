@@ -1,5 +1,5 @@
 {
-  "id": "0e877419-5a15-4deb-a8e5-216bd5127c58",
+  "id": "64d4e9d4-ca43-42f4-a9cb-eb1276229536",
   "status": "COMPLETE",
   "types": [
     "exp_fperr_nofp"
@@ -9,6 +9,7 @@
   "errors": [],
   "error": null,
   "page_count": 4,
+  "request_status": 200,
   "documents": [
     {
       "documentType": "exp_fperr_nofp",

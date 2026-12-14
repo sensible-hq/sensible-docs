@@ -20,7 +20,7 @@
         "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3524 merged 2026-11-16"
       },
       "doc_type": "exp_fperr_nofp",
-      "extraction_id": "0e877419-5a15-4deb-a8e5-216bd5127c58",
+      "extraction_id": "64d4e9d4-ca43-42f4-a9cb-eb1276229536",
       "config": {
         "path": "files/no_fingerprints_fallback.request.json",
         "sha256": "7c1b663ead113d7227dcfc75c3b0946d959d4ef03ed653bac0ed54f190660e00"
@@ -31,9 +31,14 @@
       },
       "response": {
         "path": "files/response_no_fingerprints_fallback.json",
-        "sha256": "bb252a318345fc13989730369c6e5acc6d02081d75c0dc24b95170f01fddb5c7"
+        "sha256": "e81be3badb41f4ec87c15e507f8e965156c169033c8f5f787137bcc94dafa58f"
       },
       "fields": [
+        {
+          "field": "POST /extract_from_url HTTP status",
+          "expected": 200,
+          "actual": 200
+        },
         {
           "field": "status",
           "expected": "COMPLETE",
@@ -68,7 +73,7 @@
     {
       "run_id": "no_fingerprints",
       "role": "control",
-      "purpose": "The only doc type has one config and no fingerprint, and there's no fallback_type: the extraction fails with the no-fingerprints error.",
+      "purpose": "The only doc type has one config and no fingerprint, and there's no fallback_type: the request returns 200, then the extraction fails with the no-fingerprints error. No portfolio request returns a 400 for this, because portfolio extraction is asynchronous.",
       "environment": "production",
       "account": "docs_test",
       "ran_on": "2026-12-14",
@@ -77,7 +82,7 @@
         "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3524 merged 2026-11-16"
       },
       "doc_type": "exp_fperr_nofp",
-      "extraction_id": "32cf6848-7682-4e62-ba26-bb683000ef29",
+      "extraction_id": "3fdee62d-c4ae-4b57-a47b-e0d102dc7b6a",
       "config": {
         "path": "files/no_fingerprints.request.json",
         "sha256": "9400c1329214300a4248a25525830f58a4a848691464ebcdb27d363a114e18c6"
@@ -88,9 +93,14 @@
       },
       "response": {
         "path": "files/response_no_fingerprints.json",
-        "sha256": "6d7c922ae6c32c9e5ae45bfcf6fe189abf2216fc1641a6f816460d60d9e5d907"
+        "sha256": "6e87f2af24ff7829383195fe2549eb25bebde242ed73cee48b1b1e454724f0e3"
       },
       "fields": [
+        {
+          "field": "POST /extract_from_url HTTP status",
+          "expected": 200,
+          "actual": 200
+        },
         {
           "field": "status",
           "expected": "FAILED",

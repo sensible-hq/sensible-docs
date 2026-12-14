@@ -4,7 +4,7 @@ Creates or updates the experiment doc types in the docs test account (SENSIBLE_T
 fingerprint-segmented portfolio extraction per run and writes files/<run>.request.json and files/response_<run>.json.
 The fixture_fallback_* doc types come from scripts/doc-detective/fixtures/portfolio_fallback/ and match pages 2 and 4.
 
-    python3 -I run_fingerprint_errors_tests.py <record folder>
+    python3 -I run_fingerprint_errors_tests.py <record folder> [run ...]
 """
 import json, os, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -76,6 +76,7 @@ def run(run_id, files):
         time.sleep(5)
     kept = {k: result.get(k) for k in ("id", "status", "types", "segment_documents_with", "fallback_type",
                                        "errors", "error", "page_count")}
+    kept["request_status"] = status  # the POST's HTTP status; portfolio extraction is asynchronous
     kept["documents"] = [{k: d.get(k) for k in ("documentType", "configuration", "startPage", "endPage")}
                          for d in result.get("documents", [])]
     json.dump(kept, open(os.path.join(files, f"response_{run_id}.json"), "w"), indent=2)
@@ -84,7 +85,8 @@ def run(run_id, files):
 
 if __name__ == "__main__":
     files = os.path.join(sys.argv[1], "files")
+    runs = sys.argv[2:] or list(RUNS)
     setup(files)
-    with ThreadPoolExecutor(len(RUNS)) as pool:
-        for row in pool.map(lambda r: run(r, files), RUNS):
+    with ThreadPoolExecutor(len(runs)) as pool:
+        for row in pool.map(lambda r: run(r, files), runs):
             print(*row)
