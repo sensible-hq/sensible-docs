@@ -3,8 +3,8 @@
   "claim_id": "var_branch_redefine",
   "docs_pr": 885,
   "page": "docs/Senseml reference/concepts/variables.md",
-  "section": "Where a variable is visible",
-  "claim": "So you can define the same name differently in each branch",
+  "section": "Anchor variables",
+  "claim": "The conditional example defines customer_id_anchor as \"customer ID number\" in the branch for English forms and as \"identificaci\u00f3n del cliente\" in the branch for Spanish forms, and the field after the conditional uses it in either language.",
   "claim_kind": "scope and order",
   "verdict": "holds",
   "runs": [

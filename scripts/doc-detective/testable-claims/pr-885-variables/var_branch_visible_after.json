@@ -3,8 +3,8 @@
   "claim_id": "var_branch_visible_after",
   "docs_pr": 885,
   "page": "docs/Senseml reference/concepts/variables.md",
-  "section": "Where a variable is visible",
-  "claim": "A definition in the Fields On Pass or Fields On Fail parameter of the Conditional method is visible to the fields after the conditional.",
+  "section": "Anchor variables",
+  "claim": "You can define named anchors in conditional extraction and refer to them in subsequent fields",
   "claim_kind": "scope and order",
   "verdict": "holds",
   "runs": [
