@@ -12,7 +12,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 
 - [x] **1. Research the PR** (`research-feature`, then the "Identify affected docs" step of `update-docs-from-pr`)
   - Merged into the engine's default branch, or still in an open PR: merged into `main` on 2026-12-04
-  - Affected pages: new concept page `docs/Senseml reference/concepts/variables.md`; pointers from `docs/Senseml reference/field-query-object/types.md` and `docs/Senseml reference/concepts/anchor-nuances.md`
+  - Affected pages: new concept page `docs/Senseml reference/concepts/variables.md`; pointers from `docs/Senseml reference/field-query-object/types.md` and `docs/Senseml reference/field-query-object/anchor.md`
   - Brief: `.claude/briefs/brief-variables.md`
   - Existing docs PR, if any: not searched. Frances set this as a control run that must know nothing about other docs PRs, worktrees, or sessions, so I skipped the `gh pr list` search for an existing docs PR.
   - Extractor directories: `extractors/sensible/named_types`, `extractors/sensible/named_types_scope`
@@ -37,7 +37,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Drew on: `.claude/briefs/brief-variables.md` for the 19-field use case in the opening and the example's framing; `drafts/3609-example.md` for the commented config, used unchanged plus explanatory comments.
   - Decisions made in Frances's place: a new concept page beside Anchor variables rather than a section on Types, because the feature's syntax and scoping copy anchor variables. Example document: the engine PR's golden, which has no PII. Ran the example with `SENSIBLE_API_KEY` as the pipeline says. Heading "Extract amounts with decimal commas" rather than "Parse European-format amounts", which Vale flagged twice.
 - [x] **5. Draft the docs** (`update-docs-from-pr`, from the step after "Identify affected docs")
-  - Pages changed: `docs/Senseml reference/concepts/variables.md`, `docs/Senseml reference/field-query-object/types.md`, `docs/Senseml reference/concepts/anchor-nuances.md`
+  - Pages changed: `docs/Senseml reference/concepts/variables.md`, `docs/Senseml reference/field-query-object/types.md`, `docs/Senseml reference/field-query-object/anchor.md`
   - Vale and Jev judge results: Vale shows 0 errors and 0 warnings on the new page and on the changed lines of the other 2 pages. Jev: 1 advisory `unsure` on the new page's Errors heading (sensible-integrate-before-heading, p 0.32), kept because errors are a distinct topic with 2 paragraphs; 3 violations on types.md, all on existing lines 171, 278, and 512 that this PR doesn't touch, left alone.
   - Full style pass: re-read every file in `.claude/style-guide/`, `.claude/preferences/editorial-preferences.md`, and `.claude/skills/revise-doc-style/SKILL.md` in this step; revise-doc-style cut the example intro to one sentence.
   - Drew on: `.claude/briefs/brief-variables.md` for the reader's questions, which set the sections: syntax, where a ref can go, the no-extra-keys rule, scope, and errors; and for its exclusions: no per-method error table and no lookup limit.
