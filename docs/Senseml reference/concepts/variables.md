@@ -26,13 +26,6 @@ To use a variable, write `{"ref": "<name>"}` anywhere SenseML accepts an anchor 
 * **Conditional branches share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of the Conditional method is visible to the fields after the conditional. So you can define the same name differently in each branch, for example, to match an anchor in English in one branch and in Spanish in the other.
 * **Sections don't see definitions from outside.** In [sections](doc:sections), fields see only the definitions inside the section's `"fields"` array. To use a variable in a section, define it inside the section.
 * **The Add Computed Fields method doesn't see type definitions from outside.** Define the type inside the method's `"fields"` array.
-* **Definitions don't cross configs.** Each config starts with no variables.
-
-### Errors
-
-If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns null for the field and adds a configuration error to the extraction's errors. For example, a field that misspells `roundedAmount` as `roundedAmont` returns `ConfigurationError: Undefined named type roundedAmont`, a misspelled anchor name returns `ConfigurationError: Undefined named anchor <name>`, and 2 type definitions that refer to each other return `ConfigurationError: Circular named type a -> b -> a`. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.
-
-Sensible doesn't check names when you save a config. It checks a reference only when it extracts the field that uses it, so a field that Sensible skips, for example, in a conditional branch that doesn't run, reports no error.
 
 ## Anchor variables
 
