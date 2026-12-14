@@ -1,0 +1,21 @@
+{
+  "id": "64d4e9d4-ca43-42f4-a9cb-eb1276229536",
+  "status": "COMPLETE",
+  "types": [
+    "exp_fperr_nofp"
+  ],
+  "segment_documents_with": "fingerprints",
+  "fallback_type": "exp_fperr_nofp",
+  "errors": [],
+  "error": null,
+  "page_count": 4,
+  "request_status": 200,
+  "documents": [
+    {
+      "documentType": "exp_fperr_nofp",
+      "configuration": "any_insurer",
+      "startPage": 0,
+      "endPage": 3
+    }
+  ]
+}
