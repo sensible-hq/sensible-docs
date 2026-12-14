@@ -86,12 +86,10 @@ You can reuse types by defining them with `"type": "typeDefinition"` and then re
       }
     },
     {
-      "id": "total", /* user-friendly ID for extracted target data */
-      "anchor": "total", /* an anchor is text that always occurs in the same position relative to your target data. Without an anchor, Sensible wouldn't know which page to search in for your target data. */
-      "type": { "ref": "roundedAmount" }, /* Sensible formats extracted data as this data type, or returns null if it doesn't recognize extracted data as the specified type */
-      "method": {
-        "id": "row" /* target data to extract is distributed on same horizontal line as anchor */
-      }
+      "id": "total",
+      "anchor": "total",
+      "type": { "ref": "roundedAmount" }, /* use the roundedAmount type defined in the previous field */
+      "method": { "id": "row" }
     }
   ]
 }
