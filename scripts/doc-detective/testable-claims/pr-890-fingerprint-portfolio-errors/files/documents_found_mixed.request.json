@@ -1,0 +1,20 @@
+{
+  "body": {
+    "document_url": "https://raw.githubusercontent.com/sensible-hq/sensible-docs/v0/assets/pdfs/portfolio_fallback.pdf",
+    "types": [
+      "fixture_fallback_auto_insurance_quotes",
+      "fixture_fallback_loss_run_reports",
+      "exp_fperr_mixed"
+    ],
+    "segment_documents_with": "fingerprints"
+  },
+  "doc_types": {
+    "exp_fperr_mixed": {
+      "configs": {
+        "unmatched": "any_insurer_unmatched_fingerprint.json",
+        "any_insurer": "any_insurer.json"
+      }
+    }
+  },
+  "fixtures": "fixture_fallback_* doc types: scripts/doc-detective/fixtures/portfolio_fallback/"
+}

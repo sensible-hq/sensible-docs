@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "claim_id": "fingerprint_portfolio_errors_lists_configs_when_none_found",
+  "docs_pr": 890,
+  "page": "docs/document extraction/portfolio.md",
+  "section": "Portfolio parameters",
+  "claim": "With segment_documents_with set to fingerprints, if Sensible finds no documents, the portfolio extraction's errors array lists each config that has no fingerprints.",
+  "claim_kind": "empty, null, or missing input",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "no_documents_found",
+      "role": "test",
+      "purpose": "One doc type with a config whose fingerprint never matches and a config without a fingerprint: no documents, and errors lists the config without a fingerprint.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3524 merged 2026-11-16"
+      },
+      "doc_type": "exp_fperr_mixed",
+      "extraction_id": "b75f64b8-1f52-42d1-8c02-823bc35355fd",
+      "config": {
+        "path": "files/no_documents_found.request.json",
+        "sha256": "200c0edc7a349e3e6d58624c767f057a59ee021abbb568e977864f7bb08153fe"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_no_documents_found.json",
+        "sha256": "ac1d4c88536a158f9e10db73b17ebe2b56712c562294e790963d971337bfdb43"
+      },
+      "fields": [
+        {
+          "field": "status",
+          "expected": "COMPLETE",
+          "actual": "COMPLETE"
+        },
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [],
+          "actual": []
+        },
+        {
+          "field": "errors (doc type, message)",
+          "expected": [
+            [
+              "exp_fperr_mixed",
+              "Configuration any_insurer has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+            ]
+          ],
+          "actual": [
+            [
+              "exp_fperr_mixed",
+              "Configuration any_insurer has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "documents_found_mixed",
+      "role": "control",
+      "purpose": "The same doc type beside the two fingerprinted fixtures: the fixtures match pages 2 and 4, and errors is empty.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made, not confirmed as the deployed commit; sensible-hq/sensible#3524 merged 2026-11-16"
+      },
+      "doc_type": "fixture_fallback_auto_insurance_quotes, fixture_fallback_loss_run_reports, exp_fperr_mixed",
+      "extraction_id": "22cb2e1c-3593-44eb-ab6b-528df5dbed10",
+      "config": {
+        "path": "files/documents_found_mixed.request.json",
+        "sha256": "ddcb12a70a0eb127f90c53df73322f818878411a3bdbd9ef80e3dd1e9a561229"
+      },
+      "document": {
+        "docs_pdf": "portfolio_fallback.pdf",
+        "sha256": "1f929bfeb12556561aec3ad35017b36fd41e9aa39dde57e87a693efacb43329a"
+      },
+      "response": {
+        "path": "files/response_documents_found_mixed.json",
+        "sha256": "453650a12fc34af576ee7c6959d28d85f6e0a76c7cd37a86803b18b3ca2709af"
+      },
+      "fields": [
+        {
+          "field": "status",
+          "expected": "COMPLETE",
+          "actual": "COMPLETE"
+        },
+        {
+          "field": "documents (doc type, config, start page, end page)",
+          "expected": [
+            [
+              "fixture_fallback_auto_insurance_quotes",
+              "fixture_anyco",
+              1,
+              1
+            ],
+            [
+              "fixture_fallback_loss_run_reports",
+              "fixture_acme",
+              3,
+              3
+            ]
+          ],
+          "actual": [
+            [
+              "fixture_fallback_auto_insurance_quotes",
+              "fixture_anyco",
+              1,
+              1
+            ],
+            [
+              "fixture_fallback_loss_run_reports",
+              "fixture_acme",
+              3,
+              3
+            ]
+          ]
+        },
+        {
+          "field": "errors (doc type, message)",
+          "expected": [],
+          "actual": []
+        }
+      ]
+    }
+  ],
+  "notes": "The claim is in the segment_documents_with description in reference/openapi_extraction.json. API reference pages are generated and can't carry a tested-claims comment, so the record points to the Portfolio parameters table, which documents the same parameter.",
+  "approval": {
+    "by": "Claude, on Frances Elliott's delegation (\"make your own decisions\")",
+    "date": "2026-12-14"
+  }
+}
