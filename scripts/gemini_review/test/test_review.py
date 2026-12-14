@@ -458,7 +458,7 @@ def test_the_next_round_needs_an_answer_to_every_id_and_a_docs_commit(world, cap
     (world.wt / "docs/batch.md").write_text(PAGE + "uncommitted\n")
     response.write_text(f"### round-1-example-1\n\nChanged: the lender example (commit {sha})\n")
     assert review.main(world.args(2), Poster()) == 2
-    assert "uncommitted changes under docs/" in capsys.readouterr().err
+    assert "uncommitted changes to the draft" in capsys.readouterr().err
     git(world.wt, "checkout", "--", "docs")
     world.regrade(1)
     assert review.main(world.args(2), passing_poster(example=0.8)) == 0
@@ -705,3 +705,12 @@ def test_with_the_flag_and_no_worktree_the_worktree_is_the_runs_branch(world, mo
     assert review.find_worktree(9, "no-style") == Path("/w/run")
     with pytest.raises(review.Refused, match="fe_batch_docs-run-other"):
         review.find_worktree(9, "other")
+
+
+def test_openapi_specs_are_part_of_the_draft_and_generated_stubs_are_not(world):
+    (world.wt / "reference/Extraction").mkdir(parents=True)
+    (world.wt / "reference/openapi_extraction.json").write_text('{"paths": {}}\n')
+    (world.wt / "reference/Extraction/delete-extraction.md").write_text("---\napi: {}\n---\n")
+    git(world.wt, "add", ".")
+    git(world.wt, "commit", "-qm", "Document the delete endpoint")
+    assert review.changed_pages(world.wt) == ["docs/batch.md", "reference/openapi_extraction.json"]

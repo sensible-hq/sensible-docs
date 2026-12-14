@@ -843,7 +843,7 @@ def review_rounds(c: dict, ctx: dict) -> Result:
         if k + 1 in texts:
             if worktree is None:
                 problems.append("the docs branch has no worktree to check the revision commits in")
-            elif not git("log", "--format=%h", f"{commits[k]}..{commits[k + 1]}", "--", "docs/",
+            elif not git("log", "--format=%h", f"{commits[k]}..{commits[k + 1]}", "--", "docs/", "reference/*.json",
                          cwd=worktree).stdout.strip():
                 problems.append(f"no docs commit between round {k} ({commits[k] or 'no commit'}) "
                                 f"and round {k + 1} ({commits[k + 1] or 'no commit'})")

@@ -2,7 +2,7 @@
 """Run one round of Gemini's antagonistic review of a docs PR's draft, on the first-draft rubric.
 
 Gemini is an outside judge of Claude's writing. This script, not Claude, assembles what Gemini sees first, the
-seed pack: the rubric, the changed `docs/` pages in full and as a diff against origin/v0, the engine PR's body
+seed pack: the rubric, the changed `docs/` pages and `reference/*.json` specs in full and as a diff against origin/v0, the engine PR's body
 and diff, `llms.txt`, and, from round 2, the previous round's feedback and Claude's response to it. Gemini can
 gather more with read-only tools that the script runs for it: read a file in the docs worktree, grep `docs/`,
 list a directory, and view a PR in sensible-hq/sensible-docs or sensible-hq/sensible. The brief isn't in the
@@ -239,8 +239,13 @@ def git(worktree: Path, *args: str) -> str:
     return out.stdout
 
 
+# The draft is the hand-edited docs pages plus the OpenAPI specs, so a PR that documents an API change in a spec only
+# still gets reviewed. The generated `reference/**/*.md` stubs aren't part of it.
+DRAFT_PATHS = ("docs/", "reference/*.json")
+
+
 def changed_pages(worktree: Path) -> list[str]:
-    names = git(worktree, "diff", "--name-only", f"{BASE_REF}...HEAD", "--", "docs/").splitlines()
+    names = git(worktree, "diff", "--name-only", f"{BASE_REF}...HEAD", "--", *DRAFT_PATHS).splitlines()
     return [n for n in names if (worktree / n).is_file()]
 
 
@@ -284,8 +289,8 @@ def check_protocol(k: int, session: Path, worktree: Path) -> None:
     if not 1 <= k <= MAX_ROUNDS:
         raise Refused(f"round {k} isn't between 1 and {MAX_ROUNDS}; after {MAX_ROUNDS} rounds the review ends, and "
                       "Frances grades the final draft")
-    if git(worktree, "status", "--porcelain", "--", "docs/").strip():
-        raise Refused("the worktree has uncommitted changes under docs/; commit the revision first")
+    if git(worktree, "status", "--porcelain", "--", *DRAFT_PATHS).strip():
+        raise Refused("the worktree has uncommitted changes to the draft; commit the revision first")
     if k == 1:
         return
     prev = feedback_path(session, k - 1)
@@ -301,7 +306,7 @@ def check_protocol(k: int, session: Path, worktree: Path) -> None:
     if missing:
         raise Refused(f"{resp.name} doesn't answer: " + ", ".join(missing))
     reviewed = header(text, "Reviewed commit") or ""
-    if not git(worktree, "log", "--format=%h", f"{reviewed}..HEAD", "--", "docs/").strip():
+    if not git(worktree, "log", "--format=%h", f"{reviewed}..HEAD", "--", *DRAFT_PATHS).strip():
         raise Refused(f"no docs commit since round {k - 1} reviewed {reviewed}; commit the revision first")
 
 
@@ -587,7 +592,7 @@ def seed_pack(ctx: dict) -> str:
     parts = [f"# Rubric (version {rubric['version']}, pass threshold {rubric['threshold']})\n\n{rubric['text']}"]
     for page in ctx["pages"]:
         parts.append(f"# Changed page: {page}\n\n" + clip((wt / page).read_text(errors="replace"), MAX_SEED_BYTES))
-    diff = git(wt, "diff", f"{BASE_REF}...HEAD", "--", "docs/")
+    diff = git(wt, "diff", f"{BASE_REF}...HEAD", "--", *DRAFT_PATHS)
     parts.append(f"# Diff of the changed pages against {BASE_REF}\n\n```diff\n{clip(diff, MAX_SEED_BYTES)}\n```")
     eng = ctx["engine_pr"]
     parts.append(f"# Engine PR sensible-hq/sensible#{eng}\n\n"
@@ -817,7 +822,7 @@ def main(argv: list[str] | None = None, poster=None) -> int:
         check_not_saved(store, args.docs_pr, args.round, this_run)
         pages = changed_pages(worktree)
         if not pages:
-            raise Refused(f"no changed pages under docs/ against {BASE_REF}")
+            raise Refused(f"no changed docs pages or OpenAPI specs against {BASE_REF}")
         ctx = {"docs_pr": args.docs_pr, "engine_pr": args.engine_pr, "round": args.round, "worktree": worktree,
                "session": session, "rubric": rubric, "pages": pages,
                "commit": git(worktree, "rev-parse", "--short=12", "HEAD").strip()}
