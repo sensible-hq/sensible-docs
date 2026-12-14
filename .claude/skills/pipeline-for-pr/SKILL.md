@@ -66,6 +66,16 @@ Keep one docs branch, one worktree, and one docs PR for the whole run. Step 4 cr
 
 Before step 1, copy `checklist-template.md` from this skill's folder to `.claude/sessions/<session-name>/checklist.md`, fill in its header, and replace every `<engine-pr>` with the PR number. Tick a step only after its skill has run and Frances has replied to the report, or, in an unattended run, after its evidence block has no ❌ you can't explain. Steps 6 to 8 don't wait for her reply in any run: tick each when its evidence block has no ❌ you can't explain. Under each step, link the files the step wrote. A skipped step stays unticked, with a `Skipped:` line under it giving the reason. If the run moves to a new session, add that session's ID to the `Claude Code session ID:` line, separated by a comma, so the evidence check reads every session's transcript. Until step 4 creates the worktree, keep the checklist and the briefs in the main checkout. Then move them into the worktree and commit them with the step 4 commit. Commit it again whenever a step is ticked. When Frances asks where the run stands, answer from the checklist.
 
+## First — Check the Gemini login
+
+The Gemini review step calls Gemini through Frances's gcloud login, which expires on a schedule her Workspace admin sets. Check it before anything else, so a run never stalls at the review:
+
+```bash
+scripts/gemini_review/login.sh check
+```
+
+If it prints `login: expired`, run `scripts/gemini_review/login.sh start` and give Frances the URL it prints. She signs in and pastes back the code the page shows; pass it on with `scripts/gemini_review/login.sh finish <code>`, which ends with `login: ok`. This stops for her even in an unattended run, before any other work. Never print a token. In an experiment run that skips the Gemini review step, skip this check too.
+
 ## Step 1 — Research the PR
 
 **Reads:** the engine PR, its diff, and the docs it affects. **Writes:** `.claude/briefs/brief-<slug>.md` for each main affected page, where the slug is the page's file name without its extension.

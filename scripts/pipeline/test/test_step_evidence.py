@@ -119,7 +119,7 @@ SLACK = "mcp__claude_ai_Slack__slack_search_public_and_private"
 
 
 def research(world, day="2026-11-24"):
-    """A full step 1: research-feature's reads and searches, then update-docs-from-pr's."""
+    """A full step 1: research-feature's reads and searches, then update-docs-from-pr's, and the Gemini login check."""
     world.say(f"{day}T10:00:00Z", ("Read", "/x/repo/.claude/skills/research-feature/SKILL.md"))
     world.say(f"{day}T10:01:00Z", ("Bash", "gh pr view 4321 --repo sensible-hq/sensible --json state"))
     world.say(f"{day}T10:02:00Z", ("Bash", 'gh search code "page_range" --repo "$APP_REPO"'))
@@ -131,6 +131,7 @@ def research(world, day="2026-11-24"):
     world.say(f"{day}T10:07:30Z", ("Bash", 'gh pr list --repo "$ENGINE_REPO" --state open --json number,title,files'))
     world.say(f"{day}T10:08:00Z", ("Read", "/x/repo/.claude/skills/update-docs-from-pr/SKILL.md"))
     world.say(f"{day}T10:09:00Z", ("Bash", 'gh pr list --repo x --state all --search "sensible#4321"'))
+    world.say(f"{day}T10:09:30Z", ("Bash", "scripts/gemini_review/login.sh check"))
 
 
 def test_step1_passes_with_links_to_the_transcript(world):
@@ -142,7 +143,7 @@ def test_step1_passes_with_links_to_the_transcript(world):
     assert code == 0, out
     assert out["step"] == 1
     t = world.transcript
-    assert [r["link"] for r in out["results"]][:11] == [f"{t}:{n}" for n in (1, 10, 2, 3, 4, 6, 8, 9, 11)] + [
+    assert [r["link"] for r in out["results"]][:12] == [f"{t}:{n}" for n in (1, 12, 10, 2, 3, 4, 6, 8, 9, 11)] + [
         f"{brief}:3", f"{brief}:5"]
 
 

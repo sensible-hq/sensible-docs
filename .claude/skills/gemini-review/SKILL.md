@@ -14,6 +14,8 @@ The review runs on its own: don't stop for Frances between rounds, even in an at
 
 ## Step 1 — Run a round
 
+First run `scripts/gemini_review/login.sh check`. If the login has expired, run `login.sh start`, give Frances the URL, and pass her code on with `login.sh finish <code>`, as the "Check the Gemini login" section of pipeline-for-pr says. Then run the round.
+
 From the docs worktree, run:
 
 ```bash

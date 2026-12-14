@@ -24,6 +24,10 @@
 1:
   - kind: read
     path: .claude/skills/research-feature/SKILL.md
+  - kind: bash
+    label: Checked the Gemini login
+    pattern: 'scripts/gemini_review/login\.sh\s+check\b'
+    resource: gemini login
   - kind: read
     path: .claude/skills/update-docs-from-pr/SKILL.md
   - kind: bash
