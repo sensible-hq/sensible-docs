@@ -49,7 +49,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Claude's iterations: iteration 1 on `8ce769e43`, iteration 2 on `e0ade66eb`
   - Run on `review.py` from the tooling branch `gemini-review-spec` (sensible-docs#893), which adds OpenAPI specs to the reviewed draft; the version on `v0` refuses a spec-only PR.
 - [ ] **8. Frances grades the final draft** (`grade-draft frances`)
-  - Claude's guess saved:
+  - Claude's guess saved: yes, with iteration 2 on `e0ade66eb`
   - Frances's grades saved, and the commit she graded:
   - Frances's decision on items still in dispute:
 - [ ] **9. Extract testable claims** (`extract-testable-claims`)
