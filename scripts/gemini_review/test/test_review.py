@@ -196,7 +196,8 @@ def test_grades_are_never_printed_or_written_to_the_feedback_file(world, capsys)
     printed = capsys.readouterr()
     for text in (printed.out + printed.err, (world.session / "gemini-review-round-1.md").read_text()):
         assert "0.31" not in text and "0.84" not in text and "probability" not in text
-    first, timing = printed.out.strip().split("\n")
+    saving, first, timing = printed.out.strip().split("\n")
+    assert saving.startswith("Saving to the main run (no experiment marker in ")
     assert first == f"Round 1 failed. Feedback: {world.session / 'gemini-review-round-1.md'}"
     assert timing.startswith("Round 1 took ") and "Gemini " in timing and "Review so far: 1 round(s)" in timing
 
@@ -383,7 +384,7 @@ def test_tokens_are_summed_across_the_rounds_calls_saved_and_printed(world, caps
     review.main(world.args(), poster)
     usage = world.record()["gemini"]["rounds"][0]["usage"]
     assert usage == {"prompt_tokens": 4500, "response_tokens": 670, "thoughts_tokens": 300, "total_tokens": 5470}
-    timing = capsys.readouterr().out.strip().split("\n")[1]
+    timing = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("Round 1 took"))
     assert "Tokens: 4,500 prompt, 670 response, 300 thoughts, 5,470 total." in timing
     assert timing.endswith(", 5,470 tokens.")
 
@@ -705,14 +706,34 @@ def test_prompts_live_in_files_and_fill_every_placeholder():
 # --- experiment runs --------------------------------------------------------------------------------------
 
 RUN = "no-style"
+NOTE = "is the style pass worth it?"
 
 
-def run_record(world, run=RUN, **extra):
-    """The run's record as draft_grade.py starts it: the run object and Claude's iteration 0 of the draft commit."""
+def experiment(world, label=RUN):
+    """The run's own worktree, as the experiment-run skill makes it: a branch off the base, the draft, and the marker
+    committed on it, with its checklist."""
+    wt = world.tmp / f"wt-run-{label}"
+    branch = f"feature-run-{label}"
+    git(world.wt, "worktree", "add", "-q", str(wt), "-b", branch, "base")
+    (wt / "docs/batch.md").write_text(PAGE)
+    (wt / ".claude").mkdir(exist_ok=True)
+    (wt / ".claude/experiment-run.json").write_text(json.dumps(
+        {"label": label, "docs_pr": 9, "branch": branch, "note": NOTE,
+         "skipped": ["step 5 full style pass: the control"]}))
+    session = wt / f".claude/sessions/run-{label}"
+    session.mkdir(parents=True)
+    (session / "checklist.md").write_text(f"# Checklist: pipeline for sensible#4321\n\nExperiment run: {label}\n")
+    git(wt, "add", ".")
+    git(wt, "commit", "-qm", "Draft the batch page in the experiment")
+    return wt
+
+
+def run_record(world, wt, run=RUN, **extra):
+    """The run's record as draft_grade.py starts it: the run object and Claude's iteration 0 of the run's commit."""
     record = json.loads((FIXTURES / "record-iterations.json").read_text())
     first = record["claude"]["iterations"][0]
-    record["claude"]["iterations"] = [{**first, "commit": git(world.wt, "rev-parse", "--short", "HEAD").strip()}]
-    record["run"] = {"label": run, "started": "2026-12-10T18:00:00+00:00", "note": "is the style pass worth it?",
+    record["claude"]["iterations"] = [{**first, "commit": git(wt, "rev-parse", "--short", "HEAD").strip()}]
+    record["run"] = {"label": run, "started": "2026-12-10T18:00:00+00:00", "note": NOTE,
                      "skipped": ["step 5 full style pass: the control"]}
     record.update(extra)
     path = world.store / "records" / "runs" / run / "pr-9.json"
@@ -722,44 +743,57 @@ def run_record(world, run=RUN, **extra):
 
 
 def run_args(world, k=1, *extra):
-    session = world.wt / ".claude/sessions/run-no-style"
-    session.mkdir(parents=True, exist_ok=True)
-    return ["9", "--engine-pr", "4321", "--round", str(k), "--worktree", str(world.wt), "--session-dir",
-            str(session), "--store", str(world.store), "--rubric", str(world.rubric), *extra]
+    """No --worktree, --session-dir, or --run: the script takes all three from the worktree it runs in."""
+    return ["9", "--engine-pr", "4321", "--round", str(k), "--store", str(world.store), "--rubric",
+            str(world.rubric), *extra]
 
 
-def test_a_runs_round_saves_to_its_own_record_and_leaves_the_main_one(world, monkeypatch):
+def test_a_round_run_from_the_runs_worktree_saves_to_its_record(world, monkeypatch, capsys):
     world.frances_grades()  # the main run is over, which refuses any round in it
     main = world.store / "records/pr-9.json"
     before = main.read_bytes()
-    path = run_record(world)
-    assert review.main(run_args(world, 1, "--run", RUN), passing_poster()) == 1
+    wt = experiment(world)
+    path = run_record(world, wt)
+    monkeypatch.chdir(wt / "docs")
+    assert review.main(run_args(world), passing_poster()) == 1
+    assert f"Saving to run `no-style` ({wt / '.claude/experiment-run.json'})." in capsys.readouterr().out
     assert main.read_bytes() == before
     record = json.loads(path.read_text())
     assert [r["round"] for r in record["gemini"]["rounds"]] == [1] and record["run"]["label"] == RUN
-    assert (world.wt / ".claude/sessions/run-no-style/gemini-review-round-1.md").is_file()
+    assert (wt / ".claude/sessions/run-no-style/gemini-review-round-1.md").is_file()
     assert not (world.session / "gemini-review-round-1.md").exists()
-    monkeypatch.setenv("DOCS_EVAL_RUN", RUN)  # the environment names the same run, so round 1 is already saved
+    assert review.main(run_args(world), Poster()) == 2  # round 1 is already saved in the run
+
+
+def test_a_flag_that_disagrees_with_the_marker_is_refused(world, monkeypatch, capsys):
+    wt = experiment(world)
+    run_record(world, wt)
+    monkeypatch.chdir(wt)
+    assert review.main(run_args(world, 1, "--run", "other"), Poster()) == 2
+    assert "--run says run `other`" in capsys.readouterr().err
+    assert review.main(run_args(world, 1, "--run", "main"), Poster()) == 2
+    assert "--run says the main run" in capsys.readouterr().err
+
+
+def test_every_refusal_applies_within_the_run(world, monkeypatch, capsys):
+    wt = experiment(world)
+    monkeypatch.chdir(wt)
     assert review.main(run_args(world), Poster()) == 2
-
-
-def test_every_refusal_applies_within_the_run(world, capsys):
-    assert review.main(run_args(world, 1, "--run", RUN), Poster()) == 2
     assert "#9 in run `no-style` has no Claude iteration 0" in capsys.readouterr().err
-    run_record(world, frances={"at": "x", "rubric": "draft-grade-v2", "commit": "abc1234", "grades": [0.5] * 5})
-    assert review.main(run_args(world, 1, "--run", RUN), Poster()) == 2
+    run_record(world, wt, frances={"at": "x", "rubric": "draft-grade-v2", "commit": "abc1234", "grades": [0.5] * 5})
+    assert review.main(run_args(world), Poster()) == 2
     assert "Frances already graded #9 in run `no-style`" in capsys.readouterr().err
+    monkeypatch.chdir(world.tmp)
     assert review.main(world.args(), passing_poster()) == 1  # the main run's round 1 is unaffected
+    assert "Saving to the main run" in capsys.readouterr().out
 
 
-def test_a_round_that_would_start_a_runs_record_needs_a_note_before_gemini_is_called(world, capsys):
-    args = run_args(world, 1, "--run", RUN, "--no-grade-check")
-    assert review.main(args, Poster()) == 2  # an empty Poster would fail if Gemini were called
-    assert "--run-note" in capsys.readouterr().err
-    assert review.main(args + ["--run-note", "no grades in this run", "--skip", "step 6: control"],
-                       passing_poster()) == 1
+def test_a_round_that_starts_a_runs_record_takes_the_markers_note(world, monkeypatch):
+    wt = experiment(world)
+    monkeypatch.chdir(wt)
+    assert review.main(run_args(world, 1, "--no-grade-check"), passing_poster()) == 1
     record = json.loads((world.store / "records/runs/no-style/pr-9.json").read_text())
-    assert record["run"]["note"] == "no grades in this run" and record["run"]["skipped"] == ["step 6: control"]
+    assert record["run"]["note"] == NOTE and record["run"]["skipped"] == ["step 5 full style pass: the control"]
 
 
 def test_a_bad_label_is_refused(world, capsys):
@@ -770,8 +804,11 @@ def test_a_bad_label_is_refused(world, capsys):
 def test_commit_messages_name_the_run(world, monkeypatch):
     messages = []
     monkeypatch.setattr(review, "private_store", lambda: (lambda store: None, lambda store, msg: messages.append(msg)))
-    run_record(world)
-    review.main(run_args(world, 1, "--run", RUN), passing_poster())
+    wt = experiment(world)
+    run_record(world, wt)
+    monkeypatch.chdir(wt)
+    review.main(run_args(world), passing_poster())
+    monkeypatch.chdir(world.tmp)
     review.main(world.args(), passing_poster())
     assert messages == ["#9 (run no-style): Gemini review round 1 failed", "#9: Gemini review round 1 failed"]
 
@@ -791,7 +828,7 @@ def test_the_session_folder_is_the_runs_checklist(world, capsys):
         review.find_session_dir(world.wt, 4321, "missing")
 
 
-def test_the_worktree_is_the_runs_branch(world, monkeypatch):
+def test_with_the_flag_and_no_worktree_the_worktree_is_the_runs_branch(world, monkeypatch):
     calls = []
 
     def fake_run(cmd, cwd=None, timeout=60):

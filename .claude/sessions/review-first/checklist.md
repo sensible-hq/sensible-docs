@@ -12,4 +12,5 @@ Stacked on sensible-docs#886 (experiment-runs).
 - [x] Nudge Gemini once to read the brief; record its investigation
 - [x] Record tokens per round from usageMetadata
 - [x] Hard cap of 3 rounds, with a test
+- [x] Merge experiment-runs after its rework: the run comes from the worktree's marker, so no skill here passes `--run`; the style pass step's grade has a `run_marker` check; routing recordings regenerated for this branch's descriptions
 - [ ] Live check on sensible-docs#858: blocked, the gcloud application-default login needs an interactive reauth

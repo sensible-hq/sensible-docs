@@ -13,10 +13,10 @@ $DOCS_EFFORT_DIR (a clone of fscelliott/sensible-docs-private), and each save is
 does. Every save adds to the record; no grade replaces an earlier one. The record's schema is in
 design/grade-draft/design.md.
 
-An experiment run re-runs the pipeline on a PR that already has a main run. Pass `--run <label>` to every save, or
-set $DOCS_EVAL_RUN; the flag wins. Its record is draft-grades/records/runs/<label>/pr-<N>.json, apart from the main
-run's, and every refusal applies within the run. The save that starts a run's record takes `--run-note`, what the
-experiment tests, and a `--skip` for each step or resource it skips on purpose. See runs.py.
+An experiment run re-runs the pipeline on a PR that already has a main run. A save run in an experiment's worktree,
+which holds its marker, goes to draft-grades/records/runs/<label>/pr-<N>.json, apart from the main run's, and every
+refusal applies within the run; elsewhere it goes to the main run. Each save prints the run it saves to. `--run`
+overrides the marker, and is refused when they disagree. See runs.py.
 
 Usage:
   draft_grade.py questions                       print the five questions
@@ -33,12 +33,13 @@ Usage:
                                                  delta from Frances's grade, whether hers passes the rubric's
                                                  threshold, and whether both were given under the same rubric version;
                                                  the run column names the run, and --run keeps only the runs named
-  draft_grade.py compare <pr> --run <a> [--run <b>]
+  draft_grade.py compare <pr> [--run <a> [--run <b>]]
                                                  one PR's grades per question per grader, side by side: the main run
-                                                 against run a, or run a against run b. A run Frances hasn't graded
-                                                 shows no grade, as in list.
+                                                 against run a, or run a against run b; with no --run, the main run
+                                                 against the worktree's run. A run Frances hasn't graded shows no
+                                                 grade, as in list.
 
-The saves take [--run <label>] [--run-note <text>] [--skip <what: why>]... after the subcommand.
+The saves take [--run <label>] after the subcommand, an override for tests; the worktree's marker sets the run.
 """
 
 from __future__ import annotations
@@ -74,18 +75,19 @@ def store_dir() -> Path:
     return Path(effort).parent / "draft-grades" if effort else Path.home() / ".claude" / "draft-grades"
 
 
-def record_path(store: Path, pr: int, run: str | None = None) -> Path:
-    return runs.record_path(store, pr, run)
+def record_path(store: Path, pr: int, run: runs.Run | str | None = None) -> Path:
+    return runs.record_path(store, pr, runs.as_run(run).label)
 
 
-def load(store: Path, pr: int, run: str | None = None) -> dict:
+def load(store: Path, pr: int, run: runs.Run | str | None = None) -> dict:
     path = record_path(store, pr, run)
     return json.loads(path.read_text()) if path.exists() else {"pr": pr, "rubric": RUBRIC}
 
 
-def ref(pr: int, run: str | None) -> str:
+def ref(pr: int, run: runs.Run | str | None) -> str:
     """The PR as messages name it, with the run when it's an experiment's."""
-    return f"#{pr}" if run is None else f"#{pr} in run `{run}`"
+    label = runs.as_run(run).label
+    return f"#{pr}" if label is None else f"#{pr} in run `{label}`"
 
 
 def save(store: Path, record: dict) -> None:
@@ -141,28 +143,28 @@ def guessed(its: list[dict]) -> dict | None:
     return next((it for it in reversed(its) if "guess" in it), None)
 
 
-def refuse_after_frances(record: dict, pr: int, run: str | None = None) -> None:
+def refuse_after_frances(record: dict, pr: int, run: runs.Run | str | None = None) -> None:
     if "frances" in record:
         raise SystemExit(f"draft_grade.py: Frances already graded {ref(pr, run)}, and hers is the last grade, so a "
                          "grade from Claude now isn't blind")
 
 
-def start(store: Path, pr: int, run: str | None, note: str | None, skips: list[str] | None,
-          can_start: bool = True) -> dict:
+def start(store: Path, pr: int, run: runs.Run | str | None, can_start: bool = True) -> dict:
     """The run's record, with its run object put on or checked. Only Claude's iteration 0 starts a record, so a save
     that can't start one gets the empty record back, and refuses it for what it lacks."""
+    run = runs.as_run(run)
     record = load(store, pr, run)
-    if not can_start and run is not None and "run" not in record:
+    if not can_start and run.label is not None and "run" not in record:
         return record
     try:
-        return runs.stamp(record, run, note, skips, pr)
+        return runs.stamp(record, run, pr)
     except runs.RunError as e:
         raise SystemExit(f"draft_grade.py: {e}")
 
 
 def save_claude(store: Path, pr: int, iteration: int, commit: str, pages: list[str], data: dict,
-                run: str | None = None, note: str | None = None, skips: list[str] | None = None) -> dict:
-    record = start(store, pr, run, note, skips)
+                run: runs.Run | str | None = None) -> dict:
+    record = start(store, pr, run)
     refuse_after_frances(record, pr, run)
     its = iterations(record)
     if iteration != len(its):
@@ -183,9 +185,8 @@ def save_claude(store: Path, pr: int, iteration: int, commit: str, pages: list[s
     return record
 
 
-def save_guess(store: Path, pr: int, data: dict, run: str | None = None, note: str | None = None,
-               skips: list[str] | None = None) -> dict:
-    record = start(store, pr, run, note, skips, can_start=False)
+def save_guess(store: Path, pr: int, data: dict, run: runs.Run | str | None = None) -> dict:
+    record = start(store, pr, run, can_start=False)
     refuse_after_frances(record, pr, run)
     its = iterations(record)
     if not its:
@@ -200,9 +201,9 @@ def save_guess(store: Path, pr: int, data: dict, run: str | None = None, note: s
     return record
 
 
-def save_frances(store: Path, pr: int, commit: str, values: list[str], note: str, run: str | None = None,
-                 run_note: str | None = None, skips: list[str] | None = None) -> dict:
-    record = start(store, pr, run, run_note, skips, can_start=False)
+def save_frances(store: Path, pr: int, commit: str, values: list[str], note: str,
+                 run: runs.Run | str | None = None) -> dict:
+    record = start(store, pr, run, can_start=False)
     its = iterations(record)
     if not its:
         raise SystemExit(f"draft_grade.py: save Claude's blind grades for {ref(pr, run)} first, so they're the "
@@ -322,10 +323,8 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("questions")
     saving = argparse.ArgumentParser(add_help=False)
-    saving.add_argument("--run", help="an experiment run's label; else $DOCS_EVAL_RUN; `main` or none is the main run")
-    saving.add_argument("--run-note", help="what the experiment tests, on the save that starts the run's record")
-    saving.add_argument("--skip", action="append", default=[], help="a step or resource the run skips on purpose, "
-                                                                    "and why; repeatable")
+    saving.add_argument("--run", help="override the run the worktree's marker sets: a label, or `main`; refused "
+                                      "when it disagrees with the marker")
     c = sub.add_parser("claude", parents=[saving])
     c.add_argument("pr", type=int)
     c.add_argument("--iteration", type=int, required=True)
@@ -342,8 +341,9 @@ def main() -> int:
     ls.add_argument("--run", action="append", help="show only this run; repeatable; `main` is the main run")
     cmp = sub.add_parser("compare")
     cmp.add_argument("pr", type=int)
-    cmp.add_argument("--run", action="append", required=True,
-                     help="once to compare the main run with this run, twice to compare two runs")
+    cmp.add_argument("--run", action="append",
+                     help="once to compare the main run with this run, twice to compare two runs; with none, the "
+                          "main run against the worktree's run")
     args = ap.parse_args()
 
     store = store_dir()
@@ -360,36 +360,41 @@ def main() -> int:
                 print("\t".join(str(v) for v in row))
             return 0
         if args.cmd == "compare":
-            if len(args.run) > 2:
+            if len(args.run or []) > 2:
                 raise SystemExit("draft_grade.py: compare takes --run once or twice")
-            labels = [runs.resolve(v, {}) for v in args.run]
+            labels = [runs.flag_label(v) for v in args.run or []]
+            if not labels:
+                here = runs.resolve(None, Path.cwd()).label
+                if here is None:
+                    raise SystemExit("draft_grade.py: this worktree is the main run's; pass --run <label> to compare "
+                                     "the main run with an experiment run")
+                labels = [here]
             if len(labels) == 1:
                 labels = [None] + labels
             print(compare(store, args.pr, labels), end="")
             return 0
-        run = runs.resolve(args.run)
+        run = runs.resolve(args.run, Path.cwd(), args.pr)
     except runs.RunError as e:
         raise SystemExit(f"draft_grade.py: {e}")
 
     # the folder may not exist yet; check the clone it will live in
     check_private(store if store.is_dir() else store.parent)
+    print(runs.saving_line(run, args.pr))
     if args.cmd == "claude":
-        record = save_claude(store, args.pr, args.iteration, args.commit, args.pages, json.load(sys.stdin), run,
-                             args.run_note, args.skip)
+        record = save_claude(store, args.pr, args.iteration, args.commit, args.pages, json.load(sys.stdin), run)
         save(store, record)
-        publish(store, runs.commit_message(args.pr, run, f"Claude graded iteration {args.iteration} of the draft"))
+        publish(store, runs.commit_message(args.pr, run.label, f"Claude graded iteration {args.iteration} of the draft"))
         print(f"Saved Claude's iteration {args.iteration} for {ref(args.pr, run)}. It stays hidden until Frances "
               "grades.")
     elif args.cmd == "guess":
-        record = save_guess(store, args.pr, json.load(sys.stdin), run, args.run_note, args.skip)
+        record = save_guess(store, args.pr, json.load(sys.stdin), run)
         save(store, record)
-        publish(store, runs.commit_message(args.pr, run, "Claude guessed Frances's grades"))
+        publish(store, runs.commit_message(args.pr, run.label, "Claude guessed Frances's grades"))
         print(f"Saved Claude's guess for {ref(args.pr, run)}. It stays hidden until Frances grades.")
     else:
-        record = save_frances(store, args.pr, args.commit, args.grades, " ".join(args.note), run, args.run_note,
-                              args.skip)
+        record = save_frances(store, args.pr, args.commit, args.grades, " ".join(args.note), run)
         save(store, record)
-        publish(store, runs.commit_message(args.pr, run, "Frances graded the draft"))
+        publish(store, runs.commit_message(args.pr, run.label, "Frances graded the draft"))
         print(f"Saved Frances's grades for {ref(args.pr, run)}.")
     return 0
 

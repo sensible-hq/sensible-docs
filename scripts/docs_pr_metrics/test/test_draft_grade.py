@@ -197,6 +197,7 @@ def test_the_cli_runs_the_loop_and_prints_no_grade_until_frances_grades(tmp_path
         return out.stdout + out.stderr
 
     printed = run("claude", "878", "--iteration", "0", "--commit", "abc1234", "docs/a.md", stdin=json.dumps(GRADES))
+    assert "Saving to the main run" in printed
     printed += run("guess", "878", stdin=json.dumps(GUESS))
     printed += run("list")
     assert "0.4" not in printed and "0.3" not in printed and "878\t" not in printed
@@ -219,13 +220,14 @@ def test_rubric_names_a_pass_threshold():
 
 RUN = "no-gemini"
 NOTE = "does Gemini's review help the draft?"
+MARKED = G.runs.Run(RUN, NOTE, ["step 7: control"], "marker")
 
 
-def run_claude(store, k, data=GRADES, commit="abc1234", pr=878, run=RUN, note=NOTE, skips=("step 7: control",)):
-    G.save(store, G.save_claude(store, pr, k, commit, PAGES, data, run, note if k == 0 else None, list(skips)))
+def run_claude(store, k, data=GRADES, commit="abc1234", pr=878, run=MARKED):
+    G.save(store, G.save_claude(store, pr, k, commit, PAGES, data, run))
 
 
-def run_loop(store, run=RUN, values=("0.6", "0.3", "0.7", "0.6", "0.9")):
+def run_loop(store, run=MARKED, values=("0.6", "0.3", "0.7", "0.6", "0.9")):
     run_claude(store, 0, run=run)
     G.save(store, G.save_guess(store, 878, GUESS, run))
     G.save(store, G.save_frances(store, 878, "def5678", list(values), "", run))
@@ -252,16 +254,16 @@ def test_nothing_is_refused_across_runs(tmp_path):
 
 def test_every_refusal_applies_within_a_run(tmp_path):
     with pytest.raises(SystemExit, match="in run `no-gemini`'s next iteration is 0, not 1"):
-        G.save_claude(tmp_path, 878, 1, "abc1234", PAGES, GRADES, RUN, NOTE)
+        G.save_claude(tmp_path, 878, 1, "abc1234", PAGES, GRADES, MARKED)
     run_claude(tmp_path, 0)
     with pytest.raises(SystemExit, match="in run `no-gemini`'s next iteration is 1"):
         run_claude(tmp_path, 0)
     with pytest.raises(SystemExit, match="guess of Frances's grades for #878 in run `no-gemini`"):
-        G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", RUN)
-    G.save(tmp_path, G.save_guess(tmp_path, 878, GUESS, RUN))
-    G.save(tmp_path, G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", RUN))
+        G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", MARKED)
+    G.save(tmp_path, G.save_guess(tmp_path, 878, GUESS, MARKED))
+    G.save(tmp_path, G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", MARKED))
     with pytest.raises(SystemExit, match="Frances already graded #878 in run `no-gemini`"):
-        G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", RUN)
+        G.save_frances(tmp_path, 878, "def5678", ["0.5"] * 5, "", MARKED)
     with pytest.raises(SystemExit, match="isn't blind"):
         run_claude(tmp_path, 1)
     assert not G.record_path(tmp_path, 878).exists()  # the main run was never touched
@@ -277,16 +279,12 @@ def test_iteration_0_of_a_run_is_blind_to_its_own_gemini_rounds_only(tmp_path):
         G.save_claude(tmp_path, 878, 0, "abc1234", PAGES, GRADES, "first")
 
 
-def test_a_run_needs_a_note_to_start_and_keeps_it(tmp_path):
-    with pytest.raises(SystemExit, match="--run-note"):
-        run_claude(tmp_path, 0, note=None)
+def test_a_run_keeps_its_note(tmp_path):
     with pytest.raises(SystemExit, match="save Claude's grades of #878 in run `no-gemini` first"):
-        G.save_guess(tmp_path, 878, GUESS, RUN)  # a guess can't start a run's record
+        G.save_guess(tmp_path, 878, GUESS, MARKED)  # a guess can't start a run's record
     run_claude(tmp_path, 0)
-    with pytest.raises(SystemExit, match="another note"):
-        G.save_claude(tmp_path, 878, 1, "bcd2345", PAGES, REGRADE, RUN, "something else")
-    with pytest.raises(SystemExit, match="--run <label>"):
-        G.save_claude(tmp_path, 878, 0, "abc1234", PAGES, GRADES, None, NOTE)
+    with pytest.raises(SystemExit, match="started with the note"):
+        G.save_claude(tmp_path, 878, 1, "bcd2345", PAGES, REGRADE, G.runs.Run(RUN, "something else"))
 
 
 def test_list_shows_the_run_and_filters_by_it(tmp_path):
@@ -324,7 +322,7 @@ def test_compare_sets_runs_side_by_side(tmp_path):
 def test_compare_hides_every_grade_of_a_run_frances_hasnt_graded(tmp_path):
     full_loop(tmp_path)
     run_claude(tmp_path, 0)
-    G.save(tmp_path, G.save_guess(tmp_path, 878, GUESS, RUN))
+    G.save(tmp_path, G.save_guess(tmp_path, 878, GUESS, MARKED))
     out = G.compare(tmp_path, 878, [None, RUN])
     assert "no, so its grades stay hidden" in out
     run_rows = [l.split("\t") for l in out.splitlines() if l.startswith(("example\t", "size\t"))]
@@ -335,31 +333,59 @@ def test_compare_hides_every_grade_of_a_run_frances_hasnt_graded(tmp_path):
     assert "no record" in hidden_only and "0.4" not in hidden_only and "0.3" not in hidden_only.split("pass threshold")[1]
 
 
-def test_the_cli_takes_the_run_from_the_flag_or_the_environment(tmp_path):
-    env = {"DOCS_EFFORT_DIR": str(tmp_path / "private" / "docs-effort"), "PATH": "/usr/bin:/bin"}
+GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
-    def run(*args, stdin=None, extra=None, ok=True):
+
+def marked_worktree(tmp_path, label=RUN, docs_pr=878):
+    """A git worktree on an experiment branch, holding the marker the experiment-run skill commits."""
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    git = lambda *a: subprocess.run(["git", "-C", str(wt), *a], check=True, capture_output=True, env={**GIT_ENV,
+                                                                                                    "PATH": "/usr/bin:/bin"})
+    git("init", "-q", "-b", f"docs-run-{label}")
+    (wt / ".claude").mkdir()
+    (wt / ".claude/experiment-run.json").write_text(json.dumps(
+        {"label": label, "docs_pr": docs_pr, "branch": f"docs-run-{label}", "note": NOTE,
+         "skipped": ["step 7: control"]}))
+    git("add", ".")
+    git("commit", "-qm", "Start the experiment")
+    return wt
+
+
+def test_the_cli_takes_the_run_from_the_worktree(tmp_path):
+    env = {"DOCS_EFFORT_DIR": str(tmp_path / "private" / "docs-effort"), "PATH": "/usr/bin:/bin"}
+    wt = marked_worktree(tmp_path)
+    plain = tmp_path / "plain"
+    plain.mkdir()
+
+    def run(*args, stdin=None, cwd=wt, ok=True):
         out = subprocess.run([sys.executable, str(SCRIPT), *args], input=stdin, capture_output=True, text=True,
-                             env={**env, **(extra or {})})
+                             env=env, cwd=cwd)
         assert (out.returncode == 0) == ok, out.stderr
         return out.stdout + out.stderr
 
     store = tmp_path / "private" / "draft-grades"
-    printed = run("claude", "878", "--run", RUN, "--run-note", NOTE, "--skip", "step 7: control", "--iteration", "0",
-                  "--commit", "abc1234", "docs/a.md", stdin=json.dumps(GRADES))
+    printed = run("claude", "878", "--iteration", "0", "--commit", "abc1234", "docs/a.md", stdin=json.dumps(GRADES))
+    assert f"Saving to run `no-gemini` ({wt / '.claude/experiment-run.json'})." in printed
     assert "in run `no-gemini`" in printed and "0.4" not in printed
-    printed += run("guess", "878", stdin=json.dumps(GUESS), extra={"DOCS_EVAL_RUN": RUN})
-    printed += run("compare", "878", "--run", RUN)
+    printed += run("guess", "878", stdin=json.dumps(GUESS))
+    printed += run("compare", "878")  # the main run against the worktree's run
     assert "0.4" not in printed and "0.3" not in printed.split("pass threshold")[-1]
-    run("frances", "878", "--commit", "def5678", "0.5", "0.2", "0.7", "0.6", "1", extra={"DOCS_EVAL_RUN": "other"},
-        ok=False)  # run `other` has no grades from Claude
-    run("frances", "878", "--run", RUN, "--commit", "def5678", "0.5", "0.2", "0.7", "0.6", "1",
-        extra={"DOCS_EVAL_RUN": "other"})  # the flag wins
-    assert (store / "records" / "runs" / RUN / "pr-878.json").is_file()
+    refused = run("frances", "878", "--run", "other", "--commit", "def5678", "0.5", "0.2", "0.7", "0.6", "1", ok=False)
+    assert "--run says run `other`" in refused and "says run `no-gemini`" in refused
+    assert "docs #878, not #879" in run("guess", "879", stdin=json.dumps(GUESS), ok=False)
+    run("frances", "878", "--commit", "def5678", "0.5", "0.2", "0.7", "0.6", "1")
+    record = json.loads((store / "records" / "runs" / RUN / "pr-878.json").read_text())
+    assert record["run"]["note"] == NOTE and record["run"]["skipped"] == ["step 7: control"]
     assert not (store / "records" / "pr-878.json").exists() and not (store / "records" / "runs" / "other").exists()
-    listed = run("list", "--run", RUN)
+    listed = run("list", "--run", RUN, cwd=plain)  # list and compare work from anywhere with --run
     assert f"878\t{RUN}\texample\tclaude\t0\t0.4\t0.2" in listed
-    assert "878\tmain" not in run("list", "--run", "main")
-    assert "example\tclaude\t0\tno record\t0.4" in run("compare", "878", "--run", RUN)
+    assert "878\tmain" not in run("list", "--run", "main", cwd=plain)
+    assert "example\tclaude\t0\tno record\t0.4" in run("compare", "878", "--run", RUN, cwd=plain)
+    assert "pass --run" in run("compare", "878", cwd=plain, ok=False)
+    printed = run("claude", "878", "--iteration", "0", "--commit", "abc1234", "docs/a.md", stdin=json.dumps(GRADES),
+                  cwd=plain)  # outside the worktree, the main run
+    assert "Saving to the main run" in printed
+    assert (store / "records" / "pr-878.json").is_file()
     assert "isn't a run label" in run("claude", "878", "--run", "Bad", "--iteration", "0", "--commit", "abc1234",
-                                      "docs/a.md", stdin=json.dumps(GRADES), ok=False)
+                                      "docs/a.md", stdin=json.dumps(GRADES), cwd=plain, ok=False)

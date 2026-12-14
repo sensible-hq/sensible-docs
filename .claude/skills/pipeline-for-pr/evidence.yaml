@@ -9,10 +9,10 @@
 
 # Experiment runs, which the checklist's `Experiment run:` line names: a check with `resource:` passes as skipped on
 # purpose when the checklist's `Skipped on purpose:` list names that resource, alone or in that step. A check with
-# `run_scoped: true` runs a script that saves to the private repo, so the command must name the checklist's run:
-# `--run <label>` or `DOCS_EVAL_RUN=<label>` in an experiment run, and neither in the main run. A check with
 # `experiment_skip:` doesn't apply to an experiment run, for the reason given. Resources: notion search, slack search,
-# full style pass, vale, jev judge.
+# full style pass, vale, jev judge. The scripts that save to the private repo take the run from the marker in the
+# worktree they run in, so each step that saves has a `run_marker` check: the docs branch's worktree holds the marker
+# for the checklist's run, with its docs PR and skips, or, in the main run, no marker.
 
 # A `read` check of a step's skill file opens the step's window. A `read` with `opens_window: false`, or with a glob
 # path, is a file the step must read in its window but that doesn't open it, such as the style guides.
@@ -160,7 +160,7 @@
     label: Saved Claude's blind iteration 0
     pattern: 'draft_grade\.py claude\s+{docs_pr}\b[^\n]*--iteration[= ]0\b'
     show_command: false
-    run_scoped: true
+  - kind: run_marker
   - kind: read
     label: Read the changed pages
     path: '{field:Pages changed}'
@@ -178,7 +178,7 @@
   - kind: bash
     label: Ran the Gemini review on the docs PR
     pattern: 'scripts/gemini_review/review\.py\s+{docs_pr}\b'
-    run_scoped: true
+  - kind: run_marker
   - kind: file
     label: Each round's feedback file exists
     root: worktree
@@ -191,7 +191,6 @@
   - kind: regrades
     label: Claude graded each revision before the next round
     pattern: 'draft_grade\.py claude\s+{docs_pr}\b[^\n]*--iteration[= ]{iteration}\b'
-    run_scoped: true
   - kind: checklist
 
 # Step 8 is the style pass, once the review's revisions are done: the full style pass that CLAUDE.md requires before a
@@ -234,7 +233,7 @@
     label: Saved Claude's grade of the styled draft
     pattern: 'draft_grade\.py claude\s+{docs_pr}\b[^\n]*--iteration[= ][1-9]\d*\b'
     show_command: false
-    run_scoped: true
+  - kind: run_marker
   - kind: checklist
 
 # Step 9 runs grade-draft's `frances` invocation, after the review and the style pass: Claude's guess, then Frances's
@@ -253,11 +252,10 @@
     label: Saved Claude's guess of Frances's grades
     pattern: 'draft_grade\.py guess\s+{docs_pr}\b'
     show_command: false
-    run_scoped: true
   - kind: bash
     label: Saved Frances's grades
     pattern: 'draft_grade\.py frances\s+{docs_pr}\b'
-    run_scoped: true
+  - kind: run_marker
   - kind: checklist
 
 10:
@@ -330,9 +328,7 @@
   - kind: bash
     label: Ran the effort report
     pattern: 'effort\.py report\s+{docs_pr}\b'
-    run_scoped: true
   - kind: bash
     label: Saved Frances's check
     pattern: 'effort\.py verdict\s+{docs_pr}\b'
-    run_scoped: true
   - kind: checklist

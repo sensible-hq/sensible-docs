@@ -1212,8 +1212,8 @@ def experiment(world, label="no-style", skips=()):
 
 
 BLIND = "Saved Claude's blind iteration 0"
-GRADE_0 = "python3 scripts/docs_pr_metrics/draft_grade.py claude 9 {run}--iteration 0 --commit abc1234 a.md <<'EOF'\n" \
-          "{{\"grades\": [{{\"p\": 0.7}}]}}\nEOF"
+GRADE_0 = "python3 scripts/docs_pr_metrics/draft_grade.py claude 9 --iteration 0 --commit abc1234 a.md <<'EOF'\n" \
+          "{\"grades\": [{\"p\": 0.7}]}\nEOF"
 
 
 def at_step_6(world):
@@ -1234,61 +1234,82 @@ def test_the_template_is_a_main_run_with_no_skips(world):
     assert checklist["experiment"] is None and checklist["skips"] == []
 
 
-def test_an_experiments_saves_must_name_its_run(world):
-    at_step_6(world)
-    experiment(world)
-    world.say("2026-11-24T10:01:00Z", ("Bash", GRADE_0.format(run="")))
-    result = blind_result(world)
-    assert result["status"] == "missing"
-    assert "ran in the main run, not run `no-style`: pass `--run no-style`" in result["detail"]
-    world.say("2026-11-24T10:02:00Z", ("Bash", GRADE_0.format(run="--run other ")))
-    assert blind_result(world)["status"] == "missing"
-    world.say("2026-11-24T10:03:00Z", ("Bash", GRADE_0.format(run="--run no-style ")))
-    result = blind_result(world)
-    assert result["status"] == "pass" and result["link"].endswith(":4")
-    assert "0.7" not in json.dumps(result)
+MARKER = "The worktree's experiment marker matches the checklist's run"
 
 
-def test_the_environment_names_the_run_and_the_flag_wins(world):
+def docs_worktree(world, marker=None):
+    """The docs branch's worktree, `feature`, with an experiment marker committed in it if one is given."""
+    wt = world.repo.parent / "wt"
+    git(world.repo, "worktree", "add", "-q", str(wt), "-b", "feature")
+    if marker is not None:
+        (wt / ".claude").mkdir()
+        (wt / ".claude/experiment-run.json").write_text(json.dumps(
+            {"label": "no-style", "docs_pr": 9, "branch": "feature", "note": "is the style pass worth it?",
+             "skipped": [], **marker}))
+        git(wt, "add", ".")
+        git(wt, "commit", "-qm", "Start the experiment")
+    return wt
+
+
+def marker_result(world):
+    return {r["label"]: r for r in world.script("--step", "6")[1]["results"]}[MARKER]
+
+
+def test_an_experiments_saves_need_no_flag_when_the_marker_matches(world):
     at_step_6(world)
+    docs_worktree(world, {})
     experiment(world)
-    world.say("2026-11-24T10:01:00Z", ("Bash", "DOCS_EVAL_RUN=no-style " + GRADE_0.format(run="--run main ")))
-    assert blind_result(world)["status"] == "missing"  # the flag names the main run
-    world.say("2026-11-24T10:02:00Z", ("Bash", "export DOCS_EVAL_RUN=no-style && " + GRADE_0.format(run="")))
+    world.say("2026-11-24T10:01:00Z", ("Bash", GRADE_0))
     assert blind_result(world)["status"] == "pass"
+    result = marker_result(world)
+    assert result["status"] == "pass" and result["detail"] == "the marker names run `no-style`"
+    assert result["link"].endswith(".claude/experiment-run.json")
 
 
-def test_the_main_runs_saves_mustnt_name_a_run(world):
+def test_an_experiment_needs_its_marker(world):
     at_step_6(world)
-    world.say("2026-11-24T10:01:00Z", ("Bash", GRADE_0.format(run="--run no-style ")))
-    result = blind_result(world)
-    assert result["status"] == "missing" and "ran in run `no-style`, not the main run" in result["detail"]
-    world.say("2026-11-24T10:02:00Z", ("Bash", GRADE_0.format(run="")))
-    assert blind_result(world)["status"] == "pass"
+    experiment(world)
+    result = marker_result(world)
+    assert result["status"] == "missing" and "has no worktree to hold its marker" in result["detail"]
+    docs_worktree(world)
+    result = marker_result(world)
+    assert result["status"] == "missing" and "would save to the main run" in result["detail"]
 
 
-def test_an_experiments_regrades_must_name_its_run(world):
-    at_step_7(world)
+@pytest.mark.parametrize("marker,problem", [
+    ({"label": "other"}, "the marker says run `other`, the checklist `no-style`"),
+    ({"docs_pr": 10}, "the marker's docs PR is #10, the checklist's #9"),
+    ({"skipped": ["step 7: no Gemini review"]}, "the marker skips step 7, the checklist nothing"),
+    ({"branch": "elsewhere"}, "never leaves its experiment branch"),
+])
+def test_a_marker_that_doesnt_match_the_checklist_fails(world, marker, problem):
+    at_step_6(world)
+    docs_worktree(world, marker)
     experiment(world)
-    docs_commit(world, "draft", "2026-11-24T10:30:00Z")
-    feedback(world, 1, "fail", ["round-1-example-1"])
-    reviewed_at(world, 1, "2026-11-24T11:10:00+00:00")
-    respond(world, 1, {"round-1-example-1": "Changed: used the lender case (commit 1a2b3c4)"})
-    docs_commit(world, "revision", "2026-11-24T11:20:00Z")
-    regrade(world, 1, "2026-11-24T11:25:00Z")  # without the run: it saved to the main run's record
-    feedback(world, 2, "pass")
-    reviewed_at(world, 2, "2026-11-24T11:40:00+00:00")
-    fill_step_7(world, [1, 2], iterations=f"1 at `{head(world)}`")
-    experiment(world)
-    result = step_7_results(world)[REGRADES]
-    assert result["status"] == "missing" and result["detail"].endswith(", in run `no-style`")
-    world.say("2026-11-24T11:26:00Z", ("Bash", f"python3 scripts/docs_pr_metrics/draft_grade.py claude 9 --run "
-                                               f"no-style --iteration 1 --commit {head(world)} docs/a.md <<'EOF'\n"
-                                               "{\"grades\": []}\nEOF"))
-    world.say("2026-11-24T11:30:00Z", ("Bash", "python3 scripts/gemini_review/review.py 9 --engine-pr 4321 --round 2 "
-                                               "--run no-style"))
-    results = step_7_results(world)
-    assert all(r["status"] == "pass" for r in results.values()), results
+    result = marker_result(world)
+    assert result["status"] == "missing" and problem in result["detail"]
+
+
+def test_the_markers_skips_match_the_checklists(world):
+    at_step_6(world)
+    docs_worktree(world, {"skipped": ["Step 5 vale: the control", "full style pass: is it worth it?"]})
+    experiment(world, skips=[("full style pass", "is it worth it?"), ("step 5 vale", "the control")])
+    assert marker_result(world)["status"] == "pass"
+
+
+def test_the_main_runs_worktree_holds_no_marker(world):
+    at_step_6(world)
+    assert marker_result(world)["status"] == "pass"  # no worktree yet, so no marker
+    docs_worktree(world, {})
+    result = marker_result(world)
+    assert result["status"] == "missing" and "the checklist is the main run's" in result["detail"]
+
+
+def test_the_main_run_passes_with_an_unmarked_worktree(world):
+    at_step_6(world)
+    docs_worktree(world)
+    result = marker_result(world)
+    assert result["status"] == "pass" and result["detail"] == "the main run, and its worktree has no marker"
 
 
 def test_a_step_skipped_on_purpose_passes_its_gate_with_the_reason(world):

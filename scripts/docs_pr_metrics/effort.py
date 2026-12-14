@@ -17,10 +17,10 @@ pushes after each save. sensible-docs points it at a clone of fscelliott/sensibl
 
 Design: .claude/sessions/effort-report/design.md
 
-An experiment run, which re-runs the pipeline on a PR that already has a main run, passes `--run <label>` to
-report, guess, and verdict, or sets $DOCS_EVAL_RUN; the flag wins. Its record is records/runs/<label>/pr-<N>.json,
-apart from the main run's, and carries a `run` object; the report that starts it takes `--run-note`, what the
-experiment tests, and a `--skip` for each step or resource it skips on purpose. See runs.py.
+An experiment run re-runs the pipeline on a PR that already has a main run. report, guess, and verdict run in an
+experiment's worktree, which holds its marker, save to records/runs/<label>/pr-<N>.json, apart from the main run's,
+with a `run` object from the marker; elsewhere they save to the main run. Each save prints the run it saves to.
+`--run` overrides the marker, and is refused when they disagree. See runs.py.
 
 Usage:
   effort.py report <pr> [--replay]       measure, save the record, print the report
@@ -905,18 +905,16 @@ def measure(pr: int, repo: Path) -> dict:
     }
 
 
-def record_path(pr: int, run: str | None = None) -> Path:
-    return runs.record_path(store_dir(), pr, run)
+def record_path(pr: int, run: runs.Run | str | None = None) -> Path:
+    return runs.record_path(store_dir(), pr, runs.as_run(run).label)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     saving = argparse.ArgumentParser(add_help=False)
-    saving.add_argument("--run", help="an experiment run's label; else $DOCS_EVAL_RUN; `main` or none is the main run")
-    saving.add_argument("--run-note", help="what the experiment tests, on the report that starts the run's record")
-    saving.add_argument("--skip", action="append", default=[], help="a step or resource the run skips on purpose, "
-                                                                    "and why; repeatable")
+    saving.add_argument("--run", help="override the run the worktree's marker sets: a label, or `main`; refused "
+                                      "when it disagrees with the marker")
     r = sub.add_parser("report", parents=[saving])
     r.add_argument("pr", type=int)
     r.add_argument("--replay", action="store_true", help="answer only from recorded Jev responses")
@@ -940,23 +938,22 @@ def main(argv: list[str] | None = None) -> int:
                     for label, p in runs.all_records(store_dir()) if runs.wanted(label, only)]
             print(render_list(recs) if recs else "No records yet.", end="")
             return 0
-        run = runs.resolve(args.run)
-        if run is None and (args.run_note or args.skip):
-            runs.stamp({}, None, args.run_note, args.skip, args.pr)
+        run = runs.resolve(args.run, Path.cwd(), args.pr)
     except runs.RunError as e:
         raise SystemExit(f"effort.py: {e}")
 
     path = record_path(args.pr, run)
     check_private(store_dir())
+    print(runs.saving_line(run, args.pr))
     if args.cmd in ("guess", "verdict"):
         if not path.exists():
-            raise SystemExit(f"effort.py: no effort record for #{args.pr} in run {runs.name(run)}; run the report first")
+            raise SystemExit(f"effort.py: no effort record for #{args.pr} in {runs.name_of(run.label)}; run the "
+                             "report first")
         rec = json.loads(path.read_text())
-        if args.run_note or args.skip:
-            try:
-                runs.stamp(rec, run, args.run_note, args.skip, args.pr)
-            except runs.RunError as e:
-                raise SystemExit(f"effort.py: {e}")
+        try:
+            runs.stamp(rec, run, args.pr)
+        except runs.RunError as e:
+            raise SystemExit(f"effort.py: {e}")
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         if args.cmd == "guess":
             rec["guess"] = {"size": args.size, "why": args.why, "at": now}
@@ -965,12 +962,12 @@ def main(argv: list[str] | None = None) -> int:
         path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
         print(f"saved: #{args.pr} {'Claude guessed' if args.cmd == 'guess' else 'you sized it'} {args.size}")
         publish(store_dir(), runs.commit_message(
-            args.pr, run, f"{'Claude' if args.cmd == 'guess' else 'Frances'} sized it {args.size}"))
+            args.pr, run.label, f"{'Claude' if args.cmd == 'guess' else 'Frances'} sized it {args.size}"))
         return 0
 
     old = json.loads(path.read_text()) if path.exists() else {}
-    try:  # before measuring, so a run with no note is refused before the Jev calls
-        stamped = runs.stamp(old, run, args.run_note, args.skip, args.pr).get("run")
+    try:  # before measuring, so a record of another run is refused before the Jev calls
+        stamped = runs.stamp(old, run, args.pr).get("run")
     except runs.RunError as e:
         raise SystemExit(f"effort.py: {e}")
     recordings = str(store_dir() / "jev-recordings")
@@ -983,7 +980,7 @@ def main(argv: list[str] | None = None) -> int:
     path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
     print(render(rec), end="")
     print(f"\nRecord: {path}", file=sys.stderr)
-    publish(store_dir(), runs.commit_message(args.pr, run, "effort report"))
+    publish(store_dir(), runs.commit_message(args.pr, run.label, "effort report"))
     return 0
 
 
