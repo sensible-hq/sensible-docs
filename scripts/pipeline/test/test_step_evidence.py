@@ -946,6 +946,21 @@ def test_a_failed_round_needs_a_response_to_every_id_and_a_docs_commit(world):
     assert (result["status"], result["detail"]) == ("pass", "2 round(s), and the review ended")
 
 
+def test_a_revision_to_an_openapi_spec_counts_as_a_docs_commit(world):
+    at_step_7(world)
+    docs_commit(world, "draft", "2026-11-24T10:30:00Z")
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    respond(world, 1, {"round-1-example-1": "Changed: added the use case (commit 1a2b3c4)"})
+    (world.repo / "reference").mkdir(exist_ok=True)
+    (world.repo / "reference/openapi_extraction.json").write_text("{}\n")
+    git(world.repo, "add", "reference")
+    git(world.repo, "commit", "-qm", "Revise the spec",
+        env={"GIT_COMMITTER_DATE": "2026-11-24T11:30:00Z", "GIT_AUTHOR_DATE": "2026-11-24T11:30:00Z"})
+    feedback(world, 2, "pass")
+    fill_step_7(world, [1, 2])
+    assert "no docs commit between" not in rounds_result(world)["detail"]
+
+
 def reviewed_at(world, k, ts):
     path = world.repo / RUN_DIR / f"gemini-review-round-{k}.md"
     path.write_text(path.read_text().replace(f"Round: {k}\n", f"Round: {k}\nReviewed at: {ts}\n"))
