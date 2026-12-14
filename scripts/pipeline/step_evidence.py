@@ -15,9 +15,9 @@ passes, is skipped on purpose, or the step hasn't started, 1 when any check is m
 An experiment run's checklist names its label on an `Experiment run:` line, and lists what it skips on purpose under
 `Skipped on purpose:`, each a step (`step 7`), a resource (`vale`), or a resource in one step (`step 5 vale`), with
 its reason. Only in an experiment run, a step skipped on purpose counts as skipped, and a check of a resource skipped
-on purpose shows ⏭️ with the reason instead of running. A `run_scoped` command check, of a script that saves to the
-private repo, needs the command to name the checklist's run: `--run <label>` or `DOCS_EVAL_RUN=<label>` in an
-experiment run, and neither in the main run.
+on purpose shows ⏭️ with the reason instead of running. The scripts that save to the private repo take the run from
+the experiment marker in the worktree they run in, so a `run_marker` check proves the docs branch's worktree holds
+the marker for the checklist's run, and that the main run's holds none.
 """
 import argparse
 import fnmatch
@@ -36,13 +36,15 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "scripts/docs_pr_metrics"))
+import runs  # noqa: E402
+
 SPEC = REPO / ".claude/skills/pipeline-for-pr/evidence.yaml"
 TEMPLATE = SPEC.parent / "checklist-template.md"
 BASE = os.environ.get("PIPELINE_BASE_REF", "origin/v0")
 DOCS_REPO = os.environ.get("DOCS_REPO", "sensible-hq/sensible-docs")
 
 HEADER_RE = re.compile(r"^# Checklist: pipeline for sensible#(\d+)", re.M)
-LABEL_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")  # as scripts/docs_pr_metrics/runs.py checks it
 SKIP_ITEM_RE = re.compile(r"^- ([^:]+):\s*(.*)$")
 SKIP_WHAT_RE = re.compile(r"^step\s+(\d+)(?:\s+(.+))?$", re.I)
 STEP_RE = re.compile(r"^- \[([ xX])\] \*\*(\d+)\.\s*(.*?)\*\*")
@@ -125,7 +127,7 @@ def experiment_label(text: str) -> str | None:
     value = (header_value(text, "Experiment run") or "").strip("`").strip()
     if not value or value in ("none", "main"):
         return None
-    if not LABEL_RE.match(value):
+    if not runs.LABEL_RE.match(value):
         raise ValueError(f"`Experiment run: {value}` isn't a run label: lowercase letters, digits, and single hyphens")
     return value
 
@@ -186,22 +188,6 @@ def resource_skip(checklist: dict, step: int, resource: str | None) -> dict | No
         return None
     return next((s for s in checklist.get("skips", []) if s["resource"] == resource.lower()
                  and s["step"] in (None, step)), None)
-
-
-RUN_FLAG_RE = re.compile(r"--run(?:=|\s+)['\"]?([A-Za-z0-9-]+)")
-RUN_ENV_RE = re.compile(r"\bDOCS_EVAL_RUN=['\"]?([A-Za-z0-9-]*)")
-
-
-def command_run(command: str) -> str | None:
-    """The run a command saves to, as runs.py resolves it: `--run`, else DOCS_EVAL_RUN; None for the main run."""
-    flag = RUN_FLAG_RE.findall(command)
-    env = RUN_ENV_RE.findall(command)
-    value = flag[-1] if flag else (env[-1] if env else "")
-    return None if value in ("", "main") else value
-
-
-def run_name(label: str | None) -> str:
-    return f"run `{label}`" if label else "the main run"
 
 
 def current_step(checklist: dict) -> Step | None:
@@ -619,15 +605,7 @@ def check(c: dict, ctx: dict) -> Result:
 
         if kind == "bash":
             pattern = re.compile(fill(c["pattern"], checklist, regex=True))
-            hits = [e for e in events if e.kind == "bash" and pattern.search(executed_text(e.value))]
-            want = checklist.get("experiment")
-            hit = next((e for e in hits if not c.get("run_scoped") or command_run(executed_text(e.value)) == want),
-                       None)
-            if not hit and hits:
-                got = command_run(executed_text(hits[0].value))
-                return Result("missing", c["label"], f"ran in {run_name(got)}, not {run_name(want)}: "
-                              + (f"pass `--run {want}` or set `DOCS_EVAL_RUN={want}`" if want
-                                 else "leave off `--run` and `DOCS_EVAL_RUN`"), hits[0].link)
+            hit = next((e for e in events if e.kind == "bash" and pattern.search(executed_text(e.value))), None)
             if not hit:
                 return Result("missing", c["label"], f"no command matching `{pattern.pattern}` during this step")
             if c.get("show_command") is False:
@@ -724,6 +702,9 @@ def check(c: dict, ctx: dict) -> Result:
         if kind == "regrades":
             return regrades(c, ctx, events)
 
+        if kind == "run_marker":
+            return run_marker(c, ctx)
+
         if kind == "gate":
             # A later step can't proceed until the gated step's evidence all passes. The Stop hook blocks a reply
             # while a started step's gate fails; see design.md.
@@ -757,6 +738,45 @@ def check(c: dict, ctx: dict) -> Result:
         raise ValueError(f"unknown check kind {kind!r}")
     except Missing as e:
         return Result("unverified", c.get("label") or f"Read `{c.get('path')}`", str(e))
+
+
+def run_marker(c: dict, ctx: dict) -> Result:
+    """The scripts that save take the run from the marker in the worktree they run in, so the docs branch's worktree
+    must hold the marker for the checklist's `Experiment run:` label, with the same docs PR and skips on purpose, and
+    the main run's worktree must hold none."""
+    checklist, worktree = ctx["checklist"], ctx.get("worktree")
+    want = checklist.get("experiment")
+    label = c.get("label") or "The worktree's experiment marker matches the checklist's run"
+    if worktree is None:
+        if want:
+            return Result("missing", label, f"the experiment branch `{checklist['branch']}` has no worktree to hold "
+                                            "its marker")
+        return Result("pass", label, "the main run, and the docs branch has no worktree to hold a marker")
+    path = worktree / runs.MARKER
+    if not path.exists():
+        if want:
+            return Result("missing", label, f"no marker at `{path}`, so the scripts would save to the main run; the "
+                                            "experiment-run skill commits it")
+        return Result("pass", label, "the main run, and its worktree has no marker", str(worktree))
+    try:
+        marker = runs.read_marker(worktree)
+    except runs.RunError as e:
+        return Result("missing", label, str(e), str(path))
+    if not want:
+        return Result("missing", label, f"the checklist is the main run's, but `{path}` marks run "
+                                        f"`{marker['label']}`, so the scripts would save to that run", str(path))
+    problems = []
+    if marker["label"] != want:
+        problems.append(f"the marker says run `{marker['label']}`, the checklist `{want}`")
+    if checklist.get("docs_pr") and str(marker["docs_pr"]) != checklist["docs_pr"]:
+        problems.append(f"the marker's docs PR is #{marker['docs_pr']}, the checklist's #{checklist['docs_pr']}")
+    ours = sorted(s.split(":", 1)[0].strip().lower() for s in marker.get("skipped", []))
+    theirs = sorted(s["what"].lower() for s in checklist.get("skips", []))
+    if ours != theirs:
+        problems.append(f"the marker skips {', '.join(ours) or 'nothing'}, the checklist {', '.join(theirs) or 'nothing'}")
+    if problems:
+        return Result("missing", label, "; ".join(problems), str(path))
+    return Result("pass", label, f"the marker names run `{want}`", str(path))
 
 
 REVIEW_ID_RE = re.compile(r"^### (round-\d+-[a-z0-9-]+)\s*$", re.M)
@@ -849,20 +869,17 @@ def regrades(c: dict, ctx: dict, events: list) -> Result:
     if not texts:
         return Result("missing", label, "no Gemini review round has run")
     rounds, missing, links = sorted(texts), [], []
-    want = checklist.get("experiment")
     for k in rounds[:-1]:
         pattern = re.compile(fill(c["pattern"], checklist, regex=True).replace("{iteration}", str(k)))
         lo, hi = (parse_ts(round_header(texts[n], "Reviewed at") or "") for n in (k, k + 1))
         hit = next((e for e in events if e.kind == "bash" and pattern.search(executed_text(e.value))
-                    and in_window(e.ts, lo, hi)
-                    and (not c.get("run_scoped") or command_run(executed_text(e.value)) == want)), None)
+                    and in_window(e.ts, lo, hi)), None)
         if hit:
             links.append(hit.link)
         else:
             missing.append(f"iteration {k}, between round {k} and round {k + 1}")
     if missing:
-        return Result("missing", label, "no grade saved for " + "; ".join(missing)
-                      + (f", in {run_name(want)}" if want else ""))
+        return Result("missing", label, "no grade saved for " + "; ".join(missing))
     if not links:
         return Result("pass", label, "one round, so no revision to grade")
     return Result("pass", label, f"{len(links)} iteration(s), command not shown", links[-1])

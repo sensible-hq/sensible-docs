@@ -20,10 +20,11 @@ Outputs:
   - the feedback file, <session-dir>/gemini-review-round-<k>.md, which Claude revises from. Each item has a
     stable id that Claude's response file must answer. It carries no grades.
 
-An experiment run, which re-runs the pipeline on a PR that already has a main run, passes `--run <label>` or sets
-$DOCS_EVAL_RUN; the flag wins. Its record is draft-grades/records/runs/<label>/pr-<N>.json, its rounds and refusals
-are its own, and the script looks for its worktree on the docs branch's `-run-<label>` branch and its checklist by its
-`Experiment run:` line. See scripts/docs_pr_metrics/runs.py.
+The run comes from the docs worktree: a worktree that holds an experiment's marker, which the script uses when it's
+run from one, saves to that run's record, draft-grades/records/runs/<label>/pr-<N>.json, with its own rounds and
+refusals, and reads the checklist whose `Experiment run:` line names the label; any other worktree is the main run's.
+Each save prints the run it saves to. `--run` overrides the marker, is refused when they disagree, and without
+--worktree looks for the docs branch's `-run-<label>` worktree. See scripts/docs_pr_metrics/runs.py.
 
 The script prints only the round, pass or fail, and the feedback file's path, never a grade. It checks the grades
 grade-draft saved in the same record: round 1 needs Claude's blind iteration 0, so Gemini can't color it; round k > 1
@@ -35,7 +36,7 @@ GEMINI_PROJECT, GEMINI_LOCATION and GEMINI_MODEL override the defaults. Stdlib o
 
 Usage:
   review.py <docs-pr> --engine-pr <n> --round <k> [--worktree DIR] [--session-dir DIR] [--store DIR]
-            [--rubric FILE] [--no-grade-check] [--run LABEL [--run-note TEXT] [--skip TEXT]...]
+            [--rubric FILE] [--no-grade-check] [--run LABEL]
 
 The record store is --store, else $GEMINI_REVIEW_STORE, else draft-grades/ next to $DOCS_EFFORT_DIR. Exits 0 when
 the round passes, 1 when it fails, 2 on bad input or a refused round, 3 when Gemini's reply never validates or
@@ -130,18 +131,19 @@ def store_dir(explicit: Path | None) -> Path:
     return Path(effort).parent / "draft-grades" if effort else Path.home() / ".claude" / "draft-grades"
 
 
-def record_path(store: Path, pr: int, run: str | None = None) -> Path:
-    return runs.record_path(store, pr, run)
+def record_path(store: Path, pr: int, run: runs.Run | str | None = None) -> Path:
+    return runs.record_path(store, pr, runs.as_run(run).label)
 
 
-def load_record(store: Path, pr: int, run: str | None = None) -> dict:
+def load_record(store: Path, pr: int, run: runs.Run | str | None = None) -> dict:
     path = record_path(store, pr, run)
     return json.loads(path.read_text()) if path.exists() else {"pr": pr}
 
 
-def ref(pr: int, run: str | None) -> str:
+def ref(pr: int, run: runs.Run | str | None) -> str:
     """The PR as messages name it, with the run when it's an experiment's."""
-    return f"#{pr}" if run is None else f"#{pr} in run `{run}`"
+    label = runs.as_run(run).label
+    return f"#{pr}" if label is None else f"#{pr} in run `{label}`"
 
 
 def claude_iterations(record: dict) -> list[dict]:
@@ -163,12 +165,13 @@ def private_store():
     return check_private, publish
 
 
-def save_round(store: Path, pr: int, entry: dict, error: bool = False, run: str | None = None,
-               note: str | None = None, skips: list[str] | None = None) -> None:
+def save_round(store: Path, pr: int, entry: dict, error: bool = False, run: runs.Run | str | None = None) -> None:
+    run = runs.as_run(run)
     check_private, publish = private_store()
     check_private(store if store.is_dir() else store.parent)
+    print(runs.saving_line(run, pr))
     try:
-        record = runs.stamp(load_record(store, pr, run), run, note, skips, pr)
+        record = runs.stamp(load_record(store, pr, run), run, pr)
     except runs.RunError as e:
         raise Refused(str(e))
     gemini = record.setdefault("gemini", {"rounds": [], "errors": []})
@@ -183,7 +186,7 @@ def save_round(store: Path, pr: int, entry: dict, error: bool = False, run: str 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n")
     what = "failed to validate" if error else ("passed" if entry["passed"] else "failed")
-    publish(store, runs.commit_message(pr, run, f"Gemini review round {entry['round']} {what}"))
+    publish(store, runs.commit_message(pr, run.label, f"Gemini review round {entry['round']} {what}"))
 
 
 def prompt(name: str, **values) -> str:
@@ -204,6 +207,12 @@ def find_worktree(pr: int, label: str | None = None) -> Path:
         if f"branch refs/heads/{branch}" in block:
             return Path(block.splitlines()[0].removeprefix("worktree "))
     raise Refused(f"no worktree has the docs branch `{branch}`; pass --worktree")
+
+
+def marked_worktree(place: Path) -> Path | None:
+    """The worktree that holds `place`, when it holds an experiment's marker: the run's own docs worktree."""
+    root = runs.worktree_root(place)
+    return root if root is not None and (root / runs.MARKER).exists() else None
 
 
 def experiment_of(text: str) -> str | None:
@@ -296,7 +305,7 @@ def check_protocol(k: int, session: Path, worktree: Path) -> None:
         raise Refused(f"no docs commit since round {k - 1} reviewed {reviewed}; commit the revision first")
 
 
-def check_not_saved(store: Path, pr: int, k: int, run: str | None = None) -> None:
+def check_not_saved(store: Path, pr: int, k: int, run: runs.Run | str | None = None) -> None:
     if any(r.get("round") == k for r in load_record(store, pr, run).get("gemini", {}).get("rounds", [])):
         raise Refused(f"round {k} is already saved for {ref(pr, run)}, and saved rounds are never replaced; run "
                       f"round {k + 1}")
@@ -313,7 +322,8 @@ def is_ancestor(worktree: Path, older: str, newer: str) -> bool:
     return run(["git", "-C", str(worktree), "merge-base", "--is-ancestor", older, newer]).returncode == 0
 
 
-def check_grades(store: Path, pr: int, k: int, session: Path, worktree: Path, run: str | None = None) -> None:
+def check_grades(store: Path, pr: int, k: int, session: Path, worktree: Path,
+                 run: runs.Run | str | None = None) -> None:
     """Claude's grades come before each round, and Frances's after the last. Round 1 needs Claude's blind
     iteration 0. Round k > 1 needs iteration k - 1, Claude's grade of the revision: of the commit under review, or of
     a docs commit after the one round k - 1 reviewed."""
@@ -785,28 +795,26 @@ def main(argv: list[str] | None = None, poster=None) -> int:
     ap.add_argument("--rubric", type=Path)
     ap.add_argument("--no-grade-check", "--no-blind-check", dest="no_grade_check", action="store_true",
                     help="skip the checks of Claude's and Frances's grades, such as on a PR outside the pipeline")
-    ap.add_argument("--run", help="an experiment run's label; else $DOCS_EVAL_RUN; `main` or none is the main run")
-    ap.add_argument("--run-note", help="what the experiment tests, when this round starts the run's record")
-    ap.add_argument("--skip", action="append", default=[], help="a step or resource the run skips on purpose, and why")
+    ap.add_argument("--run", help="override the run the docs worktree's marker sets: a label, or `main`; refused "
+                                  "when it disagrees with the marker")
     args = ap.parse_args(argv)
     started, started_at = time.monotonic(), now()
     try:
         try:
-            label = runs.resolve(args.run)
+            wanted = runs.flag_label(args.run)
+            worktree = (args.worktree or marked_worktree(Path.cwd()) or find_worktree(args.docs_pr, wanted)).resolve()
+            this_run = runs.resolve(args.run, worktree, args.docs_pr)
+            # a record of another run is refused before Gemini is called
+            runs.stamp(load_record(store_dir(args.store), args.docs_pr, this_run), this_run, args.docs_pr)
         except runs.RunError as e:
             raise Refused(str(e))
-        worktree = (args.worktree or find_worktree(args.docs_pr, label)).resolve()
-        session = (args.session_dir or find_session_dir(worktree, args.engine_pr, label)).resolve()
+        session = (args.session_dir or find_session_dir(worktree, args.engine_pr, this_run.label)).resolve()
         store = store_dir(args.store)
         rubric = read_rubric(find_rubric(args.rubric, worktree))
         check_protocol(args.round, session, worktree)
         if not args.no_grade_check:
-            check_grades(store, args.docs_pr, args.round, session, worktree, label)
-        check_not_saved(store, args.docs_pr, args.round, label)
-        try:  # a round that would start the run's record needs the note before Gemini is called
-            runs.stamp(load_record(store, args.docs_pr, label), label, args.run_note, args.skip, args.docs_pr)
-        except runs.RunError as e:
-            raise Refused(str(e))
+            check_grades(store, args.docs_pr, args.round, session, worktree, this_run)
+        check_not_saved(store, args.docs_pr, args.round, this_run)
         pages = changed_pages(worktree)
         if not pages:
             raise Refused(f"no changed pages under docs/ against {BASE_REF}")
@@ -820,12 +828,11 @@ def main(argv: list[str] | None = None, poster=None) -> int:
         result = review(ctx, poster)
     except (ReviewFailed, ValueError) as e:
         save_round(store, args.docs_pr, {"round": args.round, "at": now(), "model": model_name(), "error": str(e),
-                                         "passed": False}, error=True, run=label, note=args.run_note,
-                   skips=args.skip)
+                                         "passed": False}, error=True, run=this_run)
         print(f"review.py: round {args.round} failed: {e}. No feedback file was written; rerun the round.",
               file=sys.stderr)
         return 3
-    previous = next((r for r in load_record(store, args.docs_pr, label).get("gemini", {}).get("rounds", [])
+    previous = next((r for r in load_record(store, args.docs_pr, this_run).get("gemini", {}).get("rounds", [])
                      if r["round"] == args.round - 1), None)
     result["timing"] = round_timing(started, started_at, result, previous)
     entry = build_round(ctx, result)
@@ -833,12 +840,12 @@ def main(argv: list[str] | None = None, poster=None) -> int:
     out = feedback_path(session, args.round)
     out.write_text(render_feedback(ctx, entry))
     try:
-        save_round(store, args.docs_pr, entry, run=label, note=args.run_note, skips=args.skip)
+        save_round(store, args.docs_pr, entry, run=this_run)
     except Refused as e:
         print(f"review.py: {e}", file=sys.stderr)
         return 2
     verdict = "passed" if entry["passed"] else "failed"
-    rounds = [r for r in load_record(store, args.docs_pr, label).get("gemini", {}).get("rounds", [])
+    rounds = [r for r in load_record(store, args.docs_pr, this_run).get("gemini", {}).get("rounds", [])
               if r["round"] <= args.round]
     print(f"Round {args.round} {verdict}. Feedback: {out}")
     print(timing_line(entry, rounds))

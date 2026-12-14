@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -427,43 +428,66 @@ def test_every_report_shows_both_sizes_even_before_either_is_given():
 
 # --- experiment runs --------------------------------------------------------------------------------------
 
-def test_a_runs_sizes_go_to_its_own_record(tmp_path, monkeypatch):
-    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path))
+GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+MARKER = {"label": "no-style", "docs_pr": 857, "branch": "docs-run-no-style", "note": "is the style pass worth it?",
+          "skipped": ["step 5 full style pass: the control"]}
+
+
+@pytest.fixture
+def marked(tmp_path, monkeypatch):
+    """Run from an experiment worktree that holds its marker, with the store in a scratch folder."""
+    wt = tmp_path / "wt"
+    (wt / ".claude").mkdir(parents=True)
+    subprocess.run(["git", "-C", str(wt), "init", "-q", "-b", MARKER["branch"]], check=True)
+    (wt / ".claude/experiment-run.json").write_text(json.dumps(MARKER))
+    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path / "store"))
+    monkeypatch.chdir(wt)
+    return wt
+
+
+def test_a_runs_sizes_go_to_its_own_record(marked, capsys):
     main, run = E.record_path(857), E.record_path(857, "no-style")
-    for path, rec in ((main, record()), (run, record(run={"label": "no-style", "started": "x", "note": "n",
+    for path, rec in ((main, record()), (run, record(run={"label": "no-style", "started": "x", "note": MARKER["note"],
                                                            "skipped": []}))):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(rec))
     before = main.read_bytes()
-    assert E.main(["guess", "857", "S", "one sitting", "--run", "no-style"]) == 0
-    monkeypatch.setenv("DOCS_EVAL_RUN", "no-style")
-    assert E.main(["verdict", "857", "M", "short"]) == 0
+    assert E.main(["guess", "857", "S", "one sitting"]) == 0
+    assert E.main(["verdict", "857", "M", "short", "--run", "no-style"]) == 0  # a flag that agrees is fine
+    assert "Saving to run `no-style`" in capsys.readouterr().out
     assert main.read_bytes() == before
     rec = json.loads(run.read_text())
     assert rec["guess"]["size"] == "S" and rec["verdict"]["size"] == "M" and rec["run"]["label"] == "no-style"
-    with pytest.raises(SystemExit, match="no effort record for #857 in run other"):
+    assert rec["run"]["skipped"] == MARKER["skipped"]  # the marker's skips are added
+    with pytest.raises(SystemExit, match="--run says run `other`"):
         E.main(["guess", "857", "S", "x", "--run", "other"])
     with pytest.raises(SystemExit, match="isn't a run label"):
         E.main(["guess", "857", "S", "x", "--run", "Bad"])
 
 
-def test_a_runs_report_needs_a_note_and_keeps_its_run_object(tmp_path, monkeypatch):
-    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path))
+def test_a_runs_report_takes_its_run_object_from_the_marker(marked, monkeypatch, capsys):
     monkeypatch.setattr(E, "measure", lambda pr, repo: record(guess=None))
-    with pytest.raises(SystemExit, match="--run-note"):
-        E.main(["report", "857", "--run", "no-style"])
-    assert E.main(["report", "857", "--run", "no-style", "--run-note", "is the style pass worth it?",
-                   "--skip", "step 5 full style pass: the control"]) == 0
+    with pytest.raises(SystemExit, match="docs #857, not #858"):
+        E.main(["report", "858"])
+    assert E.main(["report", "857"]) == 0
+    assert "Saving to run `no-style`" in capsys.readouterr().out
     path = E.record_path(857, "no-style")
     first = json.loads(path.read_text())["run"]
-    assert first["note"] == "is the style pass worth it?" and first["skipped"] == ["step 5 full style pass: the control"]
-    assert E.main(["guess", "857", "S", "x", "--run", "no-style"]) == 0
-    assert E.main(["report", "857", "--run", "no-style"]) == 0  # a rerun keeps the run object and the sizes
+    assert first["note"] == MARKER["note"] and first["skipped"] == MARKER["skipped"]
+    assert E.main(["guess", "857", "S", "x"]) == 0
+    assert E.main(["report", "857"]) == 0  # a rerun keeps the run object and the sizes
     rec = json.loads(path.read_text())
     assert rec["run"] == first and rec["guess"]["size"] == "S"
     assert not E.record_path(857).exists()
-    with pytest.raises(SystemExit, match="--run <label>"):
-        E.main(["report", "857", "--run-note", "a note for the main run"])
+
+
+def test_with_no_marker_a_save_goes_to_the_main_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("DOCS_EFFORT_DIR", str(tmp_path / "store"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(E, "measure", lambda pr, repo: record(guess=None))
+    assert E.main(["report", "857"]) == 0
+    assert "Saving to the main run" in capsys.readouterr().out
+    assert E.record_path(857).is_file() and "run" not in json.loads(E.record_path(857).read_text())
 
 
 def test_list_shows_and_filters_by_run(tmp_path, monkeypatch, capsys):
