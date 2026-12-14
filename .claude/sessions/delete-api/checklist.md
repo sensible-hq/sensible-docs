@@ -44,9 +44,10 @@ Tick an item only when its skill has run and Frances has replied to the report. 
 - [x] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
   - Iteration 0 commit: `4487415cf9d1`
 - [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
-  - Rounds: none. `review.py` refused round 1 with exit 2, "no changed pages under docs/ against origin/v0": this PR changes only `reference/openapi_extraction.json`. Waiting on Frances to skip the step or extend the script.
-  - Responses:
-  - Claude's iterations:
+  - Rounds: `.claude/sessions/delete-api/gemini-review-round-1.md`, `.claude/sessions/delete-api/gemini-review-round-2.md`, `.claude/sessions/delete-api/gemini-review-round-3.md`
+  - Responses: `.claude/sessions/delete-api/gemini-review-round-1-response.md`, `.claude/sessions/delete-api/gemini-review-round-2-response.md`
+  - Claude's iterations: iteration 1 on `8ce769e43`, iteration 2 on `e0ade66eb`
+  - Run on `review.py` from the tooling branch `gemini-review-spec` (sensible-docs#893), which adds OpenAPI specs to the reviewed draft; the version on `v0` refuses a spec-only PR.
 - [ ] **8. Frances grades the final draft** (`grade-draft frances`)
   - Claude's guess saved:
   - Frances's grades saved, and the commit she graded:
