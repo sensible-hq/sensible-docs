@@ -1,0 +1,14 @@
+{
+  "id": "3fdee62d-c4ae-4b57-a47b-e0d102dc7b6a",
+  "status": "FAILED",
+  "types": [
+    "exp_fperr_nofp"
+  ],
+  "segment_documents_with": "fingerprints",
+  "fallback_type": null,
+  "errors": null,
+  "error": "No document type in this portfolio has fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM",
+  "page_count": null,
+  "request_status": 200,
+  "documents": []
+}

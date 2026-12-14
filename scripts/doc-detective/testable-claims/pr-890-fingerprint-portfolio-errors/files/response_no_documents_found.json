@@ -1,0 +1,18 @@
+{
+  "id": "b75f64b8-1f52-42d1-8c02-823bc35355fd",
+  "status": "COMPLETE",
+  "types": [
+    "exp_fperr_mixed"
+  ],
+  "segment_documents_with": "fingerprints",
+  "fallback_type": null,
+  "errors": [
+    {
+      "documentType": "exp_fperr_mixed",
+      "error": "Configuration any_insurer has no fingerprints, so it cannot match any page when segmenting documents with fingerprints; add fingerprints or segment documents with LLM"
+    }
+  ],
+  "error": null,
+  "page_count": 4,
+  "documents": []
+}

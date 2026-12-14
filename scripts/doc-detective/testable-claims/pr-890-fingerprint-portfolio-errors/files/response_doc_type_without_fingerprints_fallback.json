@@ -1,0 +1,40 @@
+{
+  "id": "64b44f20-c938-466b-92e7-63e244df2bd1",
+  "status": "COMPLETE",
+  "types": [
+    "fixture_fallback_auto_insurance_quotes",
+    "exp_fperr_nofp",
+    "fixture_fallback_loss_run_reports"
+  ],
+  "segment_documents_with": "fingerprints",
+  "fallback_type": "exp_fperr_nofp",
+  "errors": [],
+  "error": null,
+  "page_count": 4,
+  "documents": [
+    {
+      "documentType": "exp_fperr_nofp",
+      "configuration": "any_insurer",
+      "startPage": 0,
+      "endPage": 0
+    },
+    {
+      "documentType": "fixture_fallback_auto_insurance_quotes",
+      "configuration": "fixture_anyco",
+      "startPage": 1,
+      "endPage": 1
+    },
+    {
+      "documentType": "exp_fperr_nofp",
+      "configuration": "any_insurer",
+      "startPage": 2,
+      "endPage": 2
+    },
+    {
+      "documentType": "fixture_fallback_loss_run_reports",
+      "configuration": "fixture_acme",
+      "startPage": 3,
+      "endPage": 3
+    }
+  ]
+}
