@@ -26,11 +26,12 @@ Each step lists its checks in `.claude/skills/pipeline-for-pr/evidence.yaml`. A 
 | `checklist` | Every field under the step in the checklist has a value. | The checklist `path:line` of each empty field |
 | `review_rounds` | The Gemini review's round files in the checklist's folder show a finished review: rounds numbered from 1, each with a feedback file; each failed round before the last allowed one (`max_rounds`, 3) answered by a response file with a `Changed:` and a commit, or a `Disagree:` and a reason, under every feedback id; a docs commit between each failed round's reviewed commit and the next round's; and an end, either a passing last round or a failed last allowed round. Its detail gives the round count, not pass or fail, which Frances shouldn't see before she grades. | The last round's feedback file |
 | `regrades` | For each round `k` that has a round `k + 1`, a command matching `pattern`, with `{iteration}` filled in as `k`, ran in the step's window between the two rounds' `Reviewed at:` times: Claude's grade of the revision, `draft_grade.py claude ... --iteration k`. The command isn't shown, because it carries grades. | The transcript `file:line` of the last grade |
+| `run_marker` | The docs branch's worktree holds the experiment marker for the checklist's run, with its label, docs PR, and skips on purpose, or, in the main run, no marker. See "Experiment runs" below. | The marker file |
 | `gate` | Every check of an earlier step, `step`, passes, or that step is skipped, with its reason shown. A later step can't proceed until then; see "The gate" below. | The gated step's line in the checklist |
 
 Paths and patterns take placeholders: `{engine_pr}`, `{docs_pr}`, and `{branch}` from the checklist header, and `{field:Name}`, each path in backticks in the checklist field with that name. A `file` check's `root` is `main`, `worktree`, or `any`, which looks in the worktree, then the main checkout, for files that move into the worktree at step 4, such as the briefs.
 
-A check passes, fails, or is **unverified**: its inputs don't exist yet (no docs PR number before step 4) or `gh` failed. Unverified is shown, never counted as a pass.
+A check passes, fails, or is **unverified**: its inputs don't exist yet (no docs PR number before step 4) or `gh` failed. Unverified is shown, never counted as a pass. In an experiment run, a check can also be **skipped on purpose**, shown as ⏭️ with its reason, which counts as a pass; see "Experiment runs" below.
 
 ## Handoffs
 
@@ -55,6 +56,17 @@ Steps 6 to 8 grade the draft in the order `design/gemini-review/design.md` descr
 Step 6's evidence is a read of `grade-draft/SKILL.md` and the `draft_grade.py claude <docs-pr> ... --iteration 0` command, shown without its text. Step 7's is the `review.py` command, matched on the command that ran, each round's feedback file in the `Rounds:` field and a full read of it, a `review_rounds` check of the files, and a `regrades` check that Claude graded each revision before the next round. Step 7 reads `grade-draft/SKILL.md` again for each re-grade; that doesn't move a window, because step 6's window opened at its own first read, and step 8's opens at `grade-draft/frances.md`, which only step 8 reads. Step 8's evidence is that read, the `draft_grade.py guess` command, shown without its text, and the `draft_grade.py frances` command.
 
 Two steps gate the steps after them. Steps 8 to 11 each start with a `gate` check on step 7, and steps 9 to 11 also have one on step 8, so their blocks show ❌ while either step's evidence fails. The `Stop` hook also blocks every stop while a step with a failing gate has begun: the current step once it has started, or a later step whose skill was read or whose fields were filled without the gated step being ticked. Showing the block doesn't clear the gate, as it does for a missing block; finishing the gated step does. As with every `Stop` block, the hook lets the second stop of a turn through, so a run that needs Frances can stop and say so. A step skipped with a `Skipped:` reason passes the gate, and the reason shows in the block; the pipeline tells Claude never to skip step 7 or 8 on its own.
+
+## Experiment runs
+
+An experiment run, which the `experiment-run` skill sets up, re-runs the pipeline on a PR that already has a main run, with its own branch, worktree, and checklist, and its records apart from the main run's. Its checklist names its label on an `Experiment run:` line and lists its controls under `Skipped on purpose:`, one `- <what>: <reason>` line each, before step 1. The checker reads both, and honors the skips only when the label is set, so a main run can't skip a step as a control.
+
+- **A step skipped on purpose**, `step 7`, counts as skipped: it isn't the current step, a `gate` on it shows ⏭️ with the reason, and `--step 7` gives one ⏭️ line. Claude still can't skip step 7 or 8 on its own: only Frances chooses an experiment's skips.
+- **A resource skipped on purpose**, such as `vale`, or `step 5 vale` for one step, matches the checks that carry that `resource:` in `evidence.yaml`. Each shows ⏭️ with the reason instead of running. The resources are notion search, slack search, full style pass, vale, and jev judge. A name that matches no check changes nothing, so a typo shows as the check's ❌.
+- **`run_marker` checks**, in the steps that save grades, prove the scripts saved to the checklist's run. The scripts take the run from the marker in the worktree they run in, so the check reads `.claude/experiment-run.json` in the docs branch's worktree: in an experiment run it must exist and name the checklist's label, docs PR, and skips on purpose; in the main run there must be none. The checker doesn't look at the commands: no command carries a run label.
+- **`experiment_skip` checks** don't apply to an experiment run, and show ⏭️ with the reason given. Step 4's `pr_body` check is one: an experiment pushes its branch and opens no PR.
+
+The checklist's `Docs PR:` is the main run's docs PR, because the records are kept under its number, and `Docs branch:` is the experiment's branch, so `commit` checks and the worktree come from the run's own branch.
 
 ## The hook
 

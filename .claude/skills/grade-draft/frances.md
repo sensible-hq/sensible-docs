@@ -4,7 +4,7 @@ The last grade of a draft, after every other grader. This invocation always stop
 
 ## Step 1 — Save your guess of her grades
 
-The final draft is the docs PR's head commit. If you changed `docs/` after your latest iteration, grade the new commit first with the `claude` invocation in `SKILL.md`, as the next iteration. Then guess what Frances will answer to each of the five questions, and save the guess; it goes with your latest iteration:
+The final draft is the head commit of the docs worktree you graded in. If you changed `docs/` after your latest iteration, grade the new commit first with the `claude` invocation in `SKILL.md`, as the next iteration. Then guess what Frances will answer to each of the five questions, and save the guess; it goes with your latest iteration:
 
 ```bash
 python3 scripts/docs_pr_metrics/draft_grade.py guess <N> <<'EOF'
@@ -24,4 +24,4 @@ Give her the branch link to each changed page, then the five questions from `pyt
 python3 scripts/docs_pr_metrics/draft_grade.py frances <N> --commit <head-commit> <p1> <p2> <p3> <p4> <p5> <her note, in her words>
 ```
 
-`<head-commit>` is the docs PR's head commit when you asked; if she says she graded another, use hers. If she answers in another form, confirm your reading of it in one line before saving. After the save, show this PR's rows from `list`: each of your iterations, each other grader's grades, and your guess, beside her grade, with the deltas. Her note is the useful data where a delta is large; don't argue with it.
+`<head-commit>` is that worktree's head commit when you asked; if she says she graded another, use hers. If she answers in another form, confirm your reading of it in one line before saving. After the save, show this PR's rows from `list`: each of your iterations, each other grader's grades, and your guess, beside her grade, with the deltas. Her note is the useful data where a delta is large; don't argue with it.

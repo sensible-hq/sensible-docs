@@ -1102,3 +1102,200 @@ def test_a_skipped_gemini_review_passes_the_gate_with_its_reason(world):
     _, out = world.script("--step", "8")
     result = {r["label"]: r for r in out["results"]}[GATE]
     assert result["status"] == "pass" and "no gcloud login" in result["detail"]
+
+
+# --- experiment runs ----------------------------------------------------------------------------------------
+
+def experiment(world, label="no-style", skips=()):
+    """Turn the checklist into an experiment run's: its label, and its skips on purpose under the header."""
+    text = world.checklist.read_text().replace("Experiment run: none", f"Experiment run: {label}", 1)
+    text = text.replace("Skipped on purpose: none",
+                        "Skipped on purpose:" + "".join(f"\n- {what}: {why}" for what, why in skips), 1)
+    world.checklist.write_text(text)
+
+
+BLIND = "Saved Claude's blind iteration 0"
+GRADE_0 = "python3 scripts/docs_pr_metrics/draft_grade.py claude 9 --iteration 0 --commit abc1234 a.md <<'EOF'\n" \
+          "{\"grades\": [{\"p\": 0.7}]}\nEOF"
+
+
+def at_step_6(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/grade-draft/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3, 4, 5), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+
+
+def blind_result(world):
+    _, out = world.script("--step", "6")
+    return {r["label"]: r for r in out["results"]}[BLIND]
+
+
+def test_the_template_is_a_main_run_with_no_skips(world):
+    sys.path.insert(0, str(SCRIPT.parent))
+    import step_evidence as se
+    assert se.experiment_label(TEMPLATE) is None and se.deliberate_skips(TEMPLATE) == []
+    checklist = se.parse_checklist(world.checklist)
+    assert checklist["experiment"] is None and checklist["skips"] == []
+
+
+MARKER = "The worktree's experiment marker matches the checklist's run"
+
+
+def docs_worktree(world, marker=None):
+    """The docs branch's worktree, `feature`, with an experiment marker committed in it if one is given."""
+    wt = world.repo.parent / "wt"
+    git(world.repo, "worktree", "add", "-q", str(wt), "-b", "feature")
+    if marker is not None:
+        (wt / ".claude").mkdir()
+        (wt / ".claude/experiment-run.json").write_text(json.dumps(
+            {"label": "no-style", "docs_pr": 9, "branch": "feature", "note": "is the style pass worth it?",
+             "skipped": [], **marker}))
+        git(wt, "add", ".")
+        git(wt, "commit", "-qm", "Start the experiment")
+    return wt
+
+
+def marker_result(world):
+    return {r["label"]: r for r in world.script("--step", "6")[1]["results"]}[MARKER]
+
+
+def test_an_experiments_saves_need_no_flag_when_the_marker_matches(world):
+    at_step_6(world)
+    docs_worktree(world, {})
+    experiment(world)
+    world.say("2026-11-24T10:01:00Z", ("Bash", GRADE_0))
+    assert blind_result(world)["status"] == "pass"
+    result = marker_result(world)
+    assert result["status"] == "pass" and result["detail"] == "the marker names run `no-style`"
+    assert result["link"].endswith(".claude/experiment-run.json")
+
+
+def test_an_experiment_needs_its_marker(world):
+    at_step_6(world)
+    experiment(world)
+    result = marker_result(world)
+    assert result["status"] == "missing" and "has no worktree to hold its marker" in result["detail"]
+    docs_worktree(world)
+    result = marker_result(world)
+    assert result["status"] == "missing" and "would save to the main run" in result["detail"]
+
+
+@pytest.mark.parametrize("marker,problem", [
+    ({"label": "other"}, "the marker says run `other`, the checklist `no-style`"),
+    ({"docs_pr": 10}, "the marker's docs PR is #10, the checklist's #9"),
+    ({"skipped": ["step 7: no Gemini review"]}, "the marker skips step 7, the checklist nothing"),
+    ({"branch": "elsewhere"}, "never leaves its experiment branch"),
+])
+def test_a_marker_that_doesnt_match_the_checklist_fails(world, marker, problem):
+    at_step_6(world)
+    docs_worktree(world, marker)
+    experiment(world)
+    result = marker_result(world)
+    assert result["status"] == "missing" and problem in result["detail"]
+
+
+def test_the_markers_skips_match_the_checklists(world):
+    at_step_6(world)
+    docs_worktree(world, {"skipped": ["Step 5 vale: the control", "full style pass: is it worth it?"]})
+    experiment(world, skips=[("full style pass", "is it worth it?"), ("step 5 vale", "the control")])
+    assert marker_result(world)["status"] == "pass"
+
+
+def test_the_main_runs_worktree_holds_no_marker(world):
+    at_step_6(world)
+    assert marker_result(world)["status"] == "pass"  # no worktree yet, so no marker
+    docs_worktree(world, {})
+    result = marker_result(world)
+    assert result["status"] == "missing" and "the checklist is the main run's" in result["detail"]
+
+
+def test_the_main_run_passes_with_an_unmarked_worktree(world):
+    at_step_6(world)
+    docs_worktree(world)
+    result = marker_result(world)
+    assert result["status"] == "pass" and result["detail"] == "the main run, and its worktree has no marker"
+
+
+def test_a_step_skipped_on_purpose_passes_its_gate_with_the_reason(world):
+    finish_step_7(world)
+    feedback(world, 1, "fail", ["round-1-example-1"])  # step 7's evidence would fail, but it's skipped on purpose
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    experiment(world, skips=[("step 7", "does the draft grade as well without Gemini?")])
+    code, out = world.script()
+    assert out["step"] == 8  # step 7 isn't the current step
+    gate = {r["label"]: r for r in out["results"]}[GATE]
+    assert gate["status"] == "skipped" and "on purpose: does the draft grade as well" in gate["detail"]
+    step_7_line = next(n for n, l in enumerate(world.checklist.read_text().splitlines(), 1) if "**7. Gemini" in l)
+    assert gate["link"] == f"{world.checklist}:{step_7_line}"
+    code, out = world.script("--step", "7")
+    assert code == 0 and statuses(out) == [("Step skipped on purpose", "skipped")]
+    assert out["results"][0]["detail"] == "on purpose: does the draft grade as well without Gemini?"
+
+
+def test_the_main_run_ignores_skips_on_purpose(world):
+    finish_step_7(world)
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    experiment(world, label="none", skips=[("step 7", "I said so")])
+    _, out = world.script()
+    assert out["step"] == 7 and any(s == "missing" for _, s in statuses(out))
+
+
+def test_a_skip_needs_a_reason(world):
+    finish_step_7(world)
+    feedback(world, 1, "fail", ["round-1-example-1"])
+    experiment(world, skips=[("step 7", "")])
+    _, out = world.script()
+    assert out["step"] == 7
+
+
+def drafting_in_an_experiment(world):
+    world.say("2026-11-24T09:00:00Z", ("Read", "/r/.claude/skills/research-feature/SKILL.md"))
+    world.say("2026-11-24T09:30:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
+    world.say("2026-11-24T10:00:00Z", ("Read", UPDATE_DOCS))
+    world.write_checklist(ticked=(1, 2, 3, 4), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+
+
+def test_a_resource_skipped_on_purpose_shows_its_reason_in_place_of_its_check(world):
+    drafting_in_an_experiment(world)
+    experiment(world, skips=[("step 5 vale", "the control"), ("full style pass", "is the pass worth it?")])
+    code, out = world.script("--step", "5")
+    result = {r["label"]: r for r in out["results"]}
+    assert result["Ran Vale on the changed pages"]["status"] == "skipped"
+    assert result["Ran Vale on the changed pages"]["detail"] == "vale skipped on purpose: the control"
+    assert result["Ran the Jev judge"]["status"] == "missing"  # not skipped, so it still has to run
+    style = [r for label, r in result.items() if "style-guide" in label or "editorial" in label or "revise-doc" in label]
+    assert len(style) == 3 and all(r["status"] == "skipped" for r in style)
+    _, out = world.script("--step", "4")  # a resource named without a step is skipped in every step that uses it
+    assert dict(statuses(out))["Read every style guide in `.claude/style-guide/`"] == "skipped"
+
+
+def test_a_resource_skipped_in_one_step_still_runs_in_others(world):
+    drafting_in_an_experiment(world)
+    experiment(world, skips=[("step 4 full style pass", "the control")])
+    _, out = world.script("--step", "5")
+    assert dict(statuses(out))["Read every style guide in `.claude/style-guide/`"] == "missing"
+
+
+def test_an_experiment_opens_no_docs_pr(world):
+    world.say("2026-11-24T10:00:00Z", ("Read", "/r/.claude/skills/create-docs-example/SKILL.md"))
+    world.write_checklist(ticked=(1, 2, 3), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    experiment(world)
+    _, out = world.script()
+    result = {r["label"]: r for r in out["results"]}["Docs PR body lists the engine PR"]
+    assert result["status"] == "skipped" and "opens no PR" in result["detail"]
+
+
+def test_a_bad_label_on_the_checklist_is_bad_input(world):
+    experiment(world, label="No Style")
+    code, out = world.script()
+    assert code == 2
+
+
+def test_the_hook_doesnt_block_on_a_gate_skipped_on_purpose(world):
+    at_step_7(world)
+    world.write_checklist(ticked=(1, 2, 3, 4, 5, 6), header={"Docs branch": "feature", "Docs PR": "sensible-docs#9"})
+    experiment(world, skips=[("step 7", "no Gemini review")])
+    world.say("2026-11-24T13:00:00Z", ("Read", FRANCES))
+    decision = world.hook()
+    assert decision is None or "blocked" not in decision["reason"]
+    block = world.script()[1]
+    assert {r["label"]: r for r in block["results"]}[GATE]["status"] == "skipped"

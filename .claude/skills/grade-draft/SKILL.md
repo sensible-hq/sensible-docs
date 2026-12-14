@@ -5,7 +5,7 @@ argument-hint: "claude <docs-pr-number> [--iteration <k>] | frances <docs-pr-num
 allowed-tools: Bash(python3 scripts/docs_pr_metrics/draft_grade.py:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(git diff:*), Bash(git rev-parse:*), Read, Glob, Grep
 ---
 
-Frances's grades are the control, and every other grade is the experiment, so she grades last and sees no other grade first. The script saves each grade to `draft-grades/records/pr-<N>.json` in the private repo `fscelliott/sensible-docs-private`, next to `DOCS_EFFORT_DIR`, and commits and pushes after each save. Every save adds to the record; no grade replaces an earlier one. If the script says the push failed, tell her. The record's format is in `design/grade-draft/design.md`.
+Frances's grades are the control, and every other grade is the experiment, so she grades last and sees no other grade first. The script saves each grade to `draft-grades/records/pr-<N>.json` in the private repo `fscelliott/sensible-docs-private`, next to `DOCS_EFFORT_DIR`, and commits and pushes after each save. Every save adds to the record; no grade replaces an earlier one. The script picks the run to save to from the worktree it runs in, and prints it. If the script says the push failed, tell her. The record's format is in `design/grade-draft/design.md`.
 
 Parse **$ARGUMENTS**:
 - `claude <N> [--iteration <k>]`: follow "Claude grades" below. `k` is 0 unless given.
@@ -22,7 +22,7 @@ Iteration 0 is your blind grade of the draft as you wrote it, before any review.
 
 ### Step 1 — Read the draft
 
-Find the docs PR's changed pages under `docs/` with `gh pr view <N> --json files,headRefName`, and read each page in full on the PR branch, with its diff against `v0`. Read the engine PR the docs PR cites, and its brief in `.claude/briefs/` if one exists, so you know the feature's purpose and its readers. Grade the draft as it stands, not the work it took or the feedback it answered. Don't read your earlier iterations' grades or any other grader's from the record: each iteration is graded fresh.
+Read the draft in the docs worktree you're working in, or else in the worktree of the docs PR's branch, which `gh pr view <N> --json headRefName` names. Find the changed pages under `docs/` with `git diff --name-only origin/v0...HEAD -- docs/` there, and read each page in full, with its diff against `v0`. Read the engine PR the docs PR cites, and its brief in `.claude/briefs/` if one exists, so you know the feature's purpose and its readers. Grade the draft as it stands, not the work it took or the feedback it answered. Don't read your earlier iterations' grades or any other grader's from the record: each iteration is graded fresh.
 
 ### Step 2 — Grade it and save
 
