@@ -143,7 +143,7 @@ Update the `# Examples` section of the target doc page. Follow these conventions
 
 **Intro:** One short paragraph (2–4 sentences) describing what the example shows and why. Use a bullet list if there are multiple distinct things happening in the config (for example, two preprocessors doing different things). Reference the actual document type (for example, "academic transcript", "insurance quote") not just "a document".
 
-**Config block:** Use ` ```json ` fenced code blocks. Add `/* inline comments */` (JSON5 style) to label each significant section or preprocessor — this repo supports JSON5. Comments should explain the *why*, not just restate the key name.
+**Config block:** Use ` ```json ` fenced code blocks. Add `/* inline comments */` (JSON5 style) to label each significant section or preprocessor — this repo supports JSON5. Comments should explain the *why*, not just restate the key name. If the config arrives already commented, for example by `json5-commenter` with the canonical comments from the comment reference, keep every existing comment as it is. Add an explanatory comment only where the existing ones don't explain a choice the config makes, and never replace or reword one.
 
 **Example document section:**
 

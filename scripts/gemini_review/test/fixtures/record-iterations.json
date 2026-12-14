@@ -1,0 +1,91 @@
+{
+  "pr": 9,
+  "rubric": "draft-grade-v2",
+  "pages": [
+    "docs/batch.md"
+  ],
+  "claude": {
+    "iterations": [
+      {
+        "iteration": 0,
+        "at": "2026-12-09T23:02:18+00:00",
+        "commit": "0000000",
+        "rubric": "draft-grade-v2",
+        "pages": [
+          "docs/batch.md"
+        ],
+        "grades": [
+          {
+            "q": "information architecture",
+            "p": 0.5,
+            "why": "a"
+          },
+          {
+            "q": "example",
+            "p": 0.5,
+            "why": "b"
+          },
+          {
+            "q": "purpose",
+            "p": 0.5,
+            "why": "c"
+          },
+          {
+            "q": "gaps",
+            "p": 0.5,
+            "why": "d"
+          },
+          {
+            "q": "size",
+            "p": 0.5,
+            "why": "e"
+          }
+        ]
+      },
+      {
+        "iteration": 1,
+        "at": "2026-12-09T23:02:18+00:00",
+        "commit": "1111111",
+        "rubric": "draft-grade-v2",
+        "pages": [
+          "docs/batch.md"
+        ],
+        "grades": [
+          {
+            "q": "information architecture",
+            "p": 0.5,
+            "why": "a"
+          },
+          {
+            "q": "example",
+            "p": 0.5,
+            "why": "b"
+          },
+          {
+            "q": "purpose",
+            "p": 0.5,
+            "why": "c"
+          },
+          {
+            "q": "gaps",
+            "p": 0.5,
+            "why": "d"
+          },
+          {
+            "q": "size",
+            "p": 0.5,
+            "why": "e"
+          }
+        ],
+        "guess": [
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "guess_at": "2026-12-09T23:02:18+00:00"
+      }
+    ]
+  }
+}

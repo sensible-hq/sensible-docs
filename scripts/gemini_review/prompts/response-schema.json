@@ -1,0 +1,83 @@
+{
+  "type": "OBJECT",
+  "properties": {
+    "questions": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "key": {
+            "type": "STRING",
+            "enum": []
+          },
+          "case_against": {
+            "type": "STRING",
+            "description": "The strongest case that the answer is no"
+          },
+          "probability": {
+            "type": "NUMBER",
+            "description": "Calibrated probability that the answer is yes"
+          },
+          "could_not_judge": {
+            "type": "STRING",
+            "description": "What you were missing, or empty"
+          },
+          "feedback": {
+            "type": "ARRAY",
+            "items": {
+              "type": "OBJECT",
+              "properties": {
+                "quote": {
+                  "type": "STRING",
+                  "description": "The draft's line, verbatim"
+                },
+                "problem": {
+                  "type": "STRING"
+                },
+                "fix": {
+                  "type": "STRING",
+                  "description": "The concrete change: replacement text, or what to add and where"
+                }
+              },
+              "required": [
+                "quote",
+                "problem",
+                "fix"
+              ]
+            }
+          }
+        },
+        "required": [
+          "key",
+          "case_against",
+          "probability",
+          "could_not_judge",
+          "feedback"
+        ]
+      }
+    },
+    "brief_disagreements": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "brief": {
+            "type": "STRING",
+            "description": "The brief's line, verbatim"
+          },
+          "why": {
+            "type": "STRING"
+          }
+        },
+        "required": [
+          "brief",
+          "why"
+        ]
+      }
+    }
+  },
+  "required": [
+    "questions",
+    "brief_disagreements"
+  ]
+}

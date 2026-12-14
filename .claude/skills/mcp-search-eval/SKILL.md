@@ -34,7 +34,7 @@ The baseline scores in this skill and in `results-table.md` are **Claude-assigne
 
 ## Context
 
-- **Question bank:** `sessions/mcp-search-eval/questions.md` (15 beginner + 15 expert)
+- **Question bank:** `evals/mcp-search/questions.md` (15 beginner + 15 expert)
 - **Results dir:** `sessions/mcp-search-eval/results/` (in the `mcp-search-eval` worktree at `~/GitHub/sensible-docs-mcp-search-eval/`)
 - **Results table:** `sessions/mcp-search-eval/results/results-table.md`
 - **PR:** https://github.com/sensible-hq/sensible-docs/pull/680

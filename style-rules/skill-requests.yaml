@@ -79,7 +79,25 @@
   expect: research-feature
 - request: 'Who asked for capped extraction errors, and what problem does it solve for them?'
   expect: research-feature
+- request: 'The last pipeline run kept adapting step 2 and the evidence checker missed its reads; fix the pipeline so the next run does better'
+  expect: update-pipeline
+- request: 'Change pipeline-for-pr so a step''s evidence also checks the style pass, and update the checker and its tests'
+  expect: update-pipeline
 - request: 'Fix the typo in the README'
   expect: none
 - request: 'What does the Fingerprint parameter do?'
   expect: none
+- request: 'Have Gemini review the draft in docs PR 884 and send it back to you with its feedback'
+  expect: gemini-review
+- request: 'Run the Gemini review rounds on sensible-docs#879 and revise until it passes or stops for me'
+  expect: gemini-review
+- request: 'grade the first draft of docs PR 878'
+  expect: grade-draft
+- request: 'I want to rate how good this draft is on the rubric before I edit it'
+  expect: grade-draft
+- request: 'the Gemini review is done, I am ready to grade the final draft of docs PR 878'
+  expect: grade-draft
+- request: 'I''m running an experiment: rerun sensible#3609 without the full style pass and keep its grades separate from the first run'
+  expect: experiment-run
+- request: 'As a control, redo docs PR 885 with no Gemini review, then compare its grades with the main run'
+  expect: experiment-run

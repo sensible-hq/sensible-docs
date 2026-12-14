@@ -1,0 +1,93 @@
+[
+  {
+    "functionDeclarations": [
+      {
+        "name": "read_file",
+        "description": "Read a file in the docs repo worktree, with line numbers. Paths are relative to the repo root, such as `.claude/briefs/brief-portfolio.md` or `docs/api/batch-api.md`.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "path": {
+              "type": "STRING"
+            },
+            "start_line": {
+              "type": "INTEGER"
+            },
+            "max_lines": {
+              "type": "INTEGER"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      },
+      {
+        "name": "grep_docs",
+        "description": "Search the published docs pages under docs/ for a regular expression, case-insensitive. Returns path:line: text for each match, up to 100.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "pattern": {
+              "type": "STRING"
+            },
+            "path": {
+              "type": "STRING",
+              "description": "A folder or file under docs/"
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      },
+      {
+        "name": "list_dir",
+        "description": "List a directory in the docs repo worktree.",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "path": {
+              "type": "STRING"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      },
+      {
+        "name": "view_pr",
+        "description": "View a pull request's body, comments, or diff, in sensible-hq/sensible-docs (the docs) or sensible-hq/sensible (the engine).",
+        "parameters": {
+          "type": "OBJECT",
+          "properties": {
+            "repo": {
+              "type": "STRING",
+              "enum": [
+                "sensible-hq/sensible",
+                "sensible-hq/sensible-docs"
+              ]
+            },
+            "number": {
+              "type": "INTEGER"
+            },
+            "part": {
+              "type": "STRING",
+              "enum": [
+                "body",
+                "comments",
+                "diff"
+              ]
+            }
+          },
+          "required": [
+            "repo",
+            "number",
+            "part"
+          ]
+        }
+      }
+    ]
+  }
+]

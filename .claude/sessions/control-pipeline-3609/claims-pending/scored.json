@@ -1,0 +1,195 @@
+[
+  {
+    "claim": "The example config on the example document produces the Output block.",
+    "sentence": "Extract amounts with decimal commas example",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 53,
+    "kind": "output",
+    "p": 1.0,
+    "verdict": "test"
+  },
+  {
+    "claim": "A field that refers to an undefined name returns null and adds `ConfigurationError: Undefined named type <name>` to the extraction's errors.",
+    "sentence": "If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns null for the field and adds a configuration error to the extraction's errors. For example, a field that misspells `euAmount` as `euAmont` returns `ConfigurationError: Undefined named type euAmont`, and 2 definitions that refer to each other return `ConfigurationError: Circular named type a -> b -> a`. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 210,
+    "p": 0.96,
+    "verdict": "test"
+  },
+  {
+    "claim": "Sensible won't save or publish a config that contains a reference with other keys, such as `{\"ref\": \"roundedAmount\", \"roundTo\": 0}`.",
+    "sentence": "A reference can't take other parameters. For example, Sensible won't save or publish a config that contains `{\"ref\": \"roundedAmount\", \"roundTo\": 0}`. To vary a named type for one field, define a second named type, or write the type inline.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 49,
+    "p": 0.94,
+    "verdict": "test"
+  },
+  {
+    "claim": "For the Query Group method, a bad reference makes the error apply to every field the method extracts.",
+    "sentence": "If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns null for the field and adds a configuration error to the extraction's errors. For example, a field that misspells `euAmount` as `euAmont` returns `ConfigurationError: Undefined named type euAmont`, and 2 definitions that refer to each other return `ConfigurationError: Circular named type a -> b -> a`. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 210,
+    "p": 0.94,
+    "verdict": "test"
+  },
+  {
+    "claim": "Definitions that refer to each other in a cycle make the field return null with `ConfigurationError: Circular named type a -> b -> a`.",
+    "sentence": "If a field refers to a name that isn't defined, or if definitions refer to each other in a cycle, Sensible returns null for the field and adds a configuration error to the extraction's errors. For example, a field that misspells `euAmount` as `euAmont` returns `ConfigurationError: Undefined named type euAmont`, and 2 definitions that refer to each other return `ConfigurationError: Circular named type a -> b -> a`. For methods that extract several fields at once, such as the Query Group method, the error applies to every field the method extracts.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 210,
+    "p": 0.93,
+    "verdict": "test"
+  },
+  {
+    "claim": "A definition in the Fields On Pass or Fields On Fail parameter of the Conditional method is visible to the fields after the conditional.",
+    "sentence": "* **Conditional branches share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of the [Conditional](doc:conditional) method is visible to the fields after the conditional. So you can define the same name differently in each branch, for example, to format amounts differently for documents in English and in Spanish.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 203,
+    "p": 0.9,
+    "verdict": "test"
+  },
+  {
+    "claim": "A `typeDefinition` entry extracts nothing: it adds no field to the output.",
+    "sentence": "To name a type, add an entry to a `\"fields\"` array with `\"type\": \"typeDefinition\"`, a name, and the type's definition. The entry extracts nothing. To use the type, write `{\"ref\": \"<name>\"}` where you'd otherwise write the type:",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 19,
+    "p": 0.85,
+    "verdict": "test"
+  },
+  {
+    "claim": "You can define the same type name differently in each branch of a Conditional method.",
+    "sentence": "* **Conditional branches share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of the [Conditional](doc:conditional) method is visible to the fields after the conditional. So you can define the same name differently in each branch, for example, to format amounts differently for documents in English and in Spanish.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 203,
+    "p": 0.85,
+    "verdict": "test"
+  },
+  {
+    "claim": "A field can use a named type only if the definition comes before the field in the same `\"fields\"` array.",
+    "sentence": "* **Order matters.** A field can use a named type only if the definition comes before the field in the same `\"fields\"` array. A definition can refer to definitions after it, as long as all of them come before the field that uses it.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 202,
+    "p": 0.83,
+    "verdict": "test"
+  },
+  {
+    "claim": "Sensible doesn't check type names when you save a config.",
+    "sentence": "Sensible doesn't check names when you save a config. It checks a reference only when it extracts the field that uses it, so a field that Sensible skips, for example, in a conditional branch that doesn't run, reports no error.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 212,
+    "p": 0.83,
+    "verdict": "test"
+  },
+  {
+    "claim": "A field that Sensible skips, such as one in a conditional branch that doesn't run, reports no error for a bad reference.",
+    "sentence": "Sensible doesn't check names when you save a config. It checks a reference only when it extracts the field that uses it, so a field that Sensible skips, for example, in a conditional branch that doesn't run, reports no error.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 212,
+    "p": 0.81,
+    "verdict": "test"
+  },
+  {
+    "claim": "A definition can refer to definitions after it, as long as all of them come before the field that uses it.",
+    "sentence": "* **Order matters.** A field can use a named type only if the definition comes before the field in the same `\"fields\"` array. A definition can refer to definitions after it, as long as all of them come before the field that uses it.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 202,
+    "p": 0.76,
+    "verdict": "test"
+  },
+  {
+    "claim": "The Add Computed Fields method doesn't see type definitions from outside its `\"fields\"` array.",
+    "sentence": "* **The [Add Computed Fields](doc:add-computed-fields) method doesn't see definitions from outside.** Define the type inside the method's `\"fields\"` array.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 205,
+    "p": 0.75,
+    "verdict": "test"
+  },
+  {
+    "claim": "A reference works in a field's Type parameter, including in computed fields.",
+    "sentence": "* a field's Type parameter, including computed fields",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 41,
+    "p": 0.74,
+    "verdict": "test"
+  },
+  {
+    "claim": "In sections, fields see only the definitions inside the section's `\"fields\"` array, not definitions from outside.",
+    "sentence": "* **Sections don't see definitions from outside.** In [sections](doc:sections), fields see only the definitions inside the section's `\"fields\"` array. To use a type in a section, define it inside the section.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 204,
+    "p": 0.73,
+    "verdict": "test"
+  },
+  {
+    "claim": "Type definitions don't carry from one config to another.",
+    "sentence": "* **Definitions don't cross configs.** Each config starts with no type variables.",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 206,
+    "p": 0.7,
+    "verdict": "test"
+  },
+  {
+    "claim": "Writing `{\"ref\": \"<name>\"}` where a type goes uses the named type.",
+    "sentence": "To name a type, add an entry to a `\"fields\"` array with `\"type\": \"typeDefinition\"`, a name, and the type's definition. The entry extracts nothing. To use the type, write `{\"ref\": \"<name>\"}` where you'd otherwise write the type:",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 19,
+    "p": 0.67,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A reference works inside a Compose or Any type.",
+    "sentence": "* inside a [Compose](doc:types#compose) or [Any](doc:types#any) type",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 46,
+    "p": 0.64,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A `typeDefinition` entry in a `\"fields\"` array, with a name and a definition, names a type.",
+    "sentence": "To name a type, add an entry to a `\"fields\"` array with `\"type\": \"typeDefinition\"`, a name, and the type's definition. The entry extracts nothing. To use the type, write `{\"ref\": \"<name>\"}` where you'd otherwise write the type:",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 19,
+    "p": 0.56,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A reference works in a property's type in the List method.",
+    "sentence": "* a property's type in the [List](doc:list) method",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 43,
+    "p": 0.54,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A reference works in a query's Type parameter in the Query Group method.",
+    "sentence": "* a query's Type parameter in the [Query Group](doc:query-group) method",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 44,
+    "p": 0.54,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A reference works in the Type Filters parameter.",
+    "sentence": "* the [Type Filters](doc:method#parameters) parameter",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 45,
+    "p": 0.53,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A reference works inside another type definition.",
+    "sentence": "* inside another type definition, so you can build a type from smaller named types",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 47,
+    "p": 0.49,
+    "verdict": "unsure"
+  },
+  {
+    "claim": "A reference works in a table column's Type parameter.",
+    "sentence": "* a table column's Type parameter",
+    "page": "docs/Senseml reference/concepts/type-variables.md",
+    "line": 42,
+    "p": 0.45,
+    "verdict": "unsure"
+  }
+]

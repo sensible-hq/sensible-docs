@@ -182,9 +182,9 @@ The doc-writing skills call `extract-testable-claims` as a step **after the page
 
 | Skill | Writes | Surface(s) | Hook |
 |---|---|---|---|
-| `create-new-doc` | new SenseML reference pages | SenseML reference (examples + parameter table) | before Step 5 (branch, commit, PR) |
-| `update-existing-doc` | changed pages | whatever changed: diff-scoped | before Step 5 |
-| `update-docs-from-pr` | orchestrates the two above | per page | after Step 5 (style check), before Step 6 (commit) |
+| `create-new-doc` | new SenseML reference pages | SenseML reference (examples + parameter table) | before the "Branch, commit, and open a PR" step |
+| `update-existing-doc` | changed pages | whatever changed: diff-scoped | before the "Branch, commit, and open a PR" step |
+| `update-docs-from-pr` | orchestrates the two above | per page | after the "Style check before committing" step, before "Commit and open a PR" |
 | `create-concept-doc` | concept topics | mostly prose; examples if any | before Step 4; often all "don't test" |
 | `create-docs-example` | example sections from an extractor | SenseML example (code test) | after Step 6 (write example), before Step 7 (commit). It already has a real extraction |
 | `api-spec` | OpenAPI specs | API | alongside Steps 8–10: route new claims to #744's suite |
