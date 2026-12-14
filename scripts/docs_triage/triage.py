@@ -434,7 +434,7 @@ POSTED = Path.home() / ".cache" / "docs_triage" / "posted.json"
 def slack_digest(flagged: list, since: str, until: str) -> str:
     """Write the one Slack message that lists a run's flagged PRs, confident ones first.
 
-    The message goes to a private channel, so unlike the public issues it includes PR titles.
+    The message goes to an internal Slack channel, so unlike the public issues it includes PR titles.
 
     Args:
         flagged: (PR number, title, label, scores) for every PR the run flagged.

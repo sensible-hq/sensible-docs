@@ -196,7 +196,7 @@ class TestJev:
 
 
 class TestSlack:
-    """The batched digest that --slack posts to a private channel."""
+    """The batched digest that --slack posts to Slack."""
 
     def test_digest_groups_confident_prs_first(self):
         """Likely-needs-docs PRs come before the maybes, each with a link, title, and reason."""

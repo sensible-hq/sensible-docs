@@ -74,7 +74,7 @@ doesn't open duplicates. Run it Mondays and Thursdays, as the workflow will; wit
 
 ## Slack digest instead of labels
 
-`--slack` labels nothing. It posts one message per run to a private Slack channel through an
+`--slack` labels nothing. It posts one message per run to a Slack channel through an
 incoming webhook, listing each flagged PR with its link, title, and the question that flagged it,
 confident ones first. You then label the PRs yourself. It runs locally with your own `gh` login,
 so it needs no GitHub App. PRs already posted are recorded in `~/.cache/docs_triage/posted.json`
@@ -85,7 +85,8 @@ python3 scripts/docs_triage/triage.py --slack --dry-run                   # prin
 SLACK_WEBHOOK_URL=https://hooks.slack.com/... python3 scripts/docs_triage/triage.py --slack
 ```
 
-Keep the channel private: the digest carries PR titles from the private sensible repo.
+The digest carries PR titles from the private sensible repo, so keep the channel internal: a
+public channel is fine, but not one shared with another company through Slack Connect.
 
 ## Running it locally
 
