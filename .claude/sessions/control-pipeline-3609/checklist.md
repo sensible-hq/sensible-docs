@@ -3,9 +3,10 @@
 Claude Code session name: experiment-type-def (renamed from control-pipeline-3609; the folder keeps the old name)
 Claude Code session ID: 67f86238-ff3b-4d25-b5ed-839144f26250
 Engine PR: sensible-hq/sensible#3609
-Docs branch: named-types-control-3609 (docs only, PR 885); pipeline files on named-types-control-3609-pipeline, stacked on it
-Docs PR: sensible-docs#885 (docs only); pipeline files in sensible-docs#891, stacked on it
+Docs branch: named-types-control-3609-pipeline
+Docs PR: sensible-docs#885
 Run mode: unattended "make your own decisions i won't monitor"
+Split: sensible-docs#885 (branch named-types-control-3609) holds docs only; sensible-docs#891 (branch named-types-control-3609-pipeline, stacked on it) holds everything else. The Docs branch line names the pipeline branch because its worktree holds every file the evidence check reads.
 Record store: grades, Gemini rounds, and effort records go to `/home/franc/experiment-records/control-pipeline-3609/`, not the private repo, because Frances asked this experiment not to touch sensible-docs-private. Every draft_grade.py, review.py, and effort.py command runs with `DOCS_EFFORT_DIR=/home/franc/experiment-records/control-pipeline-3609/docs-effort GEMINI_REVIEW_STORE=/home/franc/experiment-records/control-pipeline-3609/draft-grades`. The folder isn't a git clone, so nothing is pushed.
 
 Tick an item only when its skill has run and Frances has replied to the report. Steps 6 and 7 don't stop for her: tick each when its evidence block has no ❌ you can't explain. In an unattended run (`Run mode: unattended`, followed by what Frances said, quoted), tick it when its evidence block has no ❌ you can't explain, and record under the step each decision you made in her place. The checklist is an index: under each step, link the files it wrote, in backticks, rather than summarizing them, and in `Drew on:` name each input file and what the step took from it, such as the use case from the brief. A skipped step gets a `- Skipped: <reason>` line. `scripts/pipeline/step_evidence.py` reads this file, so keep each field's name and colon, and list every session's ID on the session ID line, separated by commas.
