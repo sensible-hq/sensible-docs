@@ -1,18 +1,22 @@
 ---
 title: Variables
-excerpt: 'Define an anchor or a type once and refer to it by name in many fields, so a config stays short and one edit updates every field that uses it.'
+excerpt: >-
+  Define an anchor or a type once and refer to it by name in many fields, so a
+  config stays short and one edit updates every field that uses it.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: 'Define an anchor or a type once and refer to it by name in many fields, so a config stays short and one edit updates every field that uses it.'
+  description: >-
+    Define an anchor or a type once and refer to it by name in many fields, so a
+    config stays short and one edit updates every field that uses it.
   robots: index
 next:
   description: ''
 ---
 **Note:** If you're familiar with Sensible, this detailed topic is for you. If you're new to Sensible, see [Anchor](doc:anchor) and [Types](doc:types).
 
-Define an anchor or a type once, and refer to it by name in every field that needs it. For example, if 19 fields in a config round a currency to the third decimal place, define `roundedTo3` type once, so that a fix to the format is one edit instead of 19.
+Define an anchor or a type once, and refer to it by name in every field that needs it. For example, if 19 fields in a config round a currency to the third decimal place, define a`roundedTo3` type once, so that a fix to the format is one edit instead of 19.
 
 ## Define and refer to variables
 
