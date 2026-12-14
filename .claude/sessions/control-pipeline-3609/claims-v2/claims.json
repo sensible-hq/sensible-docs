@@ -1,0 +1,94 @@
+[
+ {
+  "claim": "A field that defines a variable extracts nothing: it adds no field to the output.",
+  "sentence": "To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing. You can add it to any `\"fields\"` array, including in sections and in the branches of the [Conditional](doc:conditional) method. You can also define type variables in the [Add Computed Fields](doc:add-computed-fields) method.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 19
+ },
+ {
+  "claim": "You can define a variable in a section's `\"fields\"` array.",
+  "sentence": "To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing. You can add it to any `\"fields\"` array, including in sections and in the branches of the [Conditional](doc:conditional) method. You can also define type variables in the [Add Computed Fields](doc:add-computed-fields) method.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 19
+ },
+ {
+  "claim": "You can define a variable in the Fields On Pass or Fields On Fail branch of the Conditional method.",
+  "sentence": "To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing. You can add it to any `\"fields\"` array, including in sections and in the branches of the [Conditional](doc:conditional) method. You can also define type variables in the [Add Computed Fields](doc:add-computed-fields) method.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 19
+ },
+ {
+  "claim": "You can define a type variable in the Add Computed Fields method's `\"fields\"` array.",
+  "sentence": "To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing. You can add it to any `\"fields\"` array, including in sections and in the branches of the [Conditional](doc:conditional) method. You can also define type variables in the [Add Computed Fields](doc:add-computed-fields) method.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 19
+ },
+ {
+  "claim": "`{\"ref\": \"<name>\"}` works anywhere SenseML accepts an anchor or a type.",
+  "sentence": "To use a variable, write `{\"ref\": \"<name>\"}` anywhere SenseML accepts an anchor or a type, including inside another variable's definition, so you can build a variable from smaller ones.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 21
+ },
+ {
+  "claim": "A variable's definition can refer to another variable.",
+  "sentence": "To use a variable, write `{\"ref\": \"<name>\"}` anywhere SenseML accepts an anchor or a type, including inside another variable's definition, so you can build a variable from smaller ones.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 21
+ },
+ {
+  "claim": "A field can use a variable only if the definition comes before the field in the same `\"fields\"` array.",
+  "sentence": "* **Order matters.** A field can use a variable only if the definition comes before the field in the same `\"fields\"` array. A definition can refer to definitions after it, as long as all of them come before the field that uses it.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 25
+ },
+ {
+  "claim": "A definition can refer to definitions after it, as long as all of them come before the field that uses it.",
+  "sentence": "* **Order matters.** A field can use a variable only if the definition comes before the field in the same `\"fields\"` array. A definition can refer to definitions after it, as long as all of them come before the field that uses it.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 25
+ },
+ {
+  "claim": "A definition in the Fields On Pass or Fields On Fail branch of the Conditional method is visible to the fields after the conditional.",
+  "sentence": "* **Conditional branches share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of the Conditional method is visible to the fields after the conditional. So you can define the same name differently in each branch, for example, to match an anchor in English in one branch and in Spanish in the other.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 26
+ },
+ {
+  "claim": "You can define the same variable name differently in each branch of the Conditional method.",
+  "sentence": "* **Conditional branches share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of the Conditional method is visible to the fields after the conditional. So you can define the same name differently in each branch, for example, to match an anchor in English in one branch and in Spanish in the other.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 26
+ },
+ {
+  "claim": "Fields in a section see only the variable definitions inside the section's `\"fields\"` array, not definitions from outside.",
+  "sentence": "* **Sections don't see definitions from outside.** In [sections](doc:sections), fields see only the definitions inside the section's `\"fields\"` array. To use a variable in a section, define it inside the section.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 27
+ },
+ {
+  "claim": "The Add Computed Fields method doesn't see type definitions from outside its `\"fields\"` array.",
+  "sentence": "* **The Add Computed Fields method doesn't see type definitions from outside.** Define the type inside the method's `\"fields\"` array.",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 28
+ },
+ {
+  "claim": "A number type with `\"roundTo\": 2` turns 1,234.567 into 1234.57.",
+  "sentence": "\"roundTo\": 2 /* for example, 1,234.567 becomes 1234.57 */",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 85
+ },
+ {
+  "claim": "The anchor variables example config, which defines an anchor with anchorDefinition and refers to it from 2 Box method fields, extracts both fields.",
+  "sentence": "anchor variables example",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 32,
+  "kind": "output"
+ },
+ {
+  "claim": "The type variables example config, which defines roundedAmount and refers to it from a field's type, extracts the field as a number rounded to 2 decimal places.",
+  "sentence": "type variables example",
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "line": 75,
+  "kind": "output"
+ }
+]
