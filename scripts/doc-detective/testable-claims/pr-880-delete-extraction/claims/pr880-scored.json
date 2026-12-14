@@ -88,14 +88,6 @@
     "verdict": "unsure"
   },
   {
-    "claim": "Deleting an already deleted extraction succeeds and keeps the original deleted timestamp.",
-    "sentence": "If you delete an extraction again, Sensible repeats the deletion and keeps the original `deleted` timestamp.",
-    "page": "reference/openapi_extraction.json",
-    "line": 0,
-    "p": 0.62,
-    "verdict": "unsure"
-  },
-  {
     "claim": "The Delete extraction endpoint permanently deletes the extraction's extracted data and converted PDF.",
     "sentence": "Permanently deletes an extraction's document and extracted data, including the converted PDF and any Excel or CSV files Sensible generated from the extraction alone.",
     "page": "reference/openapi_extraction.json",

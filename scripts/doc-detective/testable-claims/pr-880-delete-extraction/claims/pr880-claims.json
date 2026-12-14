@@ -72,12 +72,6 @@
   "line": 0
  },
  {
-  "claim": "Deleting an already deleted extraction succeeds and keeps the original deleted timestamp.",
-  "sentence": "If you delete an extraction again, Sensible repeats the deletion and keeps the original `deleted` timestamp.",
-  "page": "reference/openapi_extraction.json",
-  "line": 0
- },
- {
   "claim": "The Delete extraction endpoint returns 403 unless Sensible turned it on for the account.",
   "sentence": "Sensible turns on this endpoint per account. To turn it on for your Sensible account, contact Sensible support.",
   "page": "reference/openapi_extraction.json",
