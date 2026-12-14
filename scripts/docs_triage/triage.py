@@ -326,6 +326,26 @@ def label_was_removed(number: int) -> bool:
         page += 1
 
 
+def skip_reason(issue: dict) -> str | None:
+    """Say why a PR shouldn't be scored at all, if it shouldn't.
+
+    Args:
+        issue: a GitHub issue object for the PR (state, pull_request, labels, user).
+
+    Returns:
+        A short reason, such as "closed without merging" or "already labeled docs_done";
+        None if the PR should be scored.
+    """
+    if issue.get("state") == "closed" and not (issue.get("pull_request") or {}).get("merged_at"):
+        return "closed without merging"
+    labels = sorted({lbl["name"] for lbl in issue.get("labels", [])} & DOCS_LABELS)
+    if labels:
+        return f"already labeled {', '.join(labels)}"
+    if (issue.get("user") or {}).get("login") in BOT_AUTHORS:
+        return "opened by a bot"
+    return None
+
+
 def candidate(issue: dict) -> bool:
     """Decide whether a PR should be scored at all.
 
@@ -336,10 +356,7 @@ def candidate(issue: dict) -> bool:
         False if the PR was closed without merging, already has a docs label, or a bot opened it;
         otherwise True.
     """
-    if issue.get("state") == "closed" and not (issue.get("pull_request") or {}).get("merged_at"):
-        return False
-    labels = {lbl["name"] for lbl in issue.get("labels", [])}
-    return not labels & DOCS_LABELS and (issue.get("user") or {}).get("login") not in BOT_AUTHORS
+    return skip_reason(issue) is None
 
 
 # ── sensible-docs issues (--issues) ──────────────────────────────────────────
@@ -431,30 +448,66 @@ def open_issue(title: str, body: str) -> str:
 POSTED = Path.home() / ".cache" / "docs_triage" / "posted.json"
 
 
-def slack_digest(flagged: list, since: str, until: str) -> str:
-    """Write the one Slack message that lists a run's flagged PRs, confident ones first.
+# Plain words for each question, for the digest's reasons.
+PLAIN = {
+    "T-config": "SenseML config change", "T-behavior": "extraction behavior change",
+    "T-api": "public API change", "T-inputs": "input or OCR change", "T-models": "LLM model change",
+    "T-output": "output shape change", "X-internal": "internal only", "X-hidden": "hidden or flagged",
+    "X-bugfix": "bug fix", "X-in-progress": "work in progress", "X-customer": "one customer",
+}
+DOCUMENT, INVESTIGATE, SKIP = "document", "investigate", "skip"
+BUCKETS = {NEEDED: DOCUMENT, TRIAGE: INVESTIGATE, None: SKIP}
+
+
+def explain(scores: dict, label: str | None) -> str:
+    """Say in a few words why Jev put a PR where it did.
+
+    Args:
+        scores: Jev's scores for the PR.
+        label: what decide returned for them.
+
+    Returns:
+        A reason such as "SenseML config change 0.95" or "public API change 0.80, but bug fix 0.66".
+    """
+    def word(k):
+        return f"{PLAIN.get(k, k)} {scores[k]:.2f}"
+
+    trigger = top_trigger(scores)
+    exclusion = max((k for k in scores if k.startswith("X-")), key=lambda k: scores[k])
+    if label == NEEDED:
+        return word(trigger)
+    if label == TRIAGE:
+        return word(trigger) + (f", but {word(exclusion)}" if scores[exclusion] >= CLEAR else "")
+    if scores[exclusion] >= TRIAGE_THRESHOLD or scores[trigger] < TRIAGE_THRESHOLD and scores[exclusion] >= 0.5:
+        return word(exclusion)
+    return f"no docs signal (strongest: {word(trigger)})"
+
+
+def slack_digest(rows: list, since: str, until: str) -> str:
+    """Write the one Slack message for a run, sorted like the changelog skill's dispositions.
 
     The message goes to an internal Slack channel, so unlike the public issues it includes PR titles.
 
     Args:
-        flagged: (PR number, title, label, scores) for every PR the run flagged.
+        rows: (bucket, PR number, title, reason) for every PR the run looked at, where bucket
+            is DOCUMENT, INVESTIGATE, or SKIP.
         since: the start of the run's search window, as YYYY-MM-DD.
         until: the end of the window, as YYYY-MM-DD.
 
     Returns:
         The message text, in Slack mrkdwn.
     """
-    def line(n, title, scores):
-        title = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        return f"• <https://github.com/{REPO}/pull/{n}|#{n}> {title} (`{top_trigger(scores)}`)"
+    def esc(text):
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-    noun = "PR" if len(flagged) == 1 else "PRs"
-    parts = [f"*Docs triage: {len(flagged)} sensible {noun} opened {since} to {until} may need docs*"]
-    for label, heading in ((NEEDED, "Likely needs docs"), (TRIAGE, "Maybe, worth a look")):
-        rows = [line(n, t, s) for n, t, lbl, s in sorted(flagged) if lbl == label]
-        if rows:
-            parts.append(f"\n*{heading}*\n" + "\n".join(rows))
-    parts.append("\nLabel each PR `doc_changes_needed`, `docs_dont_publicly_doc`, or leave it.")
+    noun = "PR" if len(rows) == 1 else "PRs"
+    parts = [f"*Docs triage: {len(rows)} sensible {noun} opened {since} to {until}*"]
+    for bucket in (DOCUMENT, INVESTIGATE, SKIP):
+        items = sorted((n, t, r) for b, n, t, r in rows if b == bucket)
+        parts.append(f"\n*{bucket}* ({len(items)})")
+        parts += [f"• <https://github.com/{REPO}/pull/{n}|#{n}> {esc(t)} — {esc(r)}" for n, t, r in items] or ["• none"]
+    parts.append("\nLabel the PRs you agree need docs `doc_changes_needed`, "
+                 "and hidden features `docs_dont_publicly_doc`.")
     return "\n".join(parts)
 
 
@@ -526,25 +579,30 @@ def main(argv=None) -> int:
     since = now - dt.timedelta(days=args.since_days)
 
     criteria, endpoints = load_criteria(), public_endpoints()
+    rows = []
     if args.pr:
         issues = [gh(f"repos/{REPO}/issues/{n}") for n in args.pr]
     else:
-        issues = [i for i in opened_since(since) if candidate(i)]
+        found = [i for i in opened_since(since) if not (args.slack and i["number"] in posted)]
+        issues = [i for i in found if candidate(i)]
+        rows = [(SKIP, i["number"], i["title"], skip_reason(i)) for i in found if not candidate(i)]
 
     labeled = {NEEDED: [], TRIAGE: []}
-    all_scores, titles = {}, {}
+    all_scores = {}
     passed, skipped, failed = [], [], []
     for issue in issues:
         n = issue["number"]
         try:
-            if not args.pr and (label_was_removed(n) or (args.issues and has_docs_issue(n))
-                                or n in posted):
+            if not args.pr and (label_was_removed(n) or (args.issues and has_docs_issue(n))):
                 skipped.append(n)
+                rows.append((SKIP, n, issue["title"], "a human removed its AI label before"
+                             if not args.issues else "already in a sensible-docs issue"))
                 continue
             pr = gh(f"repos/{REPO}/pulls/{n}")
             scores = ask_jev(build_state(pr, pr_files(n), endpoints), criteria)
         except (JevUnavailable, RuntimeError) as e:
             failed.append(n)
+            rows.append((INVESTIGATE, n, issue["title"], "Jev couldn't score it"))
             print(f"#{n}: not scored" + ("" if IN_CI else f" ({e})"))
             continue
         label = decide(scores, args.threshold)
@@ -556,9 +614,9 @@ def main(argv=None) -> int:
                 gh(f"repos/{REPO}/issues/{n}/labels", "POST", {"labels[]": label})
             labeled[label].append(n)
             all_scores[n] = scores
-            titles[n] = pr["title"]
         else:
             passed.append(n)
+        rows.append((BUCKETS[label], n, pr["title"], explain(scores, label)))
 
     if args.issues:
         drafts = [needed_issue(n, all_scores[n]) for n in labeled[NEEDED]]
@@ -568,14 +626,13 @@ def main(argv=None) -> int:
         for title, body in drafts:
             print(f"\nwould open: {title}\n{body}" if args.dry_run else f"opened: {open_issue(title, body)}")
 
-    flagged = [(n, titles[n], lbl, all_scores[n]) for lbl in (NEEDED, TRIAGE) for n in labeled[lbl]]
-    if args.slack and flagged:
-        text = slack_digest(flagged, since.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d"))
+    if args.slack and rows:
+        text = slack_digest(rows, since.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d"))
         if args.dry_run:
             print(f"\nwould post:\n{text}")
         else:
             post_slack(webhook, text)
-            save_posted(posted | {n for n, *_ in flagged})
+            save_posted(posted | {n for _, n, *_ in rows})
             print("\nposted the digest to Slack")
 
     mode = "issues" if args.issues else "slack" if args.slack else "labels"

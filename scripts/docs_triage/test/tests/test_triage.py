@@ -198,24 +198,26 @@ class TestJev:
 class TestSlack:
     """The batched digest that --slack posts to Slack."""
 
-    def test_digest_groups_confident_prs_first(self):
-        """Likely-needs-docs PRs come before the maybes, each with a link, title, and reason."""
-        text = triage.slack_digest([(2, "Maybe", triage.TRIAGE, scores(T_api=0.8)),
-                                    (1, "New param", triage.NEEDED, scores(T_config=0.95))],
+    def test_digest_lists_every_bucket_in_order(self):
+        """document, investigate, then skip, each with a count, link, title, and reason."""
+        text = triage.slack_digest([(triage.SKIP, 3, "Refactor", "internal only 0.91"),
+                                    (triage.INVESTIGATE, 2, "Maybe", "public API change 0.80"),
+                                    (triage.DOCUMENT, 1, "New param", "SenseML config change 0.95")],
                                    "2026-12-10", "2026-12-14")
-        assert "2 sensible PRs opened 2026-12-10 to 2026-12-14" in text
-        assert text.index("Likely needs docs") < text.index("pull/1|#1> New param (`T-config`)") \
-            < text.index("Maybe, worth a look") < text.index("pull/2|#2> Maybe (`T-api`)")
+        assert "3 sensible PRs opened 2026-12-10 to 2026-12-14" in text
+        assert (text.index("*document* (1)") < text.index("pull/1|#1> New param — SenseML config change 0.95")
+                < text.index("*investigate* (1)") < text.index("pull/2|#2> Maybe")
+                < text.index("*skip* (1)") < text.index("pull/3|#3> Refactor — internal only 0.91"))
+
+    def test_digest_shows_empty_buckets(self):
+        """An empty bucket says none, so a quiet run still shows it looked."""
+        text = triage.slack_digest([(triage.SKIP, 1, "t", "opened by a bot")], "x", "y")
+        assert "*document* (0)\n• none" in text and "*investigate* (0)\n• none" in text
 
     def test_digest_escapes_titles(self):
         """A title with < or & can't break Slack's link markup."""
-        text = triage.slack_digest([(1, "a <b> & c", triage.TRIAGE, scores(T_api=0.8))], "x", "y")
+        text = triage.slack_digest([(triage.SKIP, 1, "a <b> & c", "r")], "x", "y")
         assert "a &lt;b&gt; &amp; c" in text
-
-    def test_digest_omits_empty_groups(self):
-        """A run with only maybes has no confident heading."""
-        text = triage.slack_digest([(1, "t", triage.TRIAGE, scores(T_api=0.8))], "x", "y")
-        assert "Likely needs docs" not in text
 
     def test_posted_round_trips(self, tmp_path):
         """Posted PR numbers survive between runs, and a first run starts empty."""
@@ -223,3 +225,33 @@ class TestSlack:
         assert triage.load_posted(path) == set()
         triage.save_posted({3, 1}, path)
         assert triage.load_posted(path) == {1, 3}
+
+
+class TestExplain:
+    """explain gives the reason shown next to each PR."""
+
+    def test_document_names_the_trigger(self):
+        assert triage.explain(scores(T_config=0.95), triage.NEEDED) == "SenseML config change 0.95"
+
+    def test_investigate_adds_the_doubt(self):
+        """A triaged PR with a real exclusion says what's holding it back."""
+        r = triage.explain(scores(T_api=0.8, X_bugfix=0.66), triage.TRIAGE)
+        assert r == "public API change 0.80, but bug fix 0.66"
+
+    def test_skip_names_the_exclusion(self):
+        assert triage.explain(scores(T_api=0.8, X_internal=0.91), None) == "internal only 0.91"
+
+    def test_skip_with_no_signal(self):
+        r = triage.explain(scores(T_api=0.2), None)
+        assert r == "no docs signal (strongest: public API change 0.20)"
+
+
+class TestSkipReason:
+    """skip_reason says why a PR wasn't scored."""
+
+    def test_reasons(self):
+        base = {"labels": [], "user": {"login": "someone"}, "state": "open"}
+        assert triage.skip_reason(base) is None
+        assert triage.skip_reason({**base, "state": "closed", "pull_request": {}}) == "closed without merging"
+        assert triage.skip_reason({**base, "labels": [{"name": "docs_done"}]}) == "already labeled docs_done"
+        assert triage.skip_reason({**base, "user": {"login": "dependabot[bot]"}}) == "opened by a bot"
