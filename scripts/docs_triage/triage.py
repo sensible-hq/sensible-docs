@@ -426,6 +426,75 @@ def open_issue(title: str, body: str) -> str:
     return gh(f"repos/{DOCS_REPO}/issues", "POST", {"title": title, "body": body})["html_url"]
 
 
+# ── Slack digest (--slack) ───────────────────────────────────────────────────
+
+POSTED = Path.home() / ".cache" / "docs_triage" / "posted.json"
+
+
+def slack_digest(flagged: list, since: str, until: str) -> str:
+    """Write the one Slack message that lists a run's flagged PRs, confident ones first.
+
+    The message goes to a private channel, so unlike the public issues it includes PR titles.
+
+    Args:
+        flagged: (PR number, title, label, scores) for every PR the run flagged.
+        since: the start of the run's search window, as YYYY-MM-DD.
+        until: the end of the window, as YYYY-MM-DD.
+
+    Returns:
+        The message text, in Slack mrkdwn.
+    """
+    def line(n, title, scores):
+        title = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return f"• <https://github.com/{REPO}/pull/{n}|#{n}> {title} (`{top_trigger(scores)}`)"
+
+    noun = "PR" if len(flagged) == 1 else "PRs"
+    parts = [f"*Docs triage: {len(flagged)} sensible {noun} opened {since} to {until} may need docs*"]
+    for label, heading in ((NEEDED, "Likely needs docs"), (TRIAGE, "Maybe, worth a look")):
+        rows = [line(n, t, s) for n, t, lbl, s in sorted(flagged) if lbl == label]
+        if rows:
+            parts.append(f"\n*{heading}*\n" + "\n".join(rows))
+    parts.append("\nLabel each PR `doc_changes_needed`, `docs_dont_publicly_doc`, or leave it.")
+    return "\n".join(parts)
+
+
+def load_posted(path: Path = POSTED) -> set:
+    """Read the PR numbers earlier --slack runs already posted, so overlapping runs don't repeat them.
+
+    Args:
+        path: the state file.
+
+    Returns:
+        A set of PR numbers; empty if the file doesn't exist yet.
+    """
+    return set(json.loads(path.read_text())) if path.exists() else set()
+
+
+def save_posted(numbers: set, path: Path = POSTED) -> None:
+    """Record the PR numbers posted so far.
+
+    Args:
+        numbers: every PR number posted, this run and earlier.
+        path: the state file.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sorted(numbers)))
+
+
+def post_slack(webhook: str, text: str) -> None:
+    """Post a message to the Slack channel behind an incoming webhook.
+
+    Args:
+        webhook: the incoming-webhook URL.
+        text: the message, in Slack mrkdwn.
+    """
+    req = urllib.request.Request(webhook, data=json.dumps({"text": text}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        if res.status != 200:
+            raise RuntimeError(f"Slack webhook returned {res.status}")
+
+
 # ── main ─────────────────────────────────────────────────────────────────────
 
 def main(argv=None) -> int:
@@ -445,7 +514,14 @@ def main(argv=None) -> int:
     ap.add_argument("--threshold", type=float, default=TRIAGE_THRESHOLD, help="trigger score for docs_triage_ai")
     ap.add_argument("--issues", action="store_true",
                     help="open sensible-docs issues instead of labeling sensible PRs (with --dry-run, print them)")
+    ap.add_argument("--slack", action="store_true",
+                    help="post one digest to the Slack channel in $SLACK_WEBHOOK_URL instead of labeling "
+                         "(with --dry-run, print it)")
     args = ap.parse_args(argv)
+    webhook = os.environ.get("SLACK_WEBHOOK_URL", "")
+    if args.slack and not args.dry_run and not webhook:
+        ap.error("--slack needs SLACK_WEBHOOK_URL, or --dry-run to print the digest")
+    posted = load_posted() if args.slack else set()
     now = dt.datetime.now(dt.timezone.utc)
     since = now - dt.timedelta(days=args.since_days)
 
@@ -456,12 +532,13 @@ def main(argv=None) -> int:
         issues = [i for i in opened_since(since) if candidate(i)]
 
     labeled = {NEEDED: [], TRIAGE: []}
-    all_scores = {}
+    all_scores, titles = {}, {}
     passed, skipped, failed = [], [], []
     for issue in issues:
         n = issue["number"]
         try:
-            if not args.pr and (label_was_removed(n) or (args.issues and has_docs_issue(n))):
+            if not args.pr and (label_was_removed(n) or (args.issues and has_docs_issue(n))
+                                or n in posted):
                 skipped.append(n)
                 continue
             pr = gh(f"repos/{REPO}/pulls/{n}")
@@ -475,10 +552,11 @@ def main(argv=None) -> int:
             top = ", ".join(f"{k}={v:.2f}" for k, v in sorted(scores.items(), key=lambda kv: -kv[1])[:3])
             print(f"#{n} {label or 'none':15s} {pr['title'][:70]}  [{top}]")
         if label:
-            if not args.dry_run and not args.issues:
+            if not args.dry_run and not args.issues and not args.slack:
                 gh(f"repos/{REPO}/issues/{n}/labels", "POST", {"labels[]": label})
             labeled[label].append(n)
             all_scores[n] = scores
+            titles[n] = pr["title"]
         else:
             passed.append(n)
 
@@ -490,10 +568,21 @@ def main(argv=None) -> int:
         for title, body in drafts:
             print(f"\nwould open: {title}\n{body}" if args.dry_run else f"opened: {open_issue(title, body)}")
 
-    verb = ("would open issues for" if args.issues else "would label") if args.dry_run else \
-           ("opened issues for" if args.issues else "labeled")
+    flagged = [(n, titles[n], lbl, all_scores[n]) for lbl in (NEEDED, TRIAGE) for n in labeled[lbl]]
+    if args.slack and flagged:
+        text = slack_digest(flagged, since.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d"))
+        if args.dry_run:
+            print(f"\nwould post:\n{text}")
+        else:
+            post_slack(webhook, text)
+            save_posted(posted | {n for n, *_ in flagged})
+            print("\nposted the digest to Slack")
+
+    mode = "issues" if args.issues else "slack" if args.slack else "labels"
+    verb = {"issues": ("opened issues for", "would open issues for"), "slack": ("posted", "would post"),
+            "labels": ("labeled", "would label")}[mode][args.dry_run]
     print(f"\n{len(issues)} PRs considered: {verb} {NEEDED} {labeled[NEEDED]} and {TRIAGE} {labeled[TRIAGE]}; "
-          f"{len(passed)} not flagged, {len(skipped)} skipped (AI label removed, or already in an issue), "
+          f"{len(passed)} not flagged, {len(skipped)} skipped (AI label removed, already in an issue, or already posted), "
           f"{len(failed)} not scored {failed}")
     return 1 if failed else 0
 

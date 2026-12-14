@@ -193,3 +193,33 @@ class TestJev:
         monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
         with pytest.raises(triage.JevUnavailable):
             triage.ask_jev("state", {"T-a": "q"})
+
+
+class TestSlack:
+    """The batched digest that --slack posts to a private channel."""
+
+    def test_digest_groups_confident_prs_first(self):
+        """Likely-needs-docs PRs come before the maybes, each with a link, title, and reason."""
+        text = triage.slack_digest([(2, "Maybe", triage.TRIAGE, scores(T_api=0.8)),
+                                    (1, "New param", triage.NEEDED, scores(T_config=0.95))],
+                                   "2026-12-10", "2026-12-14")
+        assert "2 sensible PRs opened 2026-12-10 to 2026-12-14" in text
+        assert text.index("Likely needs docs") < text.index("pull/1|#1> New param (`T-config`)") \
+            < text.index("Maybe, worth a look") < text.index("pull/2|#2> Maybe (`T-api`)")
+
+    def test_digest_escapes_titles(self):
+        """A title with < or & can't break Slack's link markup."""
+        text = triage.slack_digest([(1, "a <b> & c", triage.TRIAGE, scores(T_api=0.8))], "x", "y")
+        assert "a &lt;b&gt; &amp; c" in text
+
+    def test_digest_omits_empty_groups(self):
+        """A run with only maybes has no confident heading."""
+        text = triage.slack_digest([(1, "t", triage.TRIAGE, scores(T_api=0.8))], "x", "y")
+        assert "Likely needs docs" not in text
+
+    def test_posted_round_trips(self, tmp_path):
+        """Posted PR numbers survive between runs, and a first run starts empty."""
+        path = tmp_path / "posted.json"
+        assert triage.load_posted(path) == set()
+        triage.save_posted({3, 1}, path)
+        assert triage.load_posted(path) == {1, 3}
