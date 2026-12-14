@@ -22,14 +22,7 @@ Define an anchor or a type once, and refer to it by name in every field that nee
 
 To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing. You can add it to any `"fields"` array, including in sections and in the branches of the [Conditional](doc:conditional) method. You can also define type variables in the [Add Computed Fields](doc:add-computed-fields) method.
 
-To use a variable, write `{"ref": "<name>"}` anywhere SenseML accepts an anchor or a type, including inside another variable's definition, so you can build a variable from smaller ones.
-
-### Where a variable is visible
-
-* **Order matters.** A field can use a variable only if the definition comes before the field in the same `"fields"` array. A definition can refer to definitions after it, as long as all of them come before the field that uses it.
-* **Conditional branches share definitions with the fields around them.** A definition in the Fields On Pass or Fields On Fail parameter of the Conditional method is visible to the fields after the conditional. So you can define the same name differently in each branch, for example, to match an anchor in English in one branch and in Spanish in the other.
-* **Sections don't see definitions from outside.** In [sections](doc:sections), fields see only the definitions inside the section's `"fields"` array. To use a variable in a section, define it inside the section.
-* **The Add Computed Fields method doesn't see type definitions from outside.** Define the type inside the method's `"fields"` array.
+To use a variable, write `{"ref": "<name>"}` anywhere SenseML accepts an anchor or a type, including inside another variable's definition, so you can build a variable from smaller ones. &#x20;
 
 ## Anchor variables
 
@@ -73,6 +66,54 @@ You can reuse anchors by defining them with `"type": "anchorDefinition"` and the
       }
     },
 ```
+
+You can define named anchors in conditional extraction and refer to them in subsequent fields:
+
+```json
+{
+  "fields": [
+    {
+      /* is the form in English or Spanish? */
+      "id": "language",
+      "anchor": "Customer language spoken: ",
+      "method": {
+        "id": "row",
+        "position": "right"
+      }
+    },
+    {
+      /* if the form is in English ...  */  
+      "method": {"id": "conditional",
+      "condition": {"==": [{"var": "language.value"}, "english"]},
+      "fieldsOnPass": [
+    {
+      /* declare the named anchor in English  */
+      "type": "anchorDefinition",
+      "name": "customer_id_anchor",
+      "anchor": "customer ID number"
+    },
+    ], "fieldsOnFail": [{
+      /* otherwise declare it in Spanish */  
+      "type": "anchorDefinition",
+      "name": "customer_id_anchor",
+      "anchor": "identificación del cliente"
+    }]}},
+    {
+      "id": "customer_id",
+      "anchor": {
+        /* use the named anchor to extract the customer ID in either language  */
+        "ref": "customer_id_anchor"
+      },
+      "method": {
+        "id": "label",
+        "position": "right"
+      }
+    }
+  ]
+}
+```
+
+For more information, see [Conditional execution](doc:conditional).
 
 ## Type variables
 
