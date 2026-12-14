@@ -24,6 +24,10 @@
 1:
   - kind: read
     path: .claude/skills/research-feature/SKILL.md
+  - kind: bash
+    label: Checked the Gemini login
+    pattern: 'scripts/gemini_review/login\.sh\s+check\b'
+    resource: gemini login
   - kind: read
     path: .claude/skills/update-docs-from-pr/SKILL.md
   - kind: bash
@@ -102,22 +106,10 @@
     inputs: ['{field:Settled config}']
   - kind: checklist
 
-# Steps 4 and 5 commit docs, so they need the full style pass that CLAUDE.md requires before a docs commit.
+# Steps 4 and 5 commit content only. The full style pass, Vale, and the Jev judge are step 8's, after the review.
 4:
   - kind: read
     path: .claude/skills/create-docs-example/SKILL.md
-  - kind: read
-    label: Read every style guide in `.claude/style-guide/`
-    path: .claude/style-guide/*.md
-    resource: full style pass
-  - kind: read
-    path: .claude/preferences/editorial-preferences.md
-    opens_window: false
-    resource: full style pass
-  - kind: read
-    path: .claude/skills/revise-doc-style/SKILL.md
-    opens_window: false
-    resource: full style pass
   - kind: commit
     label: Committed a docs change on the docs branch
     path: docs/
@@ -143,26 +135,6 @@
 5:
   - kind: read
     path: .claude/skills/update-docs-from-pr/SKILL.md
-  - kind: read
-    label: Read every style guide in `.claude/style-guide/`
-    path: .claude/style-guide/*.md
-    resource: full style pass
-  - kind: read
-    path: .claude/preferences/editorial-preferences.md
-    opens_window: false
-    resource: full style pass
-  - kind: read
-    path: .claude/skills/revise-doc-style/SKILL.md
-    opens_window: false
-    resource: full style pass
-  - kind: bash
-    label: Ran Vale on the changed pages
-    pattern: '\bvale\b.*docs/'
-    resource: vale
-  - kind: bash
-    label: Ran the Jev judge
-    pattern: 'scripts/style/judge\.py'
-    resource: jev judge
   - kind: commit
     label: Committed the docs draft
     path: docs/
@@ -196,10 +168,10 @@
 
 # Step 7 runs gemini-review: rounds of Gemini's antagonistic review. After each failed round but the last allowed one,
 # Claude revises, answers every item, commits, and grades the revision as iteration k, before the next round. It runs
-# until a round passes or 3 have run, without stopping for Frances. A `bash` check matches only the command that ran,
+# until a round passes or 3 have run, a hard cap that step_evidence.py holds as a constant, without stopping for Frances. A `bash` check matches only the command that ran,
 # not heredoc text, so a README that names review.py doesn't count. `review_rounds` and `regrades` read the round files
 # in the checklist's folder; `regrades` finds each grade in the transcript between two rounds. Neither shows pass or
-# fail. Steps 8 to 11 each have a `gate` on step 7, and the Stop hook blocks a reply while a started step's gate fails.
+# fail. Steps 8 to 12 each have a `gate` on step 7, and the Stop hook blocks a reply while a started step's gate fails.
 7:
   - kind: read
     path: .claude/skills/gemini-review/SKILL.md
@@ -216,18 +188,64 @@
     path: '{field:Rounds}'
   - kind: review_rounds
     label: Every failed round before the last was answered and revised, and the review ended
-    max_rounds: 3
   - kind: regrades
     label: Claude graded each revision before the next round
     pattern: 'draft_grade\.py claude\s+{docs_pr}\b[^\n]*--iteration[= ]{iteration}\b'
   - kind: checklist
 
-# Step 8 runs grade-draft's `frances` invocation, after the review: Claude's guess, then Frances's grades of the final
-# draft. It stops for her in every run. The guess goes in on the command line, so the block doesn't show it.
+# Step 8 is the style pass, once the review's revisions are done: the full style pass that CLAUDE.md requires before a
+# docs commit, Vale, and the Jev judge on every changed page, a commit, and Claude's grade of that commit as its final
+# iteration. Its window opens at style-pass.md, which only this step reads; the style guides and revise-doc-style
+# don't open a window, so reading them during the review can't end step 7 early. The grade isn't shown, as in step 6.
 8:
   - kind: gate
     label: The Gemini review's evidence all passes
     step: 7
+  - kind: read
+    path: .claude/skills/pipeline-for-pr/style-pass.md
+  - kind: read
+    label: Read every style guide in `.claude/style-guide/`
+    path: .claude/style-guide/*.md
+    resource: full style pass
+  - kind: read
+    path: .claude/preferences/editorial-preferences.md
+    opens_window: false
+    resource: full style pass
+  - kind: read
+    path: .claude/skills/revise-doc-style/SKILL.md
+    opens_window: false
+    resource: full style pass
+  - kind: bash
+    label: Ran Vale on the changed pages
+    pattern: '\bvale\b.*docs/'
+    resource: vale
+  - kind: bash
+    label: Ran the Jev judge
+    pattern: 'scripts/style/judge\.py'
+    resource: jev judge
+  - kind: commit
+    label: Committed the styled draft
+    path: docs/
+  - kind: read
+    label: Read the changed pages
+    path: '{field:Pages styled}'
+  - kind: bash
+    label: Saved Claude's grade of the styled draft
+    pattern: 'draft_grade\.py claude\s+{docs_pr}\b[^\n]*--iteration[= ][1-9]\d*\b'
+    show_command: false
+  - kind: run_marker
+  - kind: checklist
+
+# Step 9 runs grade-draft's `frances` invocation, after the review and the style pass: Claude's guess, then Frances's
+# grades of the final draft. It stops for her in every run. The guess goes in on the command line, so the block
+# doesn't show it.
+9:
+  - kind: gate
+    label: The Gemini review's evidence all passes
+    step: 7
+  - kind: gate
+    label: The style pass's evidence all passes
+    step: 8
   - kind: read
     path: .claude/skills/grade-draft/frances.md
   - kind: bash
@@ -240,13 +258,16 @@
   - kind: run_marker
   - kind: checklist
 
-9:
+10:
   - kind: gate
     label: The Gemini review's evidence all passes
     step: 7
   - kind: gate
-    label: Frances's grading step's evidence all passes
+    label: The style pass's evidence all passes
     step: 8
+  - kind: gate
+    label: Frances's grading step's evidence all passes
+    step: 9
   - kind: read
     path: .claude/skills/extract-testable-claims/SKILL.md
   - kind: bash
@@ -261,13 +282,16 @@
     path: '{field:Records}*.json'
   - kind: checklist
 
-10:
+11:
   - kind: gate
     label: The Gemini review's evidence all passes
     step: 7
   - kind: gate
-    label: Frances's grading step's evidence all passes
+    label: The style pass's evidence all passes
     step: 8
+  - kind: gate
+    label: Frances's grading step's evidence all passes
+    step: 9
   - kind: read
     path: .claude/skills/add-doc-tests/SKILL.md
   - kind: file
@@ -285,17 +309,20 @@
     path: '{field:Records}*.json'
   - kind: checklist
 
-# Step 11 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
-11:
+# Step 12 hands off before the merge, so close-docs-pr hasn't run yet; its checklist fields fill in after.
+12:
   - kind: gate
     label: The Gemini review's evidence all passes
     step: 7
   - kind: gate
-    label: Frances's grading step's evidence all passes
+    label: The style pass's evidence all passes
     step: 8
+  - kind: gate
+    label: Frances's grading step's evidence all passes
+    step: 9
   - kind: checklist
 
-12:
+13:
   - kind: read
     path: .claude/skills/effort-report/SKILL.md
   - kind: bash

@@ -131,7 +131,8 @@ def grades(example=0.31, size=0.84, quote="Send a portfolio in one batch request
     return {"questions": [
         {"key": "example", "case_against": "The example is invented.", "probability": example,
          "could_not_judge": missing,
-         "feedback": [{"quote": quote, "problem": "No real reader.", "fix": "Use the lender's monthly batch."}]
+         "feedback": [{"quote": quote, "problem": "No real reader.",
+                       "goal": "The example shows a real reader's batch, such as the lender's monthly one."}]
          if example < 0.7 else []},
         {"key": "size", "case_against": "It might be short.", "probability": size, "could_not_judge": "",
          "feedback": []}],
@@ -165,7 +166,7 @@ def test_a_round_runs_tools_writes_the_record_and_the_feedback_file(world, capsy
     for part in ("# Rubric (version test-v1", "# Changed page: docs/batch.md", "# Diff of the changed pages",
                  "Adds portfolio batches.", "+ maxDocuments: 100", "# Sensible docs index"):
         assert part in seed
-    assert "brief-batch.md" in seed and "# Brief" not in seed  # named for the tool, not included
+    assert "No changed page has a research brief." in seed
     assert "assume the draft has problems" in first["systemInstruction"]["parts"][0]["text"].lower()
     tool_turn = poster.bodies[1]["contents"][-1]["parts"][0]["functionResponse"]
     assert tool_turn["id"] == "call_0" and "Send a portfolio" in tool_turn["response"]["result"]
@@ -186,7 +187,7 @@ def test_a_round_runs_tools_writes_the_record_and_the_feedback_file(world, capsy
     assert [f["id"] for f in rnd["feedback"]] == ["round-1-example-1"]
     out = (world.session / "gemini-review-round-1.md").read_text()
     assert "Result: fail" in out and "### round-1-example-1" in out and "> Send a portfolio in one batch request." in out
-    assert "Suggested fix: Use the lender's monthly batch." in out
+    assert "What a fix must achieve: The example shows a real reader's batch" in out and "Suggested fix" not in out
     assert "1. `read_file(path=\"docs/batch.md\")`" in out
 
 
@@ -209,10 +210,12 @@ def test_a_round_where_every_question_passes(world, capsys):
 
 
 def test_feedback_ids_cover_missing_context_and_brief_disagreements(world):
-    poster = Poster(call_reply(("read_file", {"path": ".claude/briefs/brief-batch.md"})), text_reply("case"),
-                    text_reply(json.dumps(grades(quote="A line the draft doesn't have.",
-                                                 missing="The engine PR's tests, to check the 100 limit.",
-                                                 briefs=[{"brief": "Readers are lenders.", "why": "Insurers too."}]))))
+    reply = text_reply(json.dumps(grades(quote="A line the draft doesn't have.",
+                                         missing="The engine PR's tests, to check the 100 limit.",
+                                         briefs=[{"brief": "Readers are lenders.", "why": "Insurers too."}])))
+    # The quote isn't verbatim, so the reply is sent back once; the same quote again is marked, not a failure.
+    poster = Poster(call_reply(("read_file", {"path": ".claude/briefs/brief-batch.md"})), text_reply("case"), reply,
+                    reply)
     (world.wt / ".claude/briefs").mkdir(parents=True)
     (world.wt / ".claude/briefs/brief-batch.md").write_text("Readers are lenders.\n")
     review.main(world.args(), poster)
@@ -224,7 +227,9 @@ def test_feedback_ids_cover_missing_context_and_brief_disagreements(world):
     out = (world.session / "gemini-review-round-1.md").read_text()
     assert review.ID_RE.findall(out) == ids
     assert "isn't verbatim in the changed pages" in out
-    assert rnd["feedback"][0]["quote_found"] is False
+    assert rnd["feedback"][0]["quote_found"] is False and rnd["attempts"] == 2
+    retry = poster.bodies[3]["contents"][-1]["parts"][0]["text"]
+    assert "isn't verbatim in the changed pages" in retry
 
 
 # --- the tool loop -----------------------------------------------------------------------------------------
@@ -302,6 +307,123 @@ def test_pr_tool_allows_only_the_docs_and_engine_repos(world, repo, allowed):
     assert (f"--repo {repo}" in ran) is allowed
 
 
+# --- the investigation: the nudge, and the record of what Gemini read --------------------------------------
+
+def add_brief(world):
+    (world.wt / ".claude/briefs").mkdir(parents=True, exist_ok=True)
+    (world.wt / ".claude/briefs/brief-batch.md").write_text("Readers are lenders.\n")
+
+
+def test_a_brief_is_named_in_the_task_but_not_included(world):
+    add_brief(world)
+    poster = passing_poster()
+    poster.replies.insert(0, call_reply(("read_file", {"path": ".claude/briefs/brief-batch.md"})))
+    review.main(world.args(), poster)
+    seed = poster.bodies[0]["contents"][0]["parts"][0]["text"]
+    assert "`.claude/briefs/brief-batch.md`" in seed and "Readers are lenders." not in seed
+
+
+def test_gemini_is_nudged_once_to_read_the_brief_before_its_case(world):
+    add_brief(world)
+    poster = Poster(text_reply("A case from the seed pack."),
+                    call_reply(("read_file", {"path": ".claude/briefs/brief-batch.md"})),
+                    text_reply("A case after reading the brief."), text_reply(json.dumps(grades(example=0.8))))
+    assert review.main(world.args(), poster) == 0
+    nudge = poster.bodies[1]["contents"][-1]["parts"][0]["text"]
+    assert "You haven't read the research brief" in nudge and "`.claude/briefs/brief-batch.md`" in nudge
+    rnd = world.record()["gemini"]["rounds"][0]
+    assert rnd["investigation"] == {"tool_calls": 1, "briefs": [".claude/briefs/brief-batch.md"], "read_brief": True,
+                                    "nudged": True, "no_tool_calls": False}
+    assert rnd["case_against"] == "A case from the seed pack.\n\nA case after reading the brief."
+    out = (world.session / "gemini-review-round-1.md").read_text()
+    assert "Read the brief: yes" in out and "Nudged to investigate: yes" in out and "no tool calls" not in out
+
+
+def test_a_round_with_no_tool_calls_after_the_nudge_is_recorded_and_said_but_doesnt_fail(world):
+    add_brief(world)
+    poster = Poster(text_reply("case"), text_reply("still the same case"), text_reply(json.dumps(grades())))
+    assert review.main(world.args(), poster) == 1  # failed on the grades, not on the missing investigation
+    inv = world.record()["gemini"]["rounds"][0]["investigation"]
+    assert (inv["tool_calls"], inv["read_brief"], inv["nudged"], inv["no_tool_calls"]) == (0, False, True, True)
+    out = (world.session / "gemini-review-round-1.md").read_text()
+    assert "Gemini made no tool calls, even after the nudge to read the brief." in out
+    assert "Tool calls: 0" in out and "Read the brief: no" in out
+
+
+@pytest.mark.parametrize("brief, first", [
+    (False, text_reply("case")),  # no brief to read
+    (True, call_reply(("read_file", {"path": ".claude/briefs/brief-batch.md"}))),  # read it unprompted
+])
+def test_no_nudge_without_a_brief_or_once_it_was_read(world, brief, first):
+    if brief:
+        add_brief(world)
+    poster = Poster(first, *([text_reply("case")] if brief else []), text_reply(json.dumps(grades(example=0.8))))
+    assert review.main(world.args(), poster) == 0
+    assert not any("You haven't read the research brief" in json.dumps(b) for b in poster.bodies)
+    inv = world.record()["gemini"]["rounds"][0]["investigation"]
+    assert inv["nudged"] is False and inv["read_brief"] is brief
+    out = (world.session / "gemini-review-round-1.md").read_text()
+    assert ("Read the brief: yes" if brief else "Read the brief: no changed page has one") in out
+    assert ("no tool calls" in out) is (not brief)
+
+
+# --- tokens ------------------------------------------------------------------------------------------------
+
+def with_usage(reply, prompt_tokens, response, thoughts):
+    return {**reply, "usageMetadata": {"promptTokenCount": prompt_tokens, "candidatesTokenCount": response,
+                                       "thoughtsTokenCount": thoughts,
+                                       "totalTokenCount": prompt_tokens + response + thoughts}}
+
+
+def test_tokens_are_summed_across_the_rounds_calls_saved_and_printed(world, capsys):
+    poster = Poster(with_usage(call_reply(("read_file", {"path": "docs/batch.md"})), 1000, 20, 300),
+                    with_usage(text_reply("case"), 1500, 400, 0),  # a reply without thoughts
+                    {**text_reply(json.dumps(grades())), "usageMetadata": {"promptTokenCount": 2000,
+                                                                          "candidatesTokenCount": 250,
+                                                                          "totalTokenCount": 2250}})
+    review.main(world.args(), poster)
+    usage = world.record()["gemini"]["rounds"][0]["usage"]
+    assert usage == {"prompt_tokens": 4500, "response_tokens": 670, "thoughts_tokens": 300, "total_tokens": 5470}
+    timing = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("Round 1 took"))
+    assert "Tokens: 4,500 prompt, 670 response, 300 thoughts, 5,470 total." in timing
+    assert timing.endswith(", 5,470 tokens.")
+
+
+# --- problems, not prose -----------------------------------------------------------------------------------
+
+def test_a_goal_that_proposes_wording_is_sent_back_once_then_marked(world):
+    wordy = grades()
+    wordy["questions"][0]["feedback"][0]["goal"] = 'Replace it with "Send each lender\'s monthly portfolio in one batch."'
+    poster = Poster(text_reply("case"), text_reply(json.dumps(wordy)), text_reply(json.dumps(wordy)))
+    assert review.main(world.args(), poster) == 1
+    retry = poster.bodies[2]["contents"][-1]["parts"][0]["text"]
+    assert "proposes wording" in retry
+    item = world.record()["gemini"]["rounds"][0]["feedback"][0]
+    assert item["suggests_wording"] is True and "fix" not in item
+    out = (world.session / "gemini-review-round-1.md").read_text()
+    assert "This goal quotes wording. Don't use it: write the fix in house style." in out
+
+
+@pytest.mark.parametrize("goal, wording", [
+    ("The reader learns which error a misspelled type name returns.", False),
+    ('The line no longer says "Send a portfolio in one batch request." without a limit.', False),  # quotes the draft
+    ('Say "each batch holds up to 100 documents" instead.', True),
+    ("Mention `maxDocuments`.", False),  # code, not wording
+])
+def test_suggests_wording(goal, wording):
+    draft = review.normalize(PAGE)
+    assert review.suggests_wording(goal, draft) is wording
+
+
+def test_the_prompts_ask_for_problems_not_prose():
+    system = review.prompt("system.md")
+    assert "Don't judge house style" in system and "Don't write replacement text" in system
+    assert "verbatim" in system
+    schema = json.loads((review.PROMPTS / "response-schema.json").read_text())
+    item = schema["properties"]["questions"]["items"]["properties"]["feedback"]["items"]
+    assert item["required"] == ["quote", "problem", "goal"] and "fix" not in item["properties"]
+
+
 # --- schema validation and the retry -----------------------------------------------------------------------
 
 def test_an_invalid_reply_is_retried_once_with_the_errors(world):
@@ -310,7 +432,7 @@ def test_an_invalid_reply_is_retried_once_with_the_errors(world):
     poster = Poster(text_reply("case"), text_reply(json.dumps(bad)), text_reply(json.dumps(grades())))
     assert review.main(world.args(), poster) == 1
     retry = poster.bodies[2]["contents"][-1]["parts"][0]["text"]
-    assert "doesn't match the schema" in retry and "example: below the pass threshold" in retry
+    assert "Your reply has problems" in retry and "example: below the pass threshold" in retry
     assert world.record()["gemini"]["rounds"][0]["attempts"] == 2
 
 
@@ -327,7 +449,7 @@ def test_a_reply_that_never_validates_fails_loudly_and_records_no_pass(world, ca
     (lambda d: d["questions"].pop(), "exactly one entry for each key"),
     (lambda d: d["questions"][1].update(probability=1.4), "between 0 and 1"),
     (lambda d: d["questions"][1].update(probability="0.9"), "between 0 and 1"),
-    (lambda d: d["questions"][0]["feedback"][0].update(fix=""), "non-empty `quote`, `problem`, and `fix`"),
+    (lambda d: d["questions"][0]["feedback"][0].update(goal=""), "non-empty `quote`, `problem`, and `goal`"),
     (lambda d: d["questions"][1].update(case_against=" "), "`case_against` can't be empty"),
     (lambda d: d.update(brief_disagreements=[{"brief": "x"}]), "brief_disagreements"),
 ])
@@ -483,6 +605,20 @@ def test_no_round_after_a_pass_or_past_the_third(world, capsys):
     assert "Frances grades the final draft" in capsys.readouterr().err
 
 
+def test_the_three_round_cap_cant_be_raised(world, capsys, monkeypatch):
+    # The cap is a constant: no environment variable or flag lifts it.
+    for name in ("GEMINI_REVIEW_MAX_ROUNDS", "MAX_ROUNDS", "GEMINI_MAX_ROUNDS"):
+        monkeypatch.setenv(name, "10")
+    assert review.MAX_ROUNDS == 3
+    assert review.main(world.args(4), Poster()) == 2
+    assert "round 4 isn't between 1 and 3" in capsys.readouterr().err
+    for flag in ("--max-rounds", "--rounds"):
+        with pytest.raises(SystemExit):
+            review.main(world.args(4, flag, "10"), Poster())
+    source = (Path(review.__file__)).read_text()
+    assert "MAX_ROUNDS = 3" in source and "environ.get(\"GEMINI_REVIEW_MAX" not in source
+
+
 # --- the HTTP call -----------------------------------------------------------------------------------------
 
 def test_the_http_call_sends_a_fresh_token_and_never_shows_it(world, monkeypatch, capsys):
@@ -552,9 +688,11 @@ def test_round_timing_splits_the_time_and_measures_the_gap_since_the_last_round(
 def test_prompts_live_in_files_and_fill_every_placeholder():
     filled = {"task.md": dict(docs_pr=1, engine_pr=2, later_round="", max_tool_calls=30),
               "later-round.md": dict(round=2, previous_round=1), "grade.md": dict(threshold=0.7),
-              "schema-retry.md": dict(errors="- x"), "call-limit.md": dict(max_tool_calls=30), "system.md": {}}
+              "schema-retry.md": dict(errors="- x"), "call-limit.md": dict(max_tool_calls=30), "system.md": {},
+              "nudge.md": dict(briefs="`b.md`")}
     for name, values in filled.items():
         assert "$" not in review.prompt(name, **values)
+    assert {p.name for p in review.PROMPTS.glob("*.md")} - {"README.md"} == set(filled)
     with pytest.raises(KeyError):
         review.prompt("grade.md")
     declared = {d["name"] for d in review.TOOL_DECLARATIONS[0]["functionDeclarations"]}

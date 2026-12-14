@@ -3,8 +3,9 @@
 
 Each answer is a calibrated probability between 0 and 1 that the answer is yes. Claude grades the draft blind
 right after writing it, as iteration 0, before Gemini's review. After each Gemini round that fails, Claude revises
-and grades the revised draft again: iteration k follows round k. Just before Frances grades the final draft, Claude
-saves its guess of her grades. She grades last, and nothing prints a grade until she has, so her grades are the
+and grades the revised draft again: iteration k follows round k. After the review, the pipeline's style pass styles
+the draft, and Claude grades it once more, as its last iteration, the commit Frances grades. Just before she grades,
+Claude saves its guess of her grades. She grades last, and nothing prints a grade until she has, so her grades are the
 control. `list` shows every grade and the deltas once she has graded.
 
 Questions come from evals/rubric_eval_1st_draft.md. Records live in draft-grades/records/pr-<N>.json next to

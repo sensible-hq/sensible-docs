@@ -87,6 +87,8 @@ When a brief shapes a content decision, say so in the PR body. For example: "Per
 
 Before you write or edit any doc content, read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`. List the folder with Glob and call Read on each file it returns, rather than working from a remembered list: files get added. Don't go on to the next step until every read is done.
 
+Inside `pipeline-for-pr`, which runs this skill for its draft, read only the template below for a new page, and leave the style guides and editorial preferences to the pipeline's style pass, which runs after its Gemini review. Run on its own, this skill reads them all here.
+
 For a new page, the template that matches the page type is your starting structure: `reference-topic-template.md` for a SenseML reference page, `concept-topic-template.md` for a concept topic, or `integration-guide-template.md` for an integration guide. When guides conflict, follow what sibling pages do and say in the PR body which you chose.
 
 ## Step 5 — Plan the changes
@@ -116,6 +118,8 @@ Make all file edits and creations. Be thorough — cover all parameters and incl
 Save the briefs from the "Read or draft the user briefs" step to `.claude/briefs/` in the worktree.
 
 ## Step 7 — Style check before committing
+
+Inside `pipeline-for-pr`, skip this step: the pipeline's style pass runs Vale, the Jev judge, and revise-doc-style on every changed page after its Gemini review. Run on its own, this skill does them here.
 
 The Vale hook already reports on each `docs/` page as you edit it. Before committing, run Vale on every `.md` file you created or modified in `docs/`: `vale --minAlertLevel=warning <file>`.
 - Fix all **errors** and **warnings** on the lines you changed before committing

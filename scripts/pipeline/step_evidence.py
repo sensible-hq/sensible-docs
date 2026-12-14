@@ -13,7 +13,7 @@ beside that file. A step that hasn't started gets a one-line status instead of a
 passes, is skipped on purpose, or the step hasn't started, 1 when any check is missing or unverified, 2 on bad input.
 
 An experiment run's checklist names its label on an `Experiment run:` line, and lists what it skips on purpose under
-`Skipped on purpose:`, each a step (`step 7`), a resource (`vale`), or a resource in one step (`step 5 vale`), with
+`Skipped on purpose:`, each a step (`step 7`), a resource (`vale`), or a resource in one step (`step 8 vale`), with
 its reason. Only in an experiment run, a step skipped on purpose counts as skipped, and a check of a resource skipped
 on purpose shows ⏭️ with the reason instead of running. The scripts that save to the private repo take the run from
 the experiment marker in the worktree they run in, so a `run_marker` check proves the docs branch's worktree holds
@@ -55,6 +55,7 @@ PLACEHOLDER_RE = re.compile(r"<[a-z][a-z -]*>|<[^>]*once step")
 READ_CMD_RE = re.compile(r"(?:^|[;&|(]|\n)\s*(?:cat|less|more|bat)\s+([^;&|\n()<>]*)")
 GLOB_CHARS = re.compile(r"[*?\[]")
 READ_TOOL_LIMIT = 2000  # lines the Read tool shows when a call gives no limit
+MAX_REVIEW_ROUNDS = 3  # the Gemini review's hard cap, as review.py's MAX_ROUNDS; evidence.yaml can't raise it
 
 
 @dataclass
@@ -814,7 +815,7 @@ def review_rounds(c: dict, ctx: dict) -> Result:
     between a failed round and the next, and an end: the last round passed, or the last allowed round failed."""
     checklist, label = ctx["checklist"], c.get("label") or "Gemini review rounds"
     folder = checklist["path"].parent
-    limit = c.get("max_rounds", 3)
+    limit = MAX_REVIEW_ROUNDS
     texts = round_files(folder)
     rounds = sorted(texts)
     if not rounds:

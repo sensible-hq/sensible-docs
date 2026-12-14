@@ -56,7 +56,7 @@
   - sensible-copy-sibling-wording
   - sensible-full-style-pass
   verdict: conflict-accepted
-  hash: 56bfd38f3b60
+  hash: 785d77ff8096
   note: Copied sibling wording can break this rule; copy-sibling-wording says to fix it on both pages, so this rule wins.
 - pair:
   - sensible-copy-sibling-wording

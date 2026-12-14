@@ -4,7 +4,7 @@ Project rules for Claude Code. Keep rules here or in the style guides, skills, a
 
 ## Docs changes
 
-- Before committing a docs change, do a full style pass: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`, then apply `.claude/skills/revise-doc-style/SKILL.md` to the changed pages. When guides conflict, follow what sibling pages do and say which you chose. <!-- rule: sensible-full-style-pass -->
+- Before committing a docs change, do a full style pass: read every file in `.claude/style-guide/` and `.claude/preferences/editorial-preferences.md`, then apply `.claude/skills/revise-doc-style/SKILL.md` to the changed pages. When guides conflict, follow what sibling pages do and say which you chose. In a `pipeline-for-pr` run, the drafting steps and the Gemini review commit content only, and the pipeline's style pass step does this pass on every changed page, once, before Frances grades. <!-- rule: sensible-full-style-pass -->
 - Never hand-edit `reference/**/*.md`. It's generated from the OpenAPI specs, so change `reference/*.json` instead. Pages under `docs/` are hand-edited.
 - Doc image paths always point to `assets/images/final/`, even before the file exists there. When you add or update a screenshot in `assets/images/screenshots/`, copy it unchanged to `final/` under the same name and commit both. The styling run on merge to `v0` overwrites the `final/` copy.
 - Name brief files `.claude/briefs/brief-<slug>.md`, where the slug is the doc's file name without its extension.

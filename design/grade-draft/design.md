@@ -74,7 +74,7 @@ An experiment run re-runs pipeline skills on a PR that already has a main run, u
 
 ```json
 {"label": "no-style-pass", "docs_pr": 885, "branch": "docs-885-run-no-style-pass",
- "note": "does the full style pass help the first draft?", "skipped": ["step 5 full style pass: the control"]}
+ "note": "does the full style pass help the first draft?", "skipped": ["step 8 full style pass: the control"]}
 ```
 
 `draft_grade.py` and `effort.py` read the marker in the worktree they run in; `review.py` reads it in the docs worktree it finds, which is the one it runs in when that one holds a marker. A marker means that run; no marker means the main run. Every save prints one line naming the run and where it came from, and a save to the main run also names any other worktree that holds a run of the same PR. `--run <label>`, or `--run main`, overrides the marker, for `list` and `compare` from anywhere and for tests; a flag and a marker that disagree are refused. A marker on any branch but the one it names, or read by a save for another PR, is refused too, so a marker merged somewhere by mistake can't send records to a run. A marker rather than a flag on each command, because every skill that saves would have to know about experiments, and one forgotten flag would file a grade under the main run.
@@ -86,7 +86,7 @@ An experiment run re-runs pipeline skills on a PR that already has a main run, u
 ```json
 "run": {"label": "no-style-pass", "started": "2026-12-10T18:00:00+00:00",
         "note": "does the full style pass help the first draft?",
-        "skipped": ["step 5 full style pass: the control", "step 11: an experiment branch is never merged"]}
+        "skipped": ["step 8 full style pass: the control", "step 12: an experiment branch is never merged"]}
 ```
 
 The note and the skips come from the marker on the save that starts the record, Claude's iteration 0 for a grade record or the report for an effort record. The note never changes after: a save whose marker has another note is refused. A later save adds any new skip from the marker, and never drops one. A record started with `--run` and no marker has an empty note until a save from the marked worktree fills it. The main run's record gets no `run` object.

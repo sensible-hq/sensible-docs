@@ -4,7 +4,7 @@ The last grade of a draft, after every other grader. This invocation always stop
 
 ## Step 1 — Save your guess of her grades
 
-The final draft is the head commit of the docs worktree you graded in. If you changed `docs/` after your latest iteration, grade the new commit first with the `claude` invocation in `SKILL.md`, as the next iteration. Then guess what Frances will answer to each of the five questions, and save the guess; it goes with your latest iteration:
+The final draft is the head commit of the docs worktree you graded in. In `pipeline-for-pr`, that's the style pass's commit, which your latest iteration graded. If you changed `docs/` after your latest iteration, grade the new commit first with the `claude` invocation in `SKILL.md`, as the next iteration, so your last grade and hers judge the same commit. Then guess what Frances will answer to each of the five questions, and save the guess; it goes with your latest iteration:
 
 ```bash
 python3 scripts/docs_pr_metrics/draft_grade.py guess <N> <<'EOF'
