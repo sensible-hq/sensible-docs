@@ -1,13 +1,12 @@
 {
   "page": "docs/document extraction/portfolio.md",
   "report": "docs-document-extraction-portfolio.html",
-  "commit": "3efd2be23",
+  "commit": "91cefa84c",
   "uncommitted": false,
-  "tested_at": "2026-12-14 23:36 UTC",
+  "tested_at": "2026-12-14 23:37 UTC",
   "environment": "prod",
   "overall": "pass",
   "tests": {
-    "fingerprint_example_portfolio": "pass",
-    "extract_fallback_example_output": "pass"
+    "fingerprint_fallback_example": "pass"
   }
 }
