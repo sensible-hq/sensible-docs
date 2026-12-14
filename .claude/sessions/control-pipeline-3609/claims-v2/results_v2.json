@@ -1,0 +1,102 @@
+[
+  {
+    "id": "b",
+    "claim": "a field that refers to roundedAmount returns a number rounded to 2 places",
+    "test": true,
+    "control": true,
+    "detail": {
+      "test": 1234.57,
+      "control": 1234.567
+    }
+  },
+  {
+    "id": "c",
+    "claim": "roundTo 2 turns 1,234.567 into 1234.57",
+    "test": true,
+    "control": true,
+    "detail": {
+      "test": 1234.57,
+      "control": 1234.567
+    }
+  },
+  {
+    "id": "i",
+    "claim": "a definition field adds no output field",
+    "test": true,
+    "control": true,
+    "detail": [
+      "total"
+    ]
+  },
+  {
+    "id": "d",
+    "claim": "anchor defined in a branch is visible after the conditional",
+    "test": true,
+    "control": true,
+    "detail": {
+      "test": "24 000,50",
+      "control": {
+        "x": "ConfigurationError: Undefined named anchor car"
+      }
+    }
+  },
+  {
+    "id": "f",
+    "claim": "you can define a variable in a Conditional branch",
+    "test": true,
+    "control": true,
+    "detail": "24 000,50"
+  },
+  {
+    "id": "e",
+    "claim": "the same anchor name defined differently per branch",
+    "test": true,
+    "control": true,
+    "detail": {
+      "pass": "24 000,50",
+      "fail": "12 350,00"
+    }
+  },
+  {
+    "id": "g",
+    "claim": "anchor definition can refer to a later definition before the field",
+    "test": true,
+    "control": true,
+    "detail": {
+      "test": "24 000,50",
+      "control": {
+        "x": "ConfigurationError: Undefined named anchor inner"
+      }
+    }
+  },
+  {
+    "id": "h-list",
+    "claim": "a ref works in a List property's type",
+    "test": [
+      24000.5,
+      12350
+    ],
+    "control": true,
+    "detail": {
+      "test": [
+        24000.5,
+        12350
+      ],
+      "control": [
+        "24 000,50",
+        "12 350,00"
+      ]
+    }
+  },
+  {
+    "id": "h-typefilters",
+    "claim": "a ref works in Type Filters",
+    "test": true,
+    "control": true,
+    "detail": {
+      "test": null,
+      "control": "24 000,50",
+      "errors": {}
+    }
+  }
+]

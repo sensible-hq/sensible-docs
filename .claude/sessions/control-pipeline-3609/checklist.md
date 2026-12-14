@@ -56,7 +56,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Frances's grades saved, and the commit she graded: yes, `7911c80b57d2`, in the temp store
   - Frances's decision on items still in dispute: accept the draft as graded (Q1 a), then edit it after grading, starting with a style pass, Vale, and claims extraction.
 - [ ] **9. Extract testable claims** (`extract-testable-claims`)
-  - Claims Frances picked: first pass (24 claims, 16 tested) superseded after post-grade edits; regenerated from the page as written: 15 claims, 12 `test`, 3 `unsure`, in `.claude/sessions/control-pipeline-3609/claims-v2/`. Waiting on her pick.
+  - Claims Frances picked: regenerated after post-grade edits, 15 claims in `.claude/sessions/control-pipeline-3609/claims-v2/`; she picked rows b–h (Q5 b). All hold with passing controls. Records wait on her approval of priorities.
   - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
 - [ ] **10. Add tests** (`add-doc-tests`)
   - Tests added, or why not:
