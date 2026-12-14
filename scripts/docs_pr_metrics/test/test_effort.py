@@ -239,7 +239,7 @@ def test_both_guesses_then_both_sizes_in_one_verdict(tmp_path, monkeypatch, caps
     assert "Claude's feature difficulty guess: L: complex, broad-impact. touches three methods" in out
     assert "Your feature difficulty: XL: underspecified" in out
     row = E.render_list([rec]).splitlines()[2]
-    assert row.endswith("| M | S | L: complex, broad-impact | XL: underspecified |")
+    assert row.endswith("| M | S | L: complex, broad-impact | XL: underspecified | – |")
 
 
 def test_a_feature_size_with_no_note_and_no_drivers(tmp_path, monkeypatch):
@@ -248,7 +248,7 @@ def test_a_feature_size_with_no_note_and_no_drivers(tmp_path, monkeypatch):
     assert E.main(["verdict", "857", "L", "S"]) == 0
     rec = json.loads(path.read_text())
     assert rec["verdict"]["size"] == "L" and rec["verdict"]["note"] == "" and rec["feature_verdict"]["size"] == "S"
-    assert E.render_list([rec]).splitlines()[2].endswith("| M | L | M | S |")
+    assert E.render_list([rec]).splitlines()[2].endswith("| M | L | M | S | – |")
 
 
 def test_her_feature_size_is_refused_until_both_guesses_are_saved(tmp_path, monkeypatch):
@@ -290,20 +290,47 @@ def test_a_record_from_before_feature_difficulty_loads_and_lists(tmp_path, monke
     assert "feature_guess" not in old
     saved(tmp_path, monkeypatch, old)
     assert E.main(["list"]) == 0
-    assert capsys.readouterr().out.splitlines()[2].endswith("| M | L | – | – |")
+    assert capsys.readouterr().out.splitlines()[2].endswith("| M | L | – | – | – |")
     out = E.render(old)
     assert "Claude's feature difficulty guess: none yet" in out and "Your feature difficulty: none yet" in out
     assert E.main(["guess-feature", "857", "S", "one method"]) == 0  # and takes a feature guess
 
 
+def test_her_satisfaction_saves_with_her_sizes_and_passes_at_point_seven(tmp_path, monkeypatch, capsys):
+    path = saved(tmp_path, monkeypatch, record(guess={"size": "M", "why": "w"},
+                                               feature_guess={"size": "M", "why": "w", "drivers": []}))
+    assert E.main(["verdict", "857", "L", "S", "--satisfaction", "0.7"]) == 0
+    assert "saved: #857 Frances sized it L, feature S, satisfaction 0.7, pass" in capsys.readouterr().out
+    rec = json.loads(path.read_text())
+    assert rec["satisfaction"]["score"] == 0.7
+    assert "Your satisfaction with the whole experience: 0.7, pass" in E.render(rec)
+    assert E.render_list([rec]).splitlines()[2].endswith("| M | L | M | S | 0.7, pass |")
+    assert E.main(["verdict", "857", "L", "--satisfaction", "0.65"]) == 0  # with the effort size alone too
+    rec = json.loads(path.read_text())
+    assert E.satisfaction_cell(rec["satisfaction"]) == "0.65, fail" and rec["feature_verdict"]["size"] == "S"
+    assert E.main(["verdict", "857", "M"]) == 0  # a verdict without it keeps the one saved
+    assert json.loads(path.read_text())["satisfaction"]["score"] == 0.65
+    assert "Your satisfaction with the whole experience: none yet" in E.render(record())
+
+
+@pytest.mark.parametrize("value", ["1.2", "-0.1", "high"])
+def test_a_satisfaction_outside_zero_to_one_is_refused(tmp_path, monkeypatch, capsys, value):
+    path = saved(tmp_path, monkeypatch)
+    with pytest.raises(SystemExit):
+        E.main(["verdict", "857", "M", "--satisfaction", value])
+    assert "not a number from 0 to 1" in capsys.readouterr().err
+    assert json.loads(path.read_text())["verdict"] is None
+
+
 def test_a_rerun_keeps_the_feature_ratings(tmp_path, monkeypatch):
     fg, fv = {"size": "L", "why": "w", "drivers": [], "at": "x"}, {"size": "XL", "drivers": [], "at": "x"}
-    path = saved(tmp_path, monkeypatch, record(feature_guess=fg, feature_verdict=fv))
+    sat = {"score": 0.8, "at": "x"}
+    path = saved(tmp_path, monkeypatch, record(feature_guess=fg, feature_verdict=fv, satisfaction=sat))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(E, "measure", lambda pr, repo: record(**dict.fromkeys(E.RATINGS)))
     assert E.main(["report", "857"]) == 0
     rec = json.loads(path.read_text())
-    assert rec["feature_guess"] == fg and rec["feature_verdict"] == fv
+    assert rec["feature_guess"] == fg and rec["feature_verdict"] == fv and rec["satisfaction"] == sat
 
 
 def test_added_tests_counts_page_tests_and_table_rows_but_not_the_table_test():
@@ -451,7 +478,7 @@ def test_render_list_groups_by_kind_and_gives_rework_for_tooling():
     out = E.render_list([tooling_record(), record()])
     rows = out.splitlines()[2:]
     assert rows[0].startswith("| #857 | main | docs |")
-    assert rows[1] == "| #857 | main | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – | – | – | – | – |"
+    assert rows[1] == "| #857 | main | tooling | 2026-12-01 | 200 lines | 1 | 3 | 0.01 | 1 | 5 | 0 | 12 rework lines | – | – | – | – | – | – |"
 
 
 def test_a_follow_up_squash_with_claudes_trailer_is_still_a_follow_up():

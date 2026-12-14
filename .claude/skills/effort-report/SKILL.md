@@ -58,12 +58,12 @@ Show both under the report.
 
 ## Step 4 — Ask for her sizes
 
-Ask both in one question, answerable in one line: what size was this PR's effort for her, and how hard was the feature itself? Give your guesses as the recommendation, and the drivers as options for the feature. Save her answer with any reason she gives, in her words:
+Ask all three in one question, answerable in one line: what size was this PR's effort for her, how hard was the feature itself, and how satisfied was she with the whole experience, from 0 to 1, where 0.7 passes? Give your size guesses as the recommendation, and the drivers as options for the feature. Don't guess her satisfaction. Save her answer with any reason she gives, in her words:
 
 ```bash
-python3 scripts/docs_pr_metrics/effort.py verdict <N> <effort size> <feature size> "<her reason, or empty>" [--drivers <driver>,<driver>]
+python3 scripts/docs_pr_metrics/effort.py verdict <N> <effort size> <feature size> "<her reason, or empty>" [--drivers <driver>,<driver>] [--satisfaction <0-1>]
 ```
 
-If she gives only the effort size, leave out the feature size. The one-size form also works on records from before the feature rating.
+If she gives only the effort size, leave out the feature size. Leave out `--satisfaction` if she gives none. The one-size form also works on records from before the feature rating.
 
-When her size differs from your guess, her reason is the useful data. If it names something the report doesn't count, such as time spent reading the draft or testing in the app, add it to "Not counted" in the design doc on the next branch that touches this tool. `effort.py list` shows all four sizes side by side, so a guess that runs high or low over several PRs shows up, and so does effort that runs high against the feature's difficulty.
+When her size differs from your guess, her reason is the useful data. If it names something the report doesn't count, such as time spent reading the draft or testing in the app, add it to "Not counted" in the design doc on the next branch that touches this tool. `effort.py list` shows all four sizes side by side, with her satisfaction and whether it passes, so a guess that runs high or low over several PRs shows up, and so does effort that runs high against the feature's difficulty.
