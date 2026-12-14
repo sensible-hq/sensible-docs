@@ -43,7 +43,7 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Review edits after Frances's PR comments, commit `f6e74f536`: cut the sentence added to Retrieve extraction by ID, moved the enablement sentence to the top, cut the repeat-deletion sentence.
 - [x] **6. Claude grades the draft blind** (`grade-draft claude`, iteration 0)
   - Iteration 0 commit: `4487415cf9d1`
-- [ ] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
+- [x] **7. Gemini review** (`gemini-review`, then `grade-draft claude` after each revision)
   - Rounds: `.claude/sessions/delete-api/gemini-review-round-1.md`, `.claude/sessions/delete-api/gemini-review-round-2.md`, `.claude/sessions/delete-api/gemini-review-round-3.md`
   - Responses: `.claude/sessions/delete-api/gemini-review-round-1-response.md`, `.claude/sessions/delete-api/gemini-review-round-2-response.md`
   - Claude's iterations: iteration 1 on `8ce769e43`, iteration 2 on `e0ade66eb`
