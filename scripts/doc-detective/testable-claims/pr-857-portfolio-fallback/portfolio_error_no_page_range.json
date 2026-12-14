@@ -3,7 +3,7 @@
   "claim_id": "portfolio_error_no_page_range",
   "docs_pr": 857,
   "page": "docs/document extraction/portfolio.md",
-  "section": "Fallback example",
+  "section": "Fingerprint and fallback example",
   "claim": "A portfolio-level error about a configuration, such as a document type without fingerprints, leaves out startPage and endPage.",
   "claim_kind": "output",
   "verdict": "holds",

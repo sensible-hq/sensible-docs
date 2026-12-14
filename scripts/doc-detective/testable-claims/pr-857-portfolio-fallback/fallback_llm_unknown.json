@@ -3,7 +3,7 @@
   "claim_id": "fallback_llm_unknown",
   "docs_pr": 857,
   "page": "docs/document extraction/portfolio.md",
-  "section": "Fallback example",
+  "section": "Fingerprint and fallback example",
   "claim": "With LLM segmentation, Sensible extracts the segments the LLM doesn't classify as one of the portfolio's document types with the fallback document type.",
   "claim_kind": "scope and order",
   "verdict": "holds",

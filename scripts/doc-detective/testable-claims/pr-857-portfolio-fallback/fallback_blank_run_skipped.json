@@ -3,7 +3,7 @@
   "claim_id": "fallback_blank_run_skipped",
   "docs_pr": 857,
   "page": "docs/document extraction/portfolio.md",
-  "section": "Fallback example",
+  "section": "Fingerprint and fallback example",
   "claim": "With fingerprint segmentation, Sensible skips a run of unmatched pages that are all blank instead of extracting it with the fallback document type.",
   "claim_kind": "empty, null, or missing input",
   "verdict": "holds",
