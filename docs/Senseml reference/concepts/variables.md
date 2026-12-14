@@ -108,7 +108,9 @@ For more information, see [Conditional execution](doc:conditional).
 
 Like anchor variables, type variables let you define a [type](doc:types) once and reuse it.
 
-To name a type, add an entry to a `"fields"` array with `"type": "typeDefinition"`, a name, and the type's definition. The entry extracts nothing. To use the type, write `{"ref": "<name>"}` where you'd otherwise write the type:
+To name a type, add a field with `"type": "typeDefinition"`, a name, and the type's definition. The field extracts nothing. You can add it to any `"fields"` array, including in sections, in the branches of the [Conditional](doc:conditional) method, and in the [Add Computed Fields](doc:add-computed-fields) method. You can't define a type inside another type, such as in a Compose type's `"types"` array.
+
+To use the type, write `{"ref": "<name>"}` where you'd otherwise write the type:
 
 ```json
 {
