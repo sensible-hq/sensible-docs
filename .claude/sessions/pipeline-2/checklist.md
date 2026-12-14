@@ -10,4 +10,4 @@ Branch `effort-satisfaction`, stacked on `feature-difficulty` (#892).
 - [x] The report and `list` show it, with pass or fail, and a rerun keeps it.
 - [x] effort-report skill asks for it with her two sizes; design doc has a "Satisfaction" section.
 - [x] Tests: `scripts/docs_pr_metrics/test` passes.
-- [ ] PR opened by the docs bot, based on `feature-difficulty`.
+- [x] PR opened by the docs bot, based on `feature-difficulty`: #897.
