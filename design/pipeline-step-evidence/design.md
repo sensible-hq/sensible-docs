@@ -85,6 +85,16 @@ It also blocks while a step that has begun has a failing `gate` check, as "The g
 
 Following Claude Code's guidance for `Stop` hooks, the hook lets the turn end when `stop_hook_active` is set, so a turn that can't comply doesn't loop. By then the agent has been told once, and a report without the block is easy to spot.
 
+## Other workflows: the changelog
+
+The monthly changelog run uses the same checker and hook. Its checklist, from `.claude/skills/changelog/checklist-template.md`, is headed `# Checklist: changelog <month>-<year>`, and its checks are in `.claude/skills/changelog/evidence.yaml`. The header picks the spec: `step_evidence.py` keeps a list of workflows, each with its header, its `evidence.yaml`, and the header value it fills in paths, `{engine_pr}` for the pipeline and `{month}`, such as `december-2026`, for the changelog. The hook finds either kind of checklist and names the workflow in its message.
+
+Two `file` options came with it, because a release-notes body has to show a disposition on every PR, where ReadMe would hide a comment:
+- `lacks`: a pattern no line of the file may match, such as `{/*` or `<!--`.
+- `every`: `lines` and `match`; each line matching `lines`, such as a bullet ending in a PR number, must also match `match`. The failing line is the link.
+
+A changelog run works in the main checkout, so its `file` checks use the main root. Subagents' transcripts aren't read, so a run that delegates drafting still needs the main session's reads of the style files.
+
 ## Limits
 
 - A `read` check proves a file was opened, and a `cites` check proves the step named it. Neither proves the step used what's in it.

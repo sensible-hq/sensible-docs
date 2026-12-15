@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Claude Code Stop hook: a pipeline-for-pr handoff has to carry the script-checked evidence for its step.
+"""Claude Code Stop hook: a pipeline-for-pr or changelog handoff has to carry the script-checked evidence for its step.
 
-Does nothing unless this session has a pipeline checklist: a .claude/sessions/*/checklist.md, in the main
-checkout or any worktree, headed "# Checklist: pipeline for sensible#..." whose "Claude Code session ID:" line
+Does nothing unless this session has a pipeline or changelog checklist: a .claude/sessions/*/checklist.md, in the
+main checkout or any worktree, headed "# Checklist: pipeline for sensible#..." or "# Checklist: changelog
+<month>-<year>", whose "Claude Code session ID:" line
 lists this session.
 
 Runs scripts/pipeline/step_evidence.py for each step the reply has to report, and looks for each step's evidence
@@ -39,7 +40,7 @@ def find_checklist(cwd: Path, session_id: str) -> Path | None:
                 text = path.read_text()
             except OSError:
                 continue
-            if se.HEADER_RE.search(text) and session_id in (se.header_value(text, "Claude Code session ID") or ""):
+            if se.workflow_for(text) and session_id in (se.header_value(text, "Claude Code session ID") or ""):
                 return path
     return None
 
@@ -78,7 +79,7 @@ def gate_failures(base: dict) -> list[str]:
             began = outcome["started"]
         else:
             window = se.step_windows(base["spec"], base["events"], base["roots"], step.number).get(step.number)
-            prefilled = se.template_fields().get(step.number, set())
+            prefilled = se.template_fields(base["checklist"]["template"]).get(step.number, set())
             began = step.ticked or bool(window and window.hit) or any(
                 filled and name not in prefilled for name, filled, _, _ in step.fields)
         if began:
@@ -118,13 +119,13 @@ def main() -> int:
         return 0
     parts = []
     if gates:
-        parts.append("This pipeline-for-pr run has gone past a step whose evidence fails, and the next step can't "
+        parts.append(f"This {base['checklist']['workflow']} run has gone past a step whose evidence fails, and the next step can't "
                      "proceed until it passes. Go back and finish it, and don't report the later step as done. If "
                      "only Frances can unblock it, such as her grades of the final draft, ask her and say the run "
                      "is stopped.\n\n" + "\n".join(gates))
     if missing:
         numbers = ("step " if len(missing) == 1 else "steps ") + ", ".join(str(n) for n, _ in missing)
-        parts.append(f"This is a pipeline-for-pr session, and the reply doesn't carry the evidence for {numbers}. "
+        parts.append(f"This is a {base['checklist']['workflow']} session, and the reply doesn't carry the evidence for {numbers}. "
                      "End the report with each block below, verbatim and unedited, so Frances can check the step. If "
                      "a line is ❌ or ⚠️, say why after the block in your own words; don't change the block.\n\n"
                      + "\n\n".join(block for _, block in missing))

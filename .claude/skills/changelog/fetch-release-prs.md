@@ -63,11 +63,13 @@ Print each result with its date and bullet items so the user can see what came i
 
 ## Step 3 — Annotate each PR with a disposition
 
-The categorization rules live in `references/categorization-rules.md`. Read that file before annotating. Then for each bullet item, add an inline comment:
+The categorization rules live in `references/categorization-rules.md`. Read that file before annotating. Then for each bullet item, add an inline disposition as a comment-style code span, so it reads as a comment but still renders:
 
 ```
-- <item text> (#NNNN) <!-- document / investigate / skip: <brief reason> -->
+- <item text> (#NNNN) `/* document / investigate / skip: <brief reason> */`
 ```
+
+Don't use a real HTML or MDX comment (`<!-- -->`, `{/* */}`): ReadMe hides comments on the rendered page, so Frances can't see the dispositions. If the reason contains a backtick, wrap the span in double backticks.
 
 Do not reorder items or change any other formatting.
 
@@ -102,10 +104,12 @@ Format the body with a dispositions summary at the top, followed by the annotate
 ...
 ```
 
+Save the body to `drafts/prs-<month>-<year>.md` in the main checkout, such as `drafts/prs-december-2026.md`. The changelog checklist's evidence checks read that file for a disposition on every PR, so don't write it only to a temp file. If you change the body later, such as for Frances's calls, edit this file and push it again with `--update`.
+
 Check whether the slug already exists by attempting to fetch it. If it exists, append (`--append`). If not, create it (no flag).
 
 ```bash
-python $DOCS_DIR/.claude/skills/changelog/scripts/publish_changelog.py "prs-<month>-<year>" [--append] < /tmp/prs_body.txt
+python $DOCS_DIR/.claude/skills/changelog/scripts/publish_changelog.py "prs-<month>-<year>" [--append] < drafts/prs-<month>-<year>.md
 ```
 
 Print the hidden draft URL on success.
