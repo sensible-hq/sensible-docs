@@ -4,7 +4,8 @@
 #
 # The run works in the main checkout: drafts/ is untracked, and the cursor is edited in place. So every `file` check
 # uses the main root. A step's window opens at the first full read of its skill file, so steps 2 and 5, which read
-# none, have started as soon as they're current.
+# none, have started as soon as they're current. Step 6 runs only when Frances says she's ready for the final steps,
+# and its window opens at final-steps.md, which no other step reads.
 
 1:
   - kind: read
@@ -72,6 +73,23 @@
   - kind: checklist
 
 6:
+  - kind: read
+    path: .claude/skills/changelog/final-steps.md
+  - kind: bash
+    label: Pulled the live page
+    pattern: 'pull_changelog\.py\s+{month}\b'
+  - kind: bash
+    label: Ran Vale on the pulled draft
+    pattern: '\bvale\b[^;&|\n]*drafts/\S*changelog'
+  - kind: bash
+    label: Checked every link
+    pattern: 'check_links\.py\s+\S*changelog'
+  - kind: bash
+    label: Pushed the fixes only if the page was unchanged
+    pattern: 'push_changelog\.py\s+{month}\b'
+  - kind: checklist
+
+7:
   - kind: read
     path: .claude/skills/changelog/checklist.md
   - kind: file
