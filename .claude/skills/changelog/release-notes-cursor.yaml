@@ -10,10 +10,10 @@
 # changelog_history: append-only archive — one entry per published changelog,
 #   recording which release note date range it covered.
 
-last_fetched: "2026-09-30"
-last_message_ts: "1790089144.792349"   # September 22, 2026
-latest_message_date_cursor: "2026-09-22"
-last_changelog_through: "2026-09-08"   # coverage date, not publish date
+last_fetched: "2026-12-08"
+last_message_ts: "1796738012.908449"   # December 8, 2026
+latest_message_date_cursor: "2026-12-08"
+last_changelog_through: "2026-11-10"   # coverage date, not publish date
 
 changelog_history:
   # Append a new entry each time a changelog is published.
@@ -41,3 +41,13 @@ changelog_history:
     release_notes_through: "2026-09-08"
     published: "2026-09-15"
     url: "https://docs.sensible.so/changelog/september-2026"
+  - changelog: "october-2026"
+    release_notes_from: "2026-09-15"
+    release_notes_through: "2026-09-22"
+    published: "2026-10-13"   # inferred from readme.io updatedAt; xlsb (#3474/#1882) and #3468 carried to November
+    url: "https://docs.sensible.so/changelog/october-2026"
+  - changelog: "november-2026"
+    release_notes_from: "2026-10-13"
+    release_notes_through: "2026-11-10"
+    published: "2026-11-12"   # inferred from readme.io createdAt; #3516, #1886, #1892, #3481 left as investigate
+    url: "https://docs.sensible.so/changelog/november-2026"

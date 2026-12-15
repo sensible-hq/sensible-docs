@@ -1,0 +1,81 @@
+# What scripts/pipeline/step_evidence.py checks for each step of a changelog run, the checklist that
+# checklist-template.md in this folder starts. Kinds and placeholders are described in
+# design/pipeline-step-evidence/design.md. {month} is the checklist header's month, such as december-2026.
+#
+# The run works in the main checkout: drafts/ is untracked, and the cursor is edited in place. So every `file` check
+# uses the main root. A step's window opens at the first full read of its skill file, so steps 2 and 5, which read
+# none, have started as soon as they're current.
+
+1:
+  - kind: read
+    path: .claude/skills/changelog/fetch-release-prs.md
+  - kind: read
+    path: .claude/skills/changelog/references/categorization-rules.md
+    opens_window: false
+  - kind: bash
+    label: Checked readme.io for published changelogs the cursor lacks
+    pattern: 'publish_changelog\.py\s+--list'
+  - kind: tool
+    label: "Searched #engineering for release notes"
+    name: 'mcp__\w*Slack\w*__slack_search_public(_and_private)?'
+  - kind: file
+    label: Every release-note PR has a visible disposition
+    path: 'drafts/prs-{month}.md'
+    every:
+      lines: '^- .*\(#\d+\)'
+      match: '`+/\* (document|investigate|skip|hold): .*\*/`+\s*$'
+  - kind: file
+    label: No disposition is hidden in a comment
+    path: 'drafts/prs-{month}.md'
+    lacks: '\{/\*|<!--'
+  - kind: bash
+    label: Pushed the PRs draft to readme.io
+    pattern: 'publish_changelog\.py\s+"?prs-{month}\b'
+  - kind: checklist
+
+2:
+  - kind: checklist
+
+3:
+  - kind: read
+    path: .claude/skills/changelog/SKILL.md
+  - kind: read
+    path: .claude/style-guide/changelog-style-guide.md
+    opens_window: false
+  - kind: read
+    path: .claude/style-guide/writing-rules.md
+    opens_window: false
+  - kind: read
+    path: .claude/preferences/editorial-preferences.md
+    opens_window: false
+  - kind: bash
+    label: Fetched the PRs' context
+    pattern: 'gh pr (?:view|diff)\s+\d+'
+  - kind: file
+    label: Wrote the draft, with typed section headings
+    path: '{field:Draft}'
+    contains: '^## (New feature|Improvement|UX improvements?|Deprecation): '
+  - kind: checklist
+
+4:
+  - kind: read
+    path: .claude/skills/changelog/structural-check.md
+  - kind: bash
+    label: Ran Vale on the draft
+    pattern: '\bvale\b[^;&|\n]*drafts/\S*changelog'
+  - kind: checklist
+
+5:
+  - kind: bash
+    label: Published the hidden draft
+    pattern: 'publish_changelog\.py\s+"[A-Z][a-z]+ \d{4}"'
+  - kind: checklist
+
+6:
+  - kind: read
+    path: .claude/skills/changelog/checklist.md
+  - kind: file
+    label: The cursor records the published changelog
+    path: .claude/skills/changelog/release-notes-cursor.yaml
+    contains: 'changelog: "{month}"'
+  - kind: checklist
