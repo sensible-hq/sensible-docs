@@ -22,4 +22,4 @@ Ignores pages outside the specified start page and end page indices.
 | startPage | number. default: 0         | Zero-based index of the first page (inclusive).  |
 | endPage   | number. default: last page | Zero-based index of the last page (exclusive). `0` is the same as leaving this parameter unspecified. |
 
-**Note**: If the document is already limited to a part of a document, for example by an earlier Page Range preprocessor or because it's one document in a [portfolio](doc:portfolio), then page indices refer to that part. For example, if the range starts on page 2, then `"startPage": 0` is page 2.
+**Note**: If this preprocessor can only access part of the file, for example the range of an earlier Page Range preprocessor or one document in a [portfolio](doc:portfolio), then page indices refer to that part. For example, if the range starts on page 2, then `"startPage": 0` is page 2.
