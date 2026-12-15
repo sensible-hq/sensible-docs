@@ -3,7 +3,7 @@
 Claude Code session name: experiment-type-def (renamed from control-pipeline-3609; the folder keeps the old name)
 Claude Code session ID: 67f86238-ff3b-4d25-b5ed-839144f26250
 Engine PR: sensible-hq/sensible#3609
-Docs branch: named-types-control-3609-pipeline
+Docs branch: variables-claims
 Docs PR: sensible-docs#885
 Run mode: unattended "make your own decisions i won't monitor"
 Split: sensible-docs#885 (branch named-types-control-3609) holds docs only; sensible-docs#891 (branch named-types-control-3609-pipeline, stacked on it) holds everything else. The Docs branch line names the pipeline branch because its worktree holds every file the evidence check reads.
@@ -55,17 +55,18 @@ Tick an item only when its skill has run and Frances has replied to the report. 
   - Claude's guess saved: yes, in the temp store, with iteration 2
   - Frances's grades saved, and the commit she graded: yes, `7911c80b57d2`, in the temp store
   - Frances's decision on items still in dispute: accept the draft as graded (Q1 a), then edit it after grading, starting with a style pass, Vale, and claims extraction.
-- [ ] **9. Extract testable claims** (`extract-testable-claims`)
-  - Claims Frances picked: regenerated after post-grade edits, 15 claims in `.claude/sessions/control-pipeline-3609/claims-v2/`; she picked rows b–h (Q5 b). All hold with passing controls. Records wait on her approval of priorities.
-  - Records: `scripts/doc-detective/testable-claims/pr-<docs-pr>-<feature>/`
+- [x] **9. Extract testable claims** (`extract-testable-claims`)
+  - Claims Frances picked: regenerated after post-grade edits, 15 claims in `.claude/sessions/control-pipeline-3609/claims-v2/`; she picked rows b–h (Q5 b) and approved the proposed table (Q6 a). After her post-merge edit cut the visibility list, 5 record-only claims remain on the page and are recorded; the rounding example (priority 2) was for step 10.
+  - Records: `scripts/doc-detective/testable-claims/pr-885-variables/`
 - [ ] **10. Add tests** (`add-doc-tests`)
+  - Skipped: Frances closed out the run ("we can just close out") before the rounding example's runnable markup was added.
   - Tests added, or why not:
-- [ ] **11. Hand off for merge**
-  - Frances merged the docs PR:
-  - `close-docs-pr` ran:
-- [ ] **12. Report the effort** (`effort-report`, after post-merge edits)
-  - Claim coverage:
-  - Frances's check:
+- [x] **11. Hand off for merge**
+  - Frances merged the docs PR: yes, #885 as 6aae281ac and #891 as dd1d40f22
+  - `close-docs-pr` ran: yes, early (before steps 9 and 10 finished); issue #894 created and closed, no label change because sensible-hq/sensible#3609 has no labels, worktrees removed
+- [x] **12. Report the effort** (`effort-report`, after post-merge edits)
+  - Claim coverage: unknown in the report, which ran before the claim records merged (sensible-docs#895); 5 of the 15 extracted claims are recorded. Frances said not to rerun the report.
+  - Frances's check: M, against Claude's guess of XL; no reason given. Saved in the temp store.
 
 ## Post-grade edits
 

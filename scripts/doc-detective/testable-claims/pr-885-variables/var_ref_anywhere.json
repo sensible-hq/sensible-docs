@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_ref_anywhere",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Define and refer to variables",
+  "claim": "To use a variable, write {\"ref\": \"<name>\"} anywhere SenseML accepts an anchor or a type, including inside another variable's definition, so you can build a variable from smaller ones.",
+  "claim_kind": "type or shape",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "v2_h_list",
+      "role": "test",
+      "purpose": "A ref as a List method property's type.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "768f78b6-64c0-4c18-9e04-ce6c6af5e5a9",
+      "config": {
+        "path": "files/v2_h_list.config.json",
+        "sha256": "02fb2ee80b16e97780b0a96b5c666de126713769a9b6b9a317666786b9d0df61"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_h_list.json",
+        "sha256": "bd1181fda3e7014f663fcaf89dd072c25f5c9c3a7838b0c52d8bde5f736ff534"
+      },
+      "fields": [
+        {
+          "field": "prices.price",
+          "expected": [
+            24000.5,
+            12350
+          ],
+          "actual": [
+            24000.5,
+            12350
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "v2_h_list_control",
+      "role": "control",
+      "purpose": "The same List with a string type keeps the source text, so the ref did the formatting.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "92791b9b-f0f0-43c2-918a-ef28cbc152f1",
+      "config": {
+        "path": "files/v2_h_list_control.config.json",
+        "sha256": "1684d7d152a9cdcd5fcda5e234eddac425226c873233a0ab6b5c7fda25296bc7"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_h_list_control.json",
+        "sha256": "141fdb6c7897faef570b30912d1c428996ffe920552c82d5498c5e251b0a92d1"
+      },
+      "fields": [
+        {
+          "field": "prices.price",
+          "expected": [
+            "24 000,50",
+            "12 350,00"
+          ],
+          "actual": [
+            "24 000,50",
+            "12 350,00"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "v2_h_typefilters",
+      "role": "test",
+      "purpose": "A ref in Type Filters filters out the amount line.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "677dead4-2916-45b2-8ff2-ccc753a61fc0",
+      "config": {
+        "path": "files/v2_h_typefilters.config.json",
+        "sha256": "c8b061834145167e35a90d07a1079fc33f5f71d93ee927c129c9f9ed12abc04e"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_h_typefilters.json",
+        "sha256": "04c667b0360f0fd8d2714543001eb6e9ab9567b817d2f94722bdd794f852e360"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": null,
+          "actual": null
+        }
+      ]
+    },
+    {
+      "run_id": "v2_h_typefilters_control",
+      "role": "control",
+      "purpose": "Without Type Filters, the same field returns the amount.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "4e1ab5af-8bdb-4ef9-b157-e5bfbe6f0f35",
+      "config": {
+        "path": "files/v2_h_typefilters_control.config.json",
+        "sha256": "8856dd857eb80549ad0c71b635d57756386ba942d4edc0242dff8ce6bf098908"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_h_typefilters_control.json",
+        "sha256": "a0b96239c0c4698599a17d88fbf8c29e33c5c503cdf35f78840a4f7e1ee6f549"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ]
+    },
+    {
+      "run_id": "i_computed",
+      "role": "test",
+      "purpose": "A ref as a computed field's type.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "f896a8ef-a974-4fd5-b829-fc09018912e6",
+      "config": {
+        "path": "files/i_computed.config.json",
+        "sha256": "890734d7cf3dde5929c450e6f2ceaf3201350fa8c76811e40ec728640e1b4d1d"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_i_computed.json",
+        "sha256": "c1990f9f0e6e2eae90771bfbccbb45fe1f20afb279d259d8d04813fa99ea5ad4"
+      },
+      "fields": [
+        {
+          "field": "c",
+          "expected": 12350,
+          "actual": 12350
+        }
+      ]
+    },
+    {
+      "run_id": "i_control",
+      "role": "control",
+      "purpose": "The same computed field with no type returns the source text.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "7b5c6ba4-d8d2-4bfd-9893-50e7705e3051",
+      "config": {
+        "path": "files/i_control.config.json",
+        "sha256": "00d0381a12806e32e6eb94b504bd54ef0384978b92c3bb099e0a7b8238069bac"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_i_control.json",
+        "sha256": "380237827c0369beda620562a3bda755d3de47b08215cbb0509d859b728a9bd4"
+      },
+      "fields": [
+        {
+          "field": "c",
+          "expected": "12 350,00",
+          "actual": "12 350,00"
+        }
+      ]
+    },
+    {
+      "run_id": "f_forward",
+      "role": "test",
+      "purpose": "A type definition that refers to another type definition.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "26fa211d-0881-429a-9c5c-afcd6b7c581e",
+      "config": {
+        "path": "files/f_forward.config.json",
+        "sha256": "8461e72e63f0cd156a55e57ac694d2aa80f933ff497671657a3fed86eed75249"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_f_forward.json",
+        "sha256": "5a345b33b389ff5fbc8bfe519701bcb5a39fd01a54ce98be6c4ce010c07f356e"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": 24000.5,
+          "actual": 24000.5
+        }
+      ]
+    },
+    {
+      "run_id": "anc_nested",
+      "role": "test",
+      "purpose": "An anchor definition that refers to another anchor definition.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "3f56d995-fa3e-4a00-aeab-0d5b8fef79f0",
+      "config": {
+        "path": "files/anc_nested.config.json",
+        "sha256": "9300fb8de45890806a084a92201efd65bf438a65f754dca0edb029f501f0a1c7"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_anc_nested.json",
+        "sha256": "59b4c0a5b26a0b02da0c4c59a2ec4eee9e57fe82dc1505590968b1519669d28c"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}

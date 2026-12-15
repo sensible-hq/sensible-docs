@@ -16,13 +16,15 @@ next:
 ---
 **Note:** If you're familiar with Sensible, this detailed topic is for you. If you're new to Sensible, see [Anchor](doc:anchor) and [Types](doc:types).
 
-Define an anchor or a type once, and refer to it by name in every field that needs it. For example, if 19 fields in a config round a currency to the third decimal place, define a`roundedTo3` type once, so that a fix to the format is one edit instead of 19.
+Define an anchor or a type once, and refer to it by name in every field that needs it. For example, if 19 fields in a config round a currency to the third decimal place, define a `roundedTo3` type once, so that a fix to the format is one edit instead of 19.
 
 ## Define and refer to variables
 
 To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing. You can add it to any `"fields"` array, including in sections and in the branches of the [Conditional](doc:conditional) method. You can also define type variables in the [Add Computed Fields](doc:add-computed-fields) method.
 
-To use a variable, write `{"ref": "<name>"}` anywhere SenseML accepts an anchor or a type, including inside another variable's definition, so you can build a variable from smaller ones. &#x20;
+To use a variable, write `{"ref": "<name>"}` anywhere SenseML accepts an anchor or a type, including inside another variable's definition, so you can build a variable from smaller ones.
+
+{/* tested claims {"ids": ["var_definition_no_output", "var_define_in_branch", "var_ref_anywhere"]} */}
 
 ## Anchor variables
 
@@ -112,6 +114,8 @@ You can define named anchors in conditional extraction and refer to them in subs
   ]
 }
 ```
+
+{/* tested claims {"ids": ["var_branch_visible_after", "var_branch_redefine"]} */}
 
 For more information, see [Conditional execution](doc:conditional).
 

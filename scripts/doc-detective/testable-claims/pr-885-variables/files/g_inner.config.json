@@ -1,0 +1,46 @@
+{
+  "fields": [
+    {
+      "id": "prices",
+      "type": "sections",
+      "range": {
+        "anchor": {
+          "start": "Price 2",
+          "match": "New Car"
+        }
+      },
+      "fields": [
+        {
+          "type": "typeDefinition",
+          "name": "eu",
+          "definition": {
+            "id": "compose",
+            "types": [
+              {
+                "id": "replace",
+                "pattern": "[ .]",
+                "replaceWith": ""
+              },
+              {
+                "id": "replace",
+                "pattern": ",(\\d{2})$",
+                "replaceWith": ".$1"
+              },
+              "number"
+            ]
+          }
+        },
+        {
+          "id": "amt",
+          "anchor": "New Car",
+          "type": {
+            "ref": "eu"
+          },
+          "method": {
+            "id": "row"
+          }
+        }
+      ]
+    }
+  ]
+}

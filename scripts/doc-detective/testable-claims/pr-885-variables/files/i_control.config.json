@@ -1,0 +1,11 @@
+{
+  "fields": [
+    {
+      "id": "c",
+      "method": {
+        "id": "constant",
+        "value": "12 350,00"
+      }
+    }
+  ]
+}

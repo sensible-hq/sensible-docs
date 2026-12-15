@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_definition_no_output",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Define and refer to variables",
+  "claim": "To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing.",
+  "claim_kind": "output",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "v2_b_type_example",
+      "role": "test",
+      "purpose": "The page's type variable example: a currency type rounded to 3 places, defined once and used by one field. The output holds only that field, rounded as the example's comment says.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-15",
+      "engine": {
+        "commit": "b650e5d5d43c14f6f6df6387a1482d52f5ba3ca4",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "f7ae00f6-af85-4b48-996b-ca42694a7b97",
+      "config": {
+        "path": "files/v2_b_type_example.config.json",
+        "sha256": "60215162e2d2dbdbd5254f35add97d71879e3789ca3e4410224d9b3dd444bc86"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_b_type_example.json",
+        "sha256": "88303703427b619e2c203a1ea955e6a3e35ccdfdf1db567c7cb26dec973dba1c"
+      },
+      "fields": [
+        {
+          "field": "output keys",
+          "expected": [
+            "unit_price"
+          ],
+          "actual": [
+            "unit_price"
+          ]
+        },
+        {
+          "field": "unit_price",
+          "expected": 1234.568,
+          "actual": 1234.568
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}

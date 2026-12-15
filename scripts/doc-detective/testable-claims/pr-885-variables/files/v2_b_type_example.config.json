@@ -1,0 +1,22 @@
+{
+  "fields": [
+    {
+      "type": "typeDefinition",
+      "name": "roundedTo3",
+      "definition": {
+        "id": "currency",
+        "roundTo": 3
+      }
+    },
+    {
+      "id": "unit_price",
+      "type": {
+        "ref": "roundedTo3"
+      },
+      "method": {
+        "id": "constant",
+        "value": "$1,234.5678"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "fields": [
+    {
+      "type": "anchorDefinition",
+      "name": "p2",
+      "anchor": {
+        "start": "Price 2",
+        "match": "New Car"
+      }
+    },
+    {
+      "type": "anchorDefinition",
+      "name": "car",
+      "anchor": {
+        "ref": "p2"
+      }
+    },
+    {
+      "id": "x",
+      "anchor": {
+        "ref": "car"
+      },
+      "method": {
+        "id": "row"
+      }
+    }
+  ]
+}

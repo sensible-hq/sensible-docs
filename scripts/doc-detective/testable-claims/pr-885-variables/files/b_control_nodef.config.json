@@ -1,0 +1,17 @@
+{
+  "fields": [
+    {
+      "id": "apples",
+      "anchor": {
+        "start": "Inventory 2",
+        "match": "Apples"
+      },
+      "type": {
+        "ref": "count"
+      },
+      "method": {
+        "id": "row"
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "16b1d867-e916-4506-9db6-32122d049bea",
+  "created": "2026-12-14T22:14:14.623Z",
+  "completed": "2026-12-14T22:14:14.728Z",
+  "status": "COMPLETE",
+  "type": "type_variables_claims",
+  "configuration": "b_control_nodef",
+  "configuration_version": "Sku4jj1JCuWlBmOFz9_E_sVOZaKqYMaP",
+  "environment": "production",
+  "page_count": 1,
+  "parsed_document": {
+    "apples": null
+  },
+  "validations": [],
+  "validation_summary": {
+    "fields": 1,
+    "fields_present": 0,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "classification_summary": [
+    {
+      "configuration": "b_control_nodef",
+      "score": {
+        "value": 0,
+        "fields_present": 0,
+        "penalties": 0
+      }
+    }
+  ],
+  "errors": [
+    {
+      "field_id": "apples",
+      "message": "ConfigurationError: Undefined named type count",
+      "type": "configuration"
+    }
+  ],
+  "content_type": "application/pdf",
+  "file_metadata": {
+    "info": {
+      "creator": "Writer",
+      "producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "creation_date": "2025-04-04T11:12:38.000-07:00"
+    },
+    "metadata": {
+      "pdf:producer": "LibreOffice 25.2.2.2 (AARCH64) / LibreOffice Community",
+      "pdf:pdfversion": "1.7",
+      "xmp:creatortool": "Writer",
+      "xmp:createdate": "2025-04-04T11:12:28-07:00",
+      "xmp:modifydate": "2025-04-04T11:12:28-07:00",
+      "xmp:metadatadate": "2025-04-04T11:12:28-07:00"
+    }
+  },
+  "coverage": 0,
+  "charged": 1,
+  "actor": "api_key: docs detective",
+  "version_id": "eOXH2A9z15Y2zY9Si1ixFFso_t6K3nLE"
+}

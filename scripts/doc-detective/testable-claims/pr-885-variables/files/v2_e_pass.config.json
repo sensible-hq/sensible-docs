@@ -1,0 +1,44 @@
+{
+  "fields": [
+    {
+      "method": {
+        "id": "conditional",
+        "condition": {
+          "==": [
+            1,
+            1
+          ]
+        },
+        "fieldsOnPass": [
+          {
+            "type": "anchorDefinition",
+            "name": "car",
+            "anchor": {
+              "start": "Price 2",
+              "match": "New Car"
+            }
+          }
+        ],
+        "fieldsOnFail": [
+          {
+            "type": "anchorDefinition",
+            "name": "car",
+            "anchor": {
+              "start": "Price 2",
+              "match": "Used Car"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "x",
+      "anchor": {
+        "ref": "car"
+      },
+      "method": {
+        "id": "row"
+      }
+    }
+  ]
+}

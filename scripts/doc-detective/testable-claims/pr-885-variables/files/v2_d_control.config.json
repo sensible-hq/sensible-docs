@@ -1,0 +1,13 @@
+{
+  "fields": [
+    {
+      "id": "x",
+      "anchor": {
+        "ref": "car"
+      },
+      "method": {
+        "id": "row"
+      }
+    }
+  ]
+}

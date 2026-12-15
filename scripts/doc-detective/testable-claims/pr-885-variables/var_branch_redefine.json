@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "claim_id": "var_branch_redefine",
+  "docs_pr": 885,
+  "page": "docs/Senseml reference/concepts/variables.md",
+  "section": "Anchor variables",
+  "claim": "The conditional example defines customer_id_anchor as \"customer ID number\" in the branch for English forms and as \"identificaci\u00f3n del cliente\" in the branch for Spanish forms, and the field after the conditional uses it in either language.",
+  "claim_kind": "scope and order",
+  "verdict": "holds",
+  "runs": [
+    {
+      "run_id": "bc_pass",
+      "role": "test",
+      "purpose": "Condition passes: count is a number with space thousands.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "0ead5d5b-3434-4467-bb1f-b6cfbc17b748",
+      "config": {
+        "path": "files/bc_pass.config.json",
+        "sha256": "f5787da26493b1eb3b699cb2538f5fedd343aafa15f53463d42372cbf3f66149"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_bc_pass.json",
+        "sha256": "4390823f9910f16eb31321288961b627a4b1a4e3ac20c10dfb3d698ea197f7c4"
+      },
+      "fields": [
+        {
+          "field": "apples",
+          "expected": 300000,
+          "actual": 300000
+        }
+      ]
+    },
+    {
+      "run_id": "bc_fail",
+      "role": "control",
+      "purpose": "Condition fails: count is a string, so the same field differs.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "452fc637-8dc9-4a31-ab91-1bd1671a08a3",
+      "config": {
+        "path": "files/bc_fail.config.json",
+        "sha256": "f2e7c1ae8f5d583ee56418f671567828177d43083ea85ba24b5bebb05638c0ea"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_bc_fail.json",
+        "sha256": "3d44ba9423bf293bdea67fa6bf997955fd1dc8ed8c951cec7280c17a0a74c6e5"
+      },
+      "fields": [
+        {
+          "field": "apples",
+          "expected": "300 000",
+          "actual": "300 000"
+        }
+      ]
+    },
+    {
+      "run_id": "v2_e_pass",
+      "role": "test",
+      "purpose": "Condition passes: car is the New Car anchor.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "bad463b6-bcbd-4b3a-b6ab-cefe58dbc3fe",
+      "config": {
+        "path": "files/v2_e_pass.config.json",
+        "sha256": "1b3da49e7e35a0f4ba7c27dea3aecf2993e03e94af42a0f81900aa0ed60f10c0"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_e_pass.json",
+        "sha256": "32f82d7de9108c73fd93471e8cae64abbb7f005ff20c4d8d53875fae1fc8dba8"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": "24 000,50",
+          "actual": "24 000,50"
+        }
+      ]
+    },
+    {
+      "run_id": "v2_e_fail",
+      "role": "control",
+      "purpose": "Condition fails: car is the Used Car anchor.",
+      "environment": "production",
+      "account": "docs_test",
+      "ran_on": "2026-12-14",
+      "engine": {
+        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
+      },
+      "doc_type": "type_variables_claims",
+      "extraction_id": "a1e5e2b6-cf6d-4bf3-8727-447590cc2585",
+      "config": {
+        "path": "files/v2_e_fail.config.json",
+        "sha256": "96a08a0afa8d8d765f69c1b70cf693ef2fed04b38a51940d454e943052fb0cb9"
+      },
+      "document": {
+        "path": "files/number_separators.pdf",
+        "sha256": "5f46c5bdfc68a1cd7dadee2579e4bdd92ba6dd9df6f2569018be8534ab4a8090"
+      },
+      "response": {
+        "path": "files/response_v2_e_fail.json",
+        "sha256": "24387052714d0b5a5543cb7d8009bd360ff5d7f66f1b5bf617e52cc4474543e4"
+      },
+      "fields": [
+        {
+          "field": "x",
+          "expected": "12 350,00",
+          "actual": "12 350,00"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "by": "Frances Elliott",
+    "date": "2026-12-14"
+  }
+}
