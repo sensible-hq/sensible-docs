@@ -1,0 +1,36 @@
+{
+  "fields": [
+    {
+      "method": {
+        "id": "queryGroup",
+        "pageRange": {
+          "startPage": 1,
+          "endPage": 2
+        },
+        "queries": [
+          {
+            "id": "second_page_label",
+            "description": "the page label in the page header, in the form 'Page N of 7'. Return null if the page has no such label",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "method": {
+        "id": "queryGroup",
+        "pageRange": {
+          "startPage": 4,
+          "endPage": 5
+        },
+        "queries": [
+          {
+            "id": "fifth_page_label",
+            "description": "the page label in the page header, in the form 'Page N of 7'. Return null if the page has no such label",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ]
+}

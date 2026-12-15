@@ -1,0 +1,46 @@
+{
+  "preprocessors": [
+    {
+      "type": "removeHeader",
+      "startsOnPage": 2
+    }
+  ],
+  "fields": [
+    {
+      "id": "statement_page_1_header",
+      "anchor": {
+        "match": {
+          "type": "includes",
+          "text": "Page 1 of 7"
+        }
+      },
+      "method": {
+        "id": "passthrough"
+      }
+    },
+    {
+      "id": "statement_page_2_header",
+      "anchor": {
+        "match": {
+          "type": "includes",
+          "text": "Page 2 of 7"
+        }
+      },
+      "method": {
+        "id": "passthrough"
+      }
+    },
+    {
+      "id": "statement_page_3_header",
+      "anchor": {
+        "match": {
+          "type": "includes",
+          "text": "Page 3 of 7"
+        }
+      },
+      "method": {
+        "id": "passthrough"
+      }
+    }
+  ]
+}

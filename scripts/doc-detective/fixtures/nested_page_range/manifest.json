@@ -1,0 +1,53 @@
+{
+  "description": "Test-account fixtures for nested page counting (sensible-hq/sensible#3557). The document is the published portfolio_bank_paystub_tax.pdf: a tax return on pages 0-1, a bank statement on pages 2-6 whose pages are labeled 'Page 1 of 7' to 'Page 5 of 7' at the top, and a paystub on page 7. fixture_section_page_range: a section around the bank statement holds two Query Group fields with their own page ranges; if the ranges count from the section's first page, they return 'Page 2 of 7' and 'Page 5 of 7'. Counted from the file's first page, the first would land on the tax return and the second on 'Page 3 of 7'. fixture_page_range_remove_header, in its own doc type so the development environment can't pick the other config: a Page Range keeps the bank statement, then Remove Header starts on page 2; if startsOnPage counts from the range's first page, the header comes off the statement's pages 2 and 3 and stays on its page 1. Fixture doc types, configs, and reference documents are prefixed `fixture_` so nobody deletes them in the app by accident. Paths are relative to this folder; a reference document is either `file` (in this folder) or `docs_pdf` (a file name in assets/pdfs/, used in place). Each has a control doc type with the narrowing part removed: fixture_nested_section_control runs the same Query Group fields with no section, and fixture_nested_remove_header_control runs the same Remove Header with no Page Range.",
+  "document_types": [
+    {
+      "doctype": "fixture_nested_page_range.doctype.json",
+      "source": "docs/Senseml reference/llm-based-methods/query-group.md (Page Range row: a section)",
+      "configs": [
+        {
+          "name": "fixture_section_page_range",
+          "file": "fixture_nested_page_range.fixture_section_page_range.config.json",
+          "publish_as": "production"
+        }
+      ],
+      "references": []
+    },
+    {
+      "doctype": "fixture_nested_remove_header.doctype.json",
+      "source": "docs/Senseml reference/preprocessors/remove-header.md (Starts On Page row)",
+      "configs": [
+        {
+          "name": "fixture_page_range_remove_header",
+          "file": "fixture_nested_remove_header.fixture_page_range_remove_header.config.json",
+          "publish_as": "production"
+        }
+      ],
+      "references": []
+    },
+    {
+      "doctype": "fixture_nested_section_control.doctype.json",
+      "source": "control for fixture_section_page_range: the same two Query Group fields with no section",
+      "configs": [
+        {
+          "name": "fixture_no_section",
+          "file": "fixture_nested_section_control.fixture_no_section.config.json",
+          "publish_as": "production"
+        }
+      ],
+      "references": []
+    },
+    {
+      "doctype": "fixture_nested_remove_header_control.doctype.json",
+      "source": "control for fixture_page_range_remove_header: the same Remove Header with no Page Range",
+      "configs": [
+        {
+          "name": "fixture_no_page_range",
+          "file": "fixture_nested_remove_header_control.fixture_no_page_range.config.json",
+          "publish_as": "production"
+        }
+      ],
+      "references": []
+    }
+  ]
+}

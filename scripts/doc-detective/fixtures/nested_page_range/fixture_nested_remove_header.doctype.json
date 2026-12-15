@@ -1,0 +1,6 @@
+{
+  "name": "fixture_nested_remove_header",
+  "schema": {
+    "ocr_engine": "amazon"
+  }
+}

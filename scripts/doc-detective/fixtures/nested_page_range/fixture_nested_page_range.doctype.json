@@ -1,0 +1,6 @@
+{
+  "name": "fixture_nested_page_range",
+  "schema": {
+    "ocr_engine": "amazon"
+  }
+}
