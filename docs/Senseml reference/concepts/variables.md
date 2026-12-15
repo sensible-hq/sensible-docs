@@ -117,23 +117,23 @@ For more information, see [Conditional execution](doc:conditional).
 
 ## Type variables
 
-You can reuse types by defining them with `"type": "typeDefinition"` and then referring to them as variables. For example, reuse a number type that rounds to 2 decimal places:
+You can reuse types by defining them with `"type": "typeDefinition"` and then referring to them as variables. For example, reuse a currency type that rounds to 3 decimal places:
 
 ```json
 {
   "fields": [
     {
       "type": "typeDefinition", /* names a type for later reuse; this field extracts nothing */
-      "name": "roundedAmount",
+      "name": "roundedTo3",
       "definition": {
-        "id": "number",
-        "roundTo": 2 /* for example, 1,234.567 becomes 1234.57 */
+        "id": "currency",
+        "roundTo": 3 /* for example, $1,234.5678 becomes 1234.568 */
       }
     },
     {
-      "id": "total",
-      "anchor": "total",
-      "type": { "ref": "roundedAmount" }, /* use the roundedAmount type defined in the previous field */
+      "id": "unit_price",
+      "anchor": "unit price",
+      "type": { "ref": "roundedTo3" }, /* use the roundedTo3 type defined in the previous field */
       "method": { "id": "row" }
     }
   ]
