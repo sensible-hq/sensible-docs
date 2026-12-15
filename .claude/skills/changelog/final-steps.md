@@ -27,7 +27,7 @@ Fix every error and warning. Report each suggestion you don't take, with why, su
 python3 $DOCS_DIR/.claude/skills/changelog/scripts/check_links.py drafts/<slug>-changelog.md
 ```
 
-Every link must be `[text](doc:slug)` or `[text](reference:slug)`, with an optional `#anchor` on a `doc:` link, and point to a page and heading that exist. The script also fails on bare URLs and `DOC LINK NEEDED` markers. Fix each failure. Report each hidden page it notes: the link opens, but readers can't reach the page from the docs navigation.
+Every link must be `[text](doc:slug)` or `[text](ref:slug)`, with an optional `#anchor` on a `doc:` link, and point to a page and heading that exist. The script also fails on bare URLs and `DOC LINK NEEDED` markers. Fix each failure. Report each hidden page it notes: the link opens, but readers can't reach the page from the docs navigation.
 
 ## 4. Proofread
 

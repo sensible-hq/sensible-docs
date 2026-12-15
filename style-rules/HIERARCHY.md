@@ -167,7 +167,7 @@ Enforcement: **Vale** matches a pattern; **Jev** judges each candidate a detecto
 
 | rule | statement | enforced by | gate | stated in |
 | ---- | --------- | ----------- | ---- | --------- |
-| `sensible-doc-links` | Link to docs pages with ReadMe slugs in a Markdown link, and never to draft slugs. | Vale (Sensible.DocLinks, Sensible.NoDraftLinks) | block | SKILL.md, structural-check.md, style-guide-overview.md |
+| `sensible-doc-links` | Link to docs pages with ReadMe slugs in a Markdown link, and never to draft slugs. | Vale (Sensible.DocLinks, Sensible.NoDraftLinks, Sensible.RefLinks) | block | SKILL.md, structural-check.md, style-guide-overview.md |
 
 ### Links to methods and preprocessors
 

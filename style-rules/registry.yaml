@@ -98,7 +98,7 @@
   applies_to: links to docs pages
   gate: block
   enforced_by:
-    vale: [Sensible.DocLinks, Sensible.NoDraftLinks]
+    vale: [Sensible.DocLinks, Sensible.NoDraftLinks, Sensible.RefLinks]
   stated_in:
     - file: .claude/skills/changelog/SKILL.md
       quote: '3c. Draft the entry'
@@ -107,7 +107,7 @@
     - file: .claude/style-guide/style-guide-overview.md
       quote: Use `ref:` slugs for API reference links.
   fixture: style-rules/tests/sensible-doc-links.md
-  notes: NoDraftLinks blocks; DocLinks catches a bare slug outside a link.
+  notes: NoDraftLinks blocks; DocLinks catches a bare slug outside a link; RefLinks blocks reference:slug, which ReadMe renders as a dead href. Use ref:slug.
 
 - id: sensible-terminology
   map_id: D1

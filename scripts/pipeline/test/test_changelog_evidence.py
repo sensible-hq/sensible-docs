@@ -224,18 +224,20 @@ def test_check_links_passes_internal_links_and_flags_the_rest(tmp_path):
     (tmp_path / "docs/sections/index.md").write_text("# Sections\n")
     (tmp_path / "reference/c").mkdir(parents=True)
     (tmp_path / "reference/c/create-configuration.md").write_text("# Create\n")
-    good = ("[v](doc:variables#type-variables) [s](doc:sections) [c](reference:create-configuration) "
+    good = ("[v](doc:variables#type-variables) [s](doc:sections) [c](ref:create-configuration) "
             "[o](doc:old)")
     ok, problems, notes = check_links.check(good, tmp_path)
     assert len(ok) == 4 and problems == []
     assert notes == ["line 1: doc:old links a hidden page, docs/a/old.md"]
-    bad = ("[p](https://docs.sensible.so/docs/x) [n](doc:nope) [a](doc:variables#nope)\n"
+    bad = ("[p](https://docs.sensible.so/docs/x) [n](doc:nope) [a](doc:variables#nope) "
+           "[r](reference:create-configuration)\n"
            "see https://example.com <!-- DOC LINK NEEDED -->")
     _, problems, _ = check_links.check(bad, tmp_path)
     assert [p.split(": ", 1)[1] for p in problems] == [
-        "[p](https://docs.sensible.so/docs/x) isn't a doc: or reference: link",
+        "[p](https://docs.sensible.so/docs/x) isn't a doc: or ref: link",
         "doc:nope has no page under docs",
         "doc:variables#nope has no heading #nope in docs/a/variables.md",
+        "[r](reference:create-configuration) uses reference:, which ReadMe renders as a dead link; use ref:",
         "DOC LINK NEEDED marker",
         "bare URL https://example.com",
     ]

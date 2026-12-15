@@ -41,7 +41,7 @@ For more information, see [JsonLogic](doc:jsonlogic).
 
 Every section must link to at least one relevant published doc page using readme short-link format:
 - `docs/` pages → `[text](doc:slug)`
-- `reference/` pages → `[text](reference:slug)`
+- `reference/` pages → `[text](ref:slug)`. ReadMe renders `reference:slug` as a dead link.
 
 For each section in the draft:
 1. Identify the primary feature being described.

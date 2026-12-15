@@ -209,7 +209,7 @@ To receive extracted email data, you have the following options:
 
 ## Create email processor
 
-In the preceding steps, you configured the necessary prerequisites for an email processor that can extract data from lease applications. Create the email processor in the **Email processors** tab of the Sensible app, or through the [API](reference:upsert-email-processor). Provide the following configuration:
+In the preceding steps, you configured the necessary prerequisites for an email processor that can extract data from lease applications. Create the email processor in the **Email processors** tab of the Sensible app, or through the [API](ref:upsert-email-processor). Provide the following configuration:
 
 - the name of the email processor, for example, `residential_lease_applications`.
 - for the body document type, specify the `email_body_lease_applications` you created in previous steps.
