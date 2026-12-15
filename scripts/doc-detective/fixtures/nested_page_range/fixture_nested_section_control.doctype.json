@@ -1,0 +1,6 @@
+{
+  "name": "fixture_nested_section_control",
+  "schema": {
+    "ocr_engine": "amazon"
+  }
+}
