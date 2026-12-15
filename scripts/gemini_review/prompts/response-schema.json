@@ -29,20 +29,21 @@
               "properties": {
                 "quote": {
                   "type": "STRING",
-                  "description": "The draft's line, verbatim"
+                  "description": "One line of a changed page, copied verbatim"
                 },
                 "problem": {
-                  "type": "STRING"
-                },
-                "fix": {
                   "type": "STRING",
-                  "description": "The concrete change: replacement text, or what to add and where"
+                  "description": "What's wrong with what the line says or leaves out, not with its wording"
+                },
+                "goal": {
+                  "type": "STRING",
+                  "description": "What a fix must achieve, with no replacement text and no suggested wording"
                 }
               },
               "required": [
                 "quote",
                 "problem",
-                "fix"
+                "goal"
               ]
             }
           }

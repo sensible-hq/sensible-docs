@@ -22,10 +22,20 @@ experiment's worktree, which holds its marker, save to records/runs/<label>/pr-<
 with a `run` object from the marker; elsewhere they save to the main run. Each save prints the run it saves to.
 `--run` overrides the marker, and is refused when they disagree. See runs.py.
 
+Two ratings, each a t-shirt size (S, M, L, or XL): the effort the PR took working with Claude, and the
+difficulty of the feature itself. Claude guesses both before Frances gives hers, so the guesses are blind.
+With her sizes, Frances can also give her satisfaction with the whole experience, from 0 to 1, where 0.7 passes.
+Claude doesn't guess it.
+
 Usage:
   effort.py report <pr> [--replay]       measure, save the record, print the report
-  effort.py guess <pr> <size> <why>      save Claude's t-shirt size for the PR: S, M, L, or XL, and why
-  effort.py verdict <pr> <size> [note]   save Frances's own t-shirt size for the PR, and why
+  effort.py guess <pr> <size> <why>      save Claude's guess of the PR's effort, and why
+  effort.py guess-feature <pr> <size> <why> [--drivers d,d]
+                                         save Claude's guess of the feature's difficulty, and why
+  effort.py verdict <pr> <size> [feature-size] [note] [--drivers d,d] [--satisfaction 0-1]
+                                         save Frances's effort size, and her feature difficulty and
+                                         satisfaction if given; with a feature size, both of Claude's guesses
+                                         must be saved first
   effort.py list [--run <label>]...      one row per saved record, with its run; --run keeps only the runs named
 """
 
@@ -56,6 +66,10 @@ POST_MERGE_DAYS = 7
 CONTEXT_CHARS = 2000        # how much of Claude's previous reply Jev sees with a prompt
 KINDS = ["correction", "new_request", "question", "go_ahead", "unrelated", "unsettled"]
 SIZES = ["S", "M", "L", "XL"]  # t-shirt sizes: Claude guesses one, Frances gives hers
+# What made a feature hard, when Frances or Claude names it; optional, any number of them.
+DRIVERS = ["complex", "hard-to-understand", "broad-impact", "underspecified"]
+RATINGS = ("guess", "verdict", "feature_guess", "feature_verdict", "satisfaction")  # kept across reruns; None until given
+PASSING = 0.7  # Frances's satisfaction with the whole experience, 0 to 1, passes at this or above
 
 UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
 # "a", "q3 b", "1. a 2. c", "Q7 a, Q8 z keep it": answers to a question round
@@ -738,13 +752,33 @@ def render(rec: dict) -> str:
     return "\n".join(lines)
 
 
+def feature_cell(r: dict | None) -> str | None:
+    """A feature difficulty rating as its size and drivers, such as `L: complex, broad-impact`."""
+    if not r:
+        return None
+    return r["size"] + (f": {', '.join(r['drivers'])}" if r.get("drivers") else "")
+
+
+def satisfaction_cell(r: dict | None) -> str | None:
+    """Frances's satisfaction as its score and whether it passes, such as `0.8, pass`."""
+    if not r:
+        return None
+    return f"{r['score']:g}, " + ("pass" if r["score"] >= PASSING else "fail")
+
+
 def size_check_lines(rec: dict) -> list[str]:
-    """Claude's t-shirt size guess and Frances's size, shown on every report, even before either is given."""
+    """Both of Claude's guesses and Frances's ratings, shown on every report, even before any is given.
+    Records from before the feature difficulty rating show it as none yet."""
     g, v = rec.get("guess"), rec.get("verdict")
+    fg, fv = rec.get("feature_guess"), rec.get("feature_verdict")
     guess = f"{g['size']}. {g['why']}" if g else "none yet"
     mine = (v.get("size") or v.get("feels")) if v else None  # older records kept about-right, more, or less
     return [f"Claude's size guess: {guess}",
-            f"Your size: {mine or 'none yet'}" + (f" ({v['note']})" if v and v.get("note") else ""), ""]
+            f"Your size: {mine or 'none yet'}" + (f" ({v['note']})" if v and v.get("note") else ""),
+            f"Claude's feature difficulty guess: " + (f"{feature_cell(fg)}. {fg['why']}" if fg else "none yet"),
+            f"Your feature difficulty: {feature_cell(fv) or 'none yet'}",
+            f"Your satisfaction with the whole experience: {satisfaction_cell(rec.get('satisfaction')) or 'none yet'}",
+            ""]
 
 
 def rework(pm: dict) -> int:
@@ -812,8 +846,9 @@ def render_list(records: list[dict]) -> str:
     """One row per PR. Docs PRs are sized in words changed and tooling PRs in lines changed, so compare
     ratios within a kind, not across kinds."""
     rows = ["| PR | Run | Kind | Merged | Size | Prompts | Words you typed | Typed per unit | Corrections | "
-            "Per 1,000 units | Comments | Post-merge | Claims tested | Claude's size | Your size |",
-            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+            "Per 1,000 units | Comments | Post-merge | Claims tested | Claude's size | Your size | "
+            "Claude's feature difficulty | Your feature difficulty | Your satisfaction |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in sorted(records, key=lambda r: (r.get("kind", "docs"), r["merged"], runs.name(runs.label_of(r)))):
         pt, ct = r["prompts"]["tally"], r["comments"]["tally"]
         counted = [k for k in KINDS if k != "unrelated"]
@@ -830,14 +865,16 @@ def render_list(records: list[dict]) -> str:
             tested = f"{cl['percent']}%" if cl.get("percent") is not None else "unknown"
         if pm["open"]:
             after += " (open)"
-        rows.append("| #{} | {} | {} | {} | {:,} {}s | {} | {:,} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+        rows.append("| #{} | {} | {} | {} | {:,} {}s | {} | {:,} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
             r["pr"], runs.name(runs.label_of(r)), "tooling" if tooling else "docs", r["merged"][:10], n, unit,
             sum(pt[k]["count"] for k in counted),
             typed, fmt(round(typed / n, 2) if n else None),
             corrections, fmt(per_1000(corrections, n)),
             sum(ct[k]["count"] for k in counted),
             after, tested, (r.get("guess") or {}).get("size") or "–",
-            (r.get("verdict") or {}).get("size") or (r.get("verdict") or {}).get("feels") or "–"))
+            (r.get("verdict") or {}).get("size") or (r.get("verdict") or {}).get("feels") or "–",
+            feature_cell(r.get("feature_guess")) or "–", feature_cell(r.get("feature_verdict")) or "–",
+            satisfaction_cell(r.get("satisfaction")) or "–"))
     return "\n".join(rows) + "\n"
 
 
@@ -900,9 +937,28 @@ def measure(pr: int, repo: Path) -> dict:
         "size": size,
         "post_merge": post,
         "claims": claims,
-        "guess": None,
-        "verdict": None,
+        **{k: None for k in RATINGS},
     }
+
+
+def drivers(text: str) -> list[str]:
+    """`complex,broad-impact` as a list, refusing a name outside DRIVERS."""
+    names = [d.strip() for d in text.split(",") if d.strip()]
+    bad = [d for d in names if d not in DRIVERS]
+    if bad:
+        raise argparse.ArgumentTypeError(f"{', '.join(bad)}: not a driver; use {', '.join(DRIVERS)}")
+    return names
+
+
+def score(text: str) -> float:
+    """A satisfaction score, refusing anything outside 0 to 1."""
+    try:
+        v = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text}: not a number from 0 to 1")
+    if not 0 <= v <= 1:
+        raise argparse.ArgumentTypeError(f"{text}: not a number from 0 to 1")
+    return v
 
 
 def record_path(pr: int, run: runs.Run | str | None = None) -> Path:
@@ -923,18 +979,34 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("pr", type=int)
     g.add_argument("size", choices=SIZES)
     g.add_argument("why")
+    fg = sub.add_parser("guess-feature", parents=[saving])
+    fg.add_argument("pr", type=int)
+    fg.add_argument("size", choices=SIZES)
+    fg.add_argument("why")
+    fg.add_argument("--drivers", type=drivers, default=[], help=f"comma-separated, from: {', '.join(DRIVERS)}")
     v = sub.add_parser("verdict", parents=[saving])
     v.add_argument("pr", type=int)
     v.add_argument("size", choices=SIZES)
-    v.add_argument("note", nargs="?", default="")
+    v.add_argument("rest", nargs="*", metavar="[feature-size] [note]")
+    v.add_argument("--drivers", type=drivers, default=[], help=f"comma-separated, from: {', '.join(DRIVERS)}")
+    v.add_argument("--satisfaction", type=score, help=f"her satisfaction with the whole experience, 0 to 1; "
+                                                     f"{PASSING:g} passes")
     ls = sub.add_parser("list")
     ls.add_argument("--run", action="append", help="show only this run; repeatable; `main` is the main run")
     args = ap.parse_args(argv)
+    if args.cmd == "verdict":
+        rest = list(args.rest)
+        args.feature = rest.pop(0) if rest and rest[0] in SIZES else None
+        if len(rest) > 1:
+            ap.error("verdict takes <size> [feature-size] [note]; quote the note")
+        args.note = rest[0] if rest else ""
+        if args.drivers and not args.feature:
+            ap.error("--drivers goes with a feature size")
 
     try:
         if args.cmd == "list":
             only = runs.filter_names(args.run)
-            recs = [{"guess": None, "verdict": None, **json.loads(p.read_text())}
+            recs = [{**dict.fromkeys(RATINGS), **json.loads(p.read_text())}
                     for label, p in runs.all_records(store_dir()) if runs.wanted(label, only)]
             print(render_list(recs) if recs else "No records yet.", end="")
             return 0
@@ -945,7 +1017,7 @@ def main(argv: list[str] | None = None) -> int:
     path = record_path(args.pr, run)
     check_private(store_dir())
     print(runs.saving_line(run, args.pr))
-    if args.cmd in ("guess", "verdict"):
+    if args.cmd in ("guess", "guess-feature", "verdict"):
         if not path.exists():
             raise SystemExit(f"effort.py: no effort record for #{args.pr} in {runs.name_of(run.label)}; run the "
                              "report first")
@@ -957,12 +1029,26 @@ def main(argv: list[str] | None = None) -> int:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         if args.cmd == "guess":
             rec["guess"] = {"size": args.size, "why": args.why, "at": now}
+            said = f"Claude sized it {args.size}"
+        elif args.cmd == "guess-feature":
+            rec["feature_guess"] = {"size": args.size, "why": args.why, "drivers": args.drivers, "at": now}
+            said = f"Claude rated the feature {args.size}"
         else:
+            if args.feature:
+                missing = [c for c, k in (("guess", "guess"), ("guess-feature", "feature_guess")) if not rec.get(k)]
+                if missing:  # her answer would no longer be blind to a guess saved after it
+                    raise SystemExit(f"effort.py: save Claude's {' and '.join(missing)} for #{args.pr} before "
+                                     "asking for her sizes")
+                rec["feature_verdict"] = {"size": args.feature, "drivers": args.drivers, "at": now}
             rec["verdict"] = {"size": args.size, "note": args.note, "at": now}
+            if args.satisfaction is not None:
+                rec["satisfaction"] = {"score": args.satisfaction, "at": now}
+            said = f"Frances sized it {args.size}" + (f", feature {args.feature}" if args.feature else "")
+            if args.satisfaction is not None:
+                said += f", satisfaction {satisfaction_cell(rec['satisfaction'])}"
         path.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
-        print(f"saved: #{args.pr} {'Claude guessed' if args.cmd == 'guess' else 'you sized it'} {args.size}")
-        publish(store_dir(), runs.commit_message(
-            args.pr, run.label, f"{'Claude' if args.cmd == 'guess' else 'Frances'} sized it {args.size}"))
+        print(f"saved: #{args.pr} {said}")
+        publish(store_dir(), runs.commit_message(args.pr, run.label, said))
         return 0
 
     old = json.loads(path.read_text()) if path.exists() else {}
@@ -973,7 +1059,7 @@ def main(argv: list[str] | None = None) -> int:
     recordings = str(store_dir() / "jev-recordings")
     os.environ["JEV_REPLAY" if args.replay else "JEV_RECORD"] = recordings
     rec = measure(args.pr, args.repo)
-    rec["verdict"], rec["guess"] = old.get("verdict"), old.get("guess")   # a rerun keeps both sizes
+    rec.update({k: old.get(k) for k in RATINGS})   # a rerun keeps every guess and rating
     if stamped:
         rec["run"] = stamped
     path.parent.mkdir(parents=True, exist_ok=True)

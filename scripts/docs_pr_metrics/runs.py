@@ -10,7 +10,7 @@ The run travels with the worktree. The experiment-run skill commits a marker, `.
 experiment's own branch, which never merges:
 
     {"label": "no-style-pass", "docs_pr": 885, "branch": "<docs-branch>-run-no-style-pass",
-     "note": "does the full style pass help the first draft?", "skipped": ["step 5 full style pass: the control"]}
+     "note": "does the full style pass help the first draft?", "skipped": ["step 8 full style pass: the control"]}
 
 A script that saves finds the git worktree it acts on, and reads the marker there: a marker means that experiment
 run, and no marker means the main run. `--run <label>` overrides it, for list and compare from anywhere and for

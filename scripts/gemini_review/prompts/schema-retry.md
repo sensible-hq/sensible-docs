@@ -1,3 +1,3 @@
-Your reply doesn't match the schema:
+Your reply has problems:
 $errors
 Answer again with JSON only.

@@ -26,13 +26,13 @@ If it's a docs PR, read the engine PR from its body. The experiment's records ar
 
 Propose a label from what she said, a slug of lowercase letters, digits, and single hyphens, such as `no-style-pass`. Check the run is new for this PR: `$DOCS_EFFORT_DIR/../draft-grades/records/runs/<label>/pr-<docs-pr>.json` doesn't exist. Then confirm in one line, and let her rename it or change the list:
 
-> Experiment `no-style-pass` on sensible#3609 (docs #885): skips the full style pass in "Draft the docs". "Hand off for merge" and "Report the effort" are skipped, as in every experiment. OK?
+> Experiment `no-style-pass` on sensible#3609 (docs #885): skips the full style pass in "Do the style pass". "Hand off for merge" and "Report the effort" are skipped, as in every experiment. OK?
 
 Record what the experiment changes in two parts:
 - **The note**: what the experiment tests, in her words, such as "does the full style pass help the first draft?". A change that isn't a skip, such as a different brief, goes here.
-- **The skips on purpose**: each step or resource the run leaves out as a control, with the reason. Name a step as `step <N>`, its number on the checklist, a resource as `vale`, or a resource in one step as `step <N> vale`. The resources are notion search, slack search, full style pass, vale, and jev judge. Every experiment also skips the pipeline's "Hand off for merge" step, because an experiment branch is never merged, and its "Report the effort" step, because `effort.py` measures a merged PR.
+- **The skips on purpose**: each step or resource the run leaves out as a control, with the reason. Name a step as `step <N>`, its number on the checklist, a resource as `vale`, or a resource in one step as `step <N> vale`. The resources are notion search, slack search, full style pass, vale, and jev judge; the last three are all in the pipeline's "Do the style pass" step, which comes after the Gemini review. Every experiment also skips the pipeline's "Hand off for merge" step, because an experiment branch is never merged, and its "Report the effort" step, because `effort.py` measures a merged PR.
 
-The pipeline's "Claude grades the draft blind" and "Frances grades the final draft" steps are the measurement, so an experiment doesn't skip them. If the experiment reuses a step's output from the main run rather than redoing it, such as the settled config from "Upload the extractor", propose that step as a skip with `reused <file>` as the reason. Only Frances chooses what's skipped.
+The pipeline's "Claude grades the draft blind" and "Frances grades the final draft" steps are the measurement, so an experiment doesn't skip them. To leave out the style work, skip the "Do the style pass" step's resources rather than the step, so your grade of the final draft in that step still runs. A checklist from before the style pass moved names it as `step 5 full style pass`; that skip no longer covers the style pass step, so rename it with that step's number. If the experiment reuses a step's output from the main run rather than redoing it, such as the settled config from "Upload the extractor", propose that step as a skip with `reused <file>` as the reason. Only Frances chooses what's skipped.
 
 ## Step 3 — Create the branch and worktree
 

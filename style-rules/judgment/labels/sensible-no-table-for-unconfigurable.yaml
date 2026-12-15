@@ -8,7 +8,7 @@ cases:
     | All attachments | Sensible processes every attachment |
 
     | File type | Sensible processes attachments of a type set during processor setup |'
-  expected: unconfigurable
+  expected: unchoosable_options
   source: editorial-preferences.md
   labeled_by: claude
 - text: '| Option | Use when |
@@ -18,7 +18,7 @@ cases:
     | Query Group | the document is free form |
 
     | Region | the layout is fixed |'
-  expected: configurable
+  expected: fine
   source: claude
   labeled_by: claude
 - text: '| OCR engine | Languages Sensible supports |
@@ -28,7 +28,7 @@ cases:
     | Microsoft | 100+ |
 
     | Google | 200+ |'
-  expected: unconfigurable
+  expected: fine
   source: claude
   labeled_by: claude
 - text: '| Value | Behavior |
@@ -38,6 +38,28 @@ cases:
     | `first` | uses the first match |
 
     | `last` | uses the last match |'
-  expected: configurable
+  expected: fine
   source: claude
+  labeled_by: claude
+- text: '| configuration | provider: openai | provider: anthropic |
+
+    | --- | --- | --- |
+
+    | mode: fast | GPT-4o mini | Claude Haiku 4.5 |
+
+    | mode: thorough | GPT-4o | Claude Sonnet 5.5 |
+
+    | internal fallback | GPT-4.1 nano | Claude Haiku 3 |'
+  expected: unchoosable_options
+  source: Frances, 2026-12-10 (llm-models.md)
+  labeled_by: claude
+- text: '| Where the field is | Sees top-level type variables | Sees sibling type variables |
+
+    | --- | --- | --- |
+
+    | Top-level fields | yes | yes |
+
+    | Inside a section | no | yes |'
+  expected: fine
+  source: Frances, 2026-12-10 (type-variables.md visibility rules)
   labeled_by: claude

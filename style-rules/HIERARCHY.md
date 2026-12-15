@@ -15,7 +15,7 @@ Enforcement: **Vale** matches a pattern; **Jev** judges each candidate a detecto
 | `sensible-em-dash` | Don't use em dashes. Split the sentence, or use a colon or parentheses. | Vale (Sensible.EmDash) | block | style-guide-overview.md, writing-rules.md |
 | `sensible-explicit-actor` | Name who acts, except in a reference page's opening fragment. The user makes the choices ("you"); Sensible carries them out. Never flip an existing "you" sentence. | Vale, Jev (Google.Passive, Jev trusted) | judge | SKILL.md, blog-post-template.md, sentence-word-guidance.md, style-guide-overview.md, writing-rules.md |
 | `sensible-filler` | No filler phrases or marketing words. State facts directly. | Vale, Jev (Sensible.Filler, Jev trusted) | judge | SKILL.md, blog-post-template.md, blog-short-template.md, concept-topic-template.md, integration-guide-template.md, reference-topic-template.md, style-guide-overview.md, writing-rules.md |
-| `sensible-full-style-pass` | Before committing a docs change, read every style guide and apply revise-doc-style to the changed pages. | prose |  | CLAUDE.md, SKILL.md |
+| `sensible-full-style-pass` | Before committing a docs change, read every style guide and apply revise-doc-style to the changed pages. In a pipeline-for-pr run, the drafting steps and the Gemini review commit content only, and the pipeline's style pass step does this once, after the review. | prose |  | CLAUDE.md, SKILL.md, style-pass.md |
 | `sensible-gerunds` | Prefer gerunds over nominalizations ("automates extracting", not "automates the extraction of"). | Jev (Jev trusted) |  | SKILL.md, reference-topic-template.md, sentence-word-guidance.md, writing-rules.md |
 | `sensible-internal-terms` | Don't use internal implementation terms such as Cognito, reprocessing, or auth token. Use the name readers see. | Vale, Jev (Sensible.InternalTerms, Jev trusted) | judge | extraction-source-of-truth.md, glossary.md |
 | `sensible-scenario-first` | Lead with what the user experiences or achieves, then explain how to configure it. | Jev (Jev trusted) |  | SKILL.md, blog-post-template.md, blog-short-template.md, editorial-preferences.md |
@@ -270,7 +270,7 @@ Enforcement: **Vale** matches a pattern; **Jev** judges each candidate a detecto
 
 | rule | statement | enforced by | gate | stated in |
 | ---- | --------- | ----------- | ---- | --------- |
-| `sensible-no-table-for-unconfigurable` | Don't put values the user can't configure in a table; a table implies configurability. | Jev (Jev advisory) |  | editorial-preferences.md |
+| `sensible-no-table-for-unconfigurable` | In a table of options the reader chooses from, list only options they can choose; leave out values Sensible uses internally. | Jev (Jev advisory) |  | editorial-preferences.md |
 
 ### The Label method
 

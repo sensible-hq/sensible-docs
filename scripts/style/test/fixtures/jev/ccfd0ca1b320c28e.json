@@ -1,0 +1,19 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "sensible_no_table_for_unconfigurable": {
+      "type": "choice",
+      "choice": "unchoosable_options",
+      "confidence": 0.91,
+      "probabilities": {
+        "fine": 0.06,
+        "unchoosable_options": 0.94,
+        "other": 0.0
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 482,
+    "output_tokens": 55
+  }
+}

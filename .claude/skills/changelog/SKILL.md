@@ -15,6 +15,19 @@ Repos and paths come from environment variables in `.claude/settings.json`: `$DO
 
 ---
 
+## Checklist and step evidence
+
+A monthly changelog run keeps a checklist, and a script checks each of its steps from the session transcript, so a skipped step shows up in the report. Before any other step:
+
+1. Copy `checklist-template.md` in this folder to `.claude/sessions/changelog-<month>-<year>/checklist.md` in the main checkout, with the month in lowercase, such as `changelog-december-2026`. Fill in the session name and ID; the ID is the `.jsonl` file name under `~/.claude/projects/<path-slug>/`.
+2. Work through its steps in order. At the start of each step, read the file it names in full, with no offset or limit, and read it again even if you read it in an earlier step: the read opens the step's part of the transcript.
+3. If you delegate drafting to subagents, still read the three style files in Steps 3–4 yourself before you assemble the entries. The checker reads only this session's transcript, and you review what the subagents wrote against those files.
+4. End each step's report with its evidence block: `python3 scripts/pipeline/step_evidence.py --checklist <checklist> --step <N>`. The `Stop` hook, `.claude/hooks/pipeline_evidence_gate.py`, blocks the turn until the reply carries it. Explain any ❌ in your own words below the block, and don't edit the block.
+
+What each step must show is in `evidence.yaml` in this folder. The design, shared with `pipeline-for-pr`, is in `design/pipeline-step-evidence/design.md`.
+
+---
+
 ## Subskill: Fetch new release PRs
 
 Before drafting a changelog, run the fetch subskill to pull any new release notes from Slack, annotate them, and queue them in the readme.io draft. See **`fetch-release-prs.md`** for the full flow. This is also callable on its own whenever the user wants to sync the latest PRs without drafting a changelog.
@@ -192,14 +205,10 @@ Incorporate feedback. Do not publish until the user explicitly approves.
 
 ## Step 6: Publish as hidden draft
 
-Once approved, write the body to a temp file and run `scripts/publish_changelog.py`:
+Once approved, publish the draft file with `scripts/publish_changelog.py`, titled with the month and year:
 
 ```bash
-cat > /tmp/changelog_body.txt << 'CHANGELOG_EOF'
-<paste full body here>
-CHANGELOG_EOF
-
-python $DOCS_DIR/.claude/skills/changelog/scripts/publish_changelog.py "March 2026" < /tmp/changelog_body.txt
+python $DOCS_DIR/.claude/skills/changelog/scripts/publish_changelog.py "March 2026" < drafts/march-2026-changelog.md
 ```
 
 Flags:
@@ -208,6 +217,8 @@ Flags:
 - `--append` — append content to an existing draft
 
 The script handles auth, the POST/PUT request, and prints the draft URL on success or the full error on failure.
+
+After any update through the API, tell Frances to navigate away from the page and back before she edits it. Refreshing the ReadMe editor keeps the copy it already loaded, and saving from that copy puts the old text back over the update.
 
 ### Updating a single section without touching the rest
 
@@ -222,3 +233,9 @@ EOF
 ```
 
 The script matches the first heading that starts with the given prefix, replaces from that heading to the next `##` heading, and PUTs the full body back. All other sections are left exactly as they are.
+
+---
+
+## Step 7: Final steps, when Frances says she's ready
+
+When Frances says she's ready for the final steps, follow **`final-steps.md`** in this folder: pull the live page with her edits, run Vale, check every link with `scripts/check_links.py`, proofread, and push the fixes with `scripts/push_changelog.py`, which refuses if she saved from the editor after the pull.

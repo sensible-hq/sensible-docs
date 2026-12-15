@@ -25,9 +25,11 @@ Show the script's report as it printed it. Then add at most three lines on anyth
 - It's a tooling PR, so its ratios are per line, and compare only with other tooling PRs. A follow-up PR that changed the lines may have extended the feature rather than fixed it.
 - More than a fifth of the prompts are unsorted, or a large item looks misclassified.
 
-## Step 3 — Guess a t-shirt size
+## Step 3 — Guess both sizes
 
-The counts miss most of what a PR cost in judgment: decisions made in conversation, scope that changed midway, and days spent between sessions. Guess the PR's effort as a t-shirt size from what you know of the work, the report included, and name in one sentence what drove the guess.
+Guess two things, each as a t-shirt size, and name in one sentence what drove each guess. Save both before Step 4, so her answer can't be shaped by a guess saved after it; the script refuses her feature size until both are saved.
+
+**The PR's effort.** The counts miss most of what a PR cost in judgment: decisions made in conversation, scope that changed midway, and days spent between sessions. Guess from what you know of the work, the report included.
 
 | Size | Roughly |
 |---|---|
@@ -36,18 +38,32 @@ The counts miss most of what a PR cost in judgment: decisions made in conversati
 | L | Several sessions or days; scope changed once, or 5 to 10 decisions |
 | XL | A week or more, a split or a rescope, or more than 10 decisions |
 
-Save it, then show it under the report:
+**The feature's difficulty.** How hard the feature itself was to document, apart from how the work with you went. Guess from the engine PR, its research, and the pages the PR touched.
+
+| Size | Roughly |
+|---|---|
+| S | One parameter or behavior on one page, clear from the engine PR |
+| M | A few parameters or one new concept; one or two pages; one open question for the engineer |
+| L | A new method or a behavior that interacts with others; several pages; took digging to understand |
+| XL | Changes how existing features work across the docs, or so underspecified that the behavior had to be found by testing |
+
+Name any drivers that apply, from `complex`, `hard-to-understand`, `broad-impact` (touches many other docs or product areas), and `underspecified`.
 
 ```bash
-python3 scripts/docs_pr_metrics/effort.py guess <N> <S|M|L|XL> "<what drove the guess, in one sentence>"
+python3 scripts/docs_pr_metrics/effort.py guess <N> <S|M|L|XL> "<what drove the effort guess, in one sentence>"
+python3 scripts/docs_pr_metrics/effort.py guess-feature <N> <S|M|L|XL> "<what drove the difficulty guess, in one sentence>" [--drivers <driver>,<driver>]
 ```
 
-## Step 4 — Ask for her size
+Show both under the report.
 
-Ask one question: what size was this PR for her? The options are S, M, L, and XL, with your guess as the recommendation. Save her answer with any reason she gives, in her words:
+## Step 4 — Ask for her sizes
+
+Ask all three in one question, answerable in one line: what size was this PR's effort for her, how hard was the feature itself, and how satisfied was she with the whole experience, from 0 to 1, where 0.7 passes? Give your size guesses as the recommendation, and the drivers as options for the feature. Don't guess her satisfaction. Save her answer with any reason she gives, in her words:
 
 ```bash
-python3 scripts/docs_pr_metrics/effort.py verdict <N> <S|M|L|XL> "<her reason, or empty>"
+python3 scripts/docs_pr_metrics/effort.py verdict <N> <effort size> <feature size> "<her reason, or empty>" [--drivers <driver>,<driver>] [--satisfaction <0-1>]
 ```
 
-When her size differs from your guess, her reason is the useful data. If it names something the report doesn't count, such as time spent reading the draft or testing in the app, add it to "Not counted" in the design doc on the next branch that touches this tool. `effort.py list` shows both sizes side by side, so a guess that runs high or low over several PRs shows up.
+If she gives only the effort size, leave out the feature size. Leave out `--satisfaction` if she gives none. The one-size form also works on records from before the feature rating.
+
+When her size differs from your guess, her reason is the useful data. If it names something the report doesn't count, such as time spent reading the draft or testing in the app, add it to "Not counted" in the design doc on the next branch that touches this tool. `effort.py list` shows all four sizes side by side, with her satisfaction and whether it passes, so a guess that runs high or low over several PRs shows up, and so does effort that runs high against the feature's difficulty.

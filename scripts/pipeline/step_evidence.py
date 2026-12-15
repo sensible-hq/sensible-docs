@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Check the evidence that a pipeline-for-pr step ran, from the session transcript, the repo, and the checklist.
+"""Check the evidence that a pipeline-for-pr or changelog step ran, from the session transcript, the repo, and the
+checklist.
 
 The agent running the pipeline doesn't judge its own work here: this script reads what happened and prints an
 evidence block with a link for each check, which the handoff report carries. What each step needs is in
-.claude/skills/pipeline-for-pr/evidence.yaml; the design is in design/pipeline-step-evidence/design.md.
+.claude/skills/pipeline-for-pr/evidence.yaml, or .claude/skills/changelog/evidence.yaml for a changelog run's
+checklist; the design is in design/pipeline-step-evidence/design.md.
 
 Usage:
   step_evidence.py --checklist <checklist.md> [--transcript <session.jsonl>] [--step N] [--json]
@@ -13,7 +15,7 @@ beside that file. A step that hasn't started gets a one-line status instead of a
 passes, is skipped on purpose, or the step hasn't started, 1 when any check is missing or unverified, 2 on bad input.
 
 An experiment run's checklist names its label on an `Experiment run:` line, and lists what it skips on purpose under
-`Skipped on purpose:`, each a step (`step 7`), a resource (`vale`), or a resource in one step (`step 5 vale`), with
+`Skipped on purpose:`, each a step (`step 7`), a resource (`vale`), or a resource in one step (`step 8 vale`), with
 its reason. Only in an experiment run, a step skipped on purpose counts as skipped, and a check of a resource skipped
 on purpose shows ⏭️ with the reason instead of running. The scripts that save to the private repo take the run from
 the experiment marker in the worktree they run in, so a `run_marker` check proves the docs branch's worktree holds
@@ -45,6 +47,19 @@ BASE = os.environ.get("PIPELINE_BASE_REF", "origin/v0")
 DOCS_REPO = os.environ.get("DOCS_REPO", "sensible-hq/sensible-docs")
 
 HEADER_RE = re.compile(r"^# Checklist: pipeline for sensible#(\d+)", re.M)
+CHANGELOG_HEADER_RE = re.compile(r"^# Checklist: changelog ([a-z]+-\d{4})\b", re.M)
+# The workflows whose checklists the checker reads: each one's header, its evidence.yaml, with checklist-template.md
+# beside it, and the header value the header fills, {engine_pr} or {month}.
+WORKFLOWS = [
+    {"name": "pipeline-for-pr", "header": HEADER_RE, "spec": SPEC, "key": "engine_pr"},
+    {"name": "changelog", "header": CHANGELOG_HEADER_RE, "spec": REPO / ".claude/skills/changelog/evidence.yaml",
+     "key": "month"},
+]
+
+
+def workflow_for(text: str) -> dict | None:
+    """The workflow whose checklist header the text carries, if any."""
+    return next((w for w in WORKFLOWS if w["header"].search(text)), None)
 SKIP_ITEM_RE = re.compile(r"^- ([^:]+):\s*(.*)$")
 SKIP_WHAT_RE = re.compile(r"^step\s+(\d+)(?:\s+(.+))?$", re.I)
 STEP_RE = re.compile(r"^- \[([ xX])\] \*\*(\d+)\.\s*(.*?)\*\*")
@@ -55,6 +70,7 @@ PLACEHOLDER_RE = re.compile(r"<[a-z][a-z -]*>|<[^>]*once step")
 READ_CMD_RE = re.compile(r"(?:^|[;&|(]|\n)\s*(?:cat|less|more|bat)\s+([^;&|\n()<>]*)")
 GLOB_CHARS = re.compile(r"[*?\[]")
 READ_TOOL_LIMIT = 2000  # lines the Read tool shows when a call gives no limit
+MAX_REVIEW_ROUNDS = 3  # the Gemini review's hard cap, as review.py's MAX_ROUNDS; evidence.yaml can't raise it
 
 
 @dataclass
@@ -156,9 +172,10 @@ def deliberate_skips(text: str) -> list[dict]:
 
 def parse_checklist(path: Path) -> dict:
     text = path.read_text()
-    m = HEADER_RE.search(text)
-    if not m:
-        raise ValueError(f"{path} isn't a pipeline-for-pr checklist")
+    workflow = workflow_for(text)
+    if not workflow:
+        raise ValueError(f"{path} isn't a pipeline-for-pr or changelog checklist")
+    m = workflow["header"].search(text)
     steps = parse_text(text)
     pr = header_value(text, "Docs PR")
     ids = header_value(text, "Claude Code session ID") or ""
@@ -172,7 +189,11 @@ def parse_checklist(path: Path) -> dict:
             step.skip_reason = f"on purpose: {item['why']}"
     return {
         "path": path,
-        "engine_pr": m.group(1),
+        "workflow": workflow["name"],
+        "spec": workflow["spec"],
+        "template": workflow["spec"].parent / "checklist-template.md",
+        "engine_pr": m.group(1) if workflow["key"] == "engine_pr" else None,
+        "month": m.group(1) if workflow["key"] == "month" else None,
         "docs_pr": (re.search(r"#(\d+)", pr or "") or [None, None])[1],
         "branch": (header_value(text, "Docs branch") or "").strip("`") or None,
         "session_ids": [s.strip() for s in ids.split(",") if s.strip()],
@@ -467,11 +488,11 @@ def step_windows(spec: dict, events: list[Event], roots: list[Path], upto: int) 
     return windows
 
 
-def template_fields() -> dict[int, set[str]]:
+def template_fields(template: Path = TEMPLATE) -> dict[int, set[str]]:
     """Per step, the checklist fields the template already fills, such as the draft's path. Filling one of these
     doesn't show the step has started."""
     try:
-        lines = TEMPLATE.read_text().splitlines()
+        lines = template.read_text().splitlines()
     except OSError:
         return {}
     out, step = {}, None
@@ -483,13 +504,13 @@ def template_fields() -> dict[int, set[str]]:
     return out
 
 
-def started(step: Step, spec: dict, window: Window | None) -> bool:
+def started(step: Step, spec: dict, window: Window | None, template: Path = TEMPLATE) -> bool:
     """Has the step started? It has when it's ticked, when its window opened, when it has no skill file to read, or
     when a checklist field the template leaves empty has been filled."""
     checks = spec.get(step.number, [])
     if step.ticked or (window and window.hit) or not any(opens_window(c) for c in checks):
         return True
-    prefilled = template_fields().get(step.number, set())
+    prefilled = template_fields(template).get(step.number, set())
     return any(filled and name not in prefilled for name, filled, _, _ in step.fields)
 
 
@@ -505,7 +526,7 @@ def fill(template: str, checklist: dict, regex: bool = False) -> str:
         if value is None:
             raise Missing(f"no {m.group(1).replace('_', ' ')} on the checklist yet")
         return re.escape(value) if regex else value
-    return re.sub(r"\{(engine_pr|docs_pr|branch)\}", sub, template)
+    return re.sub(r"\{(engine_pr|docs_pr|branch|month)\}", sub, template)
 
 
 FIELD_PLACEHOLDER_RE = re.compile(r"\{field:([^}]+)\}")
@@ -527,7 +548,7 @@ def field_paths(checklist: dict, name: str) -> list[str]:
 
 
 def expand(template: str, checklist: dict) -> list[str]:
-    """Fill a path template: {engine_pr}, {docs_pr}, and {branch} from the header, and {field:Name} with each path
+    """Fill a path template: {engine_pr}, {docs_pr}, {branch}, and {month} from the header, and {field:Name} with each path
     in that checklist field, so one template can stand for several files."""
     m = FIELD_PLACEHOLDER_RE.search(template)
     if not m:
@@ -637,12 +658,28 @@ def check(c: dict, ctx: dict) -> Result:
             roots = [r for r in roots if r is not None]
             if not roots:
                 raise Missing("the docs branch has no worktree yet")
-            pattern = re.compile(c["contains"]) if "contains" in c else None
+            pattern = re.compile(fill(c["contains"], checklist, regex=True)) if "contains" in c else None
+            # lacks: a pattern no line may match. every: each line matching `lines` must also match `match`, such
+            # as each release-note bullet carrying its disposition.
+            lacks = re.compile(c["lacks"]) if "lacks" in c else None
+            every = c.get("every")
             found = []
             for path in expand(c["path"], checklist):
                 matches = next((m for r in roots if (m := sorted(glob.glob(str(r / path))))), [])
                 if not matches:
                     return Result("missing", c["label"], f"no file matching `{path}`")
+                for m in matches:
+                    lines = Path(m).read_text(errors="replace").splitlines()
+                    if lacks and (n := next((n for n, l in enumerate(lines, 1) if lacks.search(l)), None)):
+                        return Result("missing", c["label"], f"a line matches `{c['lacks']}`", f"{m}:{n}")
+                    if every:
+                        wanted = [(n, l) for n, l in enumerate(lines, 1) if re.search(every["lines"], l)]
+                        bad = [n for n, l in wanted if not re.search(every["match"], l)]
+                        if not wanted:
+                            return Result("missing", c["label"], f"no line matching `{every['lines']}`", f"{m}:1")
+                        if bad:
+                            return Result("missing", c["label"], f"{len(bad)} of {len(wanted)} line(s) don't match "
+                                          f"`{every['match']}`", f"{m}:{bad[0]}")
                 if pattern is None:
                     found.append(f"{matches[0]}:1")
                     continue
@@ -814,7 +851,7 @@ def review_rounds(c: dict, ctx: dict) -> Result:
     between a failed round and the next, and an end: the last round passed, or the last allowed round failed."""
     checklist, label = ctx["checklist"], c.get("label") or "Gemini review rounds"
     folder = checklist["path"].parent
-    limit = c.get("max_rounds", 3)
+    limit = MAX_REVIEW_ROUNDS
     texts = round_files(folder)
     rounds = sorted(texts)
     if not rounds:
@@ -887,8 +924,8 @@ def regrades(c: dict, ctx: dict, events: list) -> Result:
 
 def prepare(checklist_path: Path, transcript: Path | None) -> dict:
     """Everything the checks of any step need: the spec, the checklist, the transcript events, and the windows."""
-    spec = {int(k): v for k, v in yaml.safe_load(SPEC.read_text()).items()}
     checklist = parse_checklist(checklist_path)
+    spec = {int(k): v for k, v in yaml.safe_load(checklist["spec"].read_text()).items()}
     events = load_events(transcripts(checklist, transcript))
     main = main_root(checklist_path)
     worktree = worktree_for(main, checklist["branch"]) if checklist["branch"] else None
@@ -906,7 +943,7 @@ def outcome_for(base: dict, step: Step) -> dict:
     if step.on_purpose:
         return {**head, "started": True, "results": [Result("skipped", "Step skipped on purpose", step.skip_reason,
                                                             f"{base['checklist']['path']}:{step.line}")]}
-    if not started(step, spec, window):
+    if not started(step, spec, window, base["checklist"]["template"]):
         skills = [c["path"] for c in spec.get(step.number, []) if opens_window(c)]
         return {**head, "started": False, "results": [],
                 "status": f"Step {step.number} hasn't started: no read of " + " or ".join(f"`{p}`" for p in skills)

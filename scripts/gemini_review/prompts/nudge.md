@@ -1,0 +1,1 @@
+You haven't read the research brief yet, and your case rests on the seed pack alone. Before you write your case, use the tools: read the brief ($briefs), read the pages next to each changed page, and view the engine PR's comments. Then write your case against the draft, question by question, in plain text.
