@@ -1,14 +1,12 @@
-# Checklist: step evidence for the changelog skill
+# Checklist: final proofread and link check for the changelog skill
 
 Claude Code session name: changelog-nov
 Claude Code session ID: 5ccce082-c71e-4f82-a5bd-350a2ed20c7f
 
-- [x] Generalize `scripts/pipeline/step_evidence.py` and the Stop hook to read a changelog checklist
-- [x] Add `.claude/skills/changelog/checklist-template.md` and `evidence.yaml`
-- [x] Add `lacks` and `every` to the `file` check
-- [x] Tests: `scripts/pipeline/test/test_changelog_evidence.py`, and the existing suite still passes
-- [x] Run the checks on the December 2026 session's transcript
-- [x] Point the changelog skill and the fetch subskill at the checklist; save the PRs body to `drafts/`
-- [x] Visible inline dispositions in the fetch subskill
-- [x] Cursor: November 2026 changelog recorded, fetched through 2026-12-08
+- [x] `final-steps.md`: pull the live page, Vale, link check, proofread, guarded push
+- [x] Scripts: `pull_changelog.py`, `push_changelog.py` (refuses if the page changed since the pull), `check_links.py`
+- [x] Skill: Step 7 points at the final steps; Step 6 tells Frances to navigate away and back after an API update
+- [x] Checklist template and `evidence.yaml`: new step 6, cursor update moves to step 7
+- [x] Tests: 132 pass in `scripts/pipeline/test/`
+- [x] Tried on the December 2026 page: pull, link check (17 ok, 4 hidden pages noted), push refused on a stale base
 - [ ] Open the PR as the docs bot

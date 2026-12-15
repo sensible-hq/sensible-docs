@@ -218,6 +218,8 @@ Flags:
 
 The script handles auth, the POST/PUT request, and prints the draft URL on success or the full error on failure.
 
+After any update through the API, tell Frances to navigate away from the page and back before she edits it. Refreshing the ReadMe editor keeps the copy it already loaded, and saving from that copy puts the old text back over the update.
+
 ### Updating a single section without touching the rest
 
 Use `scripts/update_section.py` when Frances has already edited the draft and you need to rewrite one section only:
@@ -231,3 +233,9 @@ EOF
 ```
 
 The script matches the first heading that starts with the given prefix, replaces from that heading to the next `##` heading, and PUTs the full body back. All other sections are left exactly as they are.
+
+---
+
+## Step 7: Final steps, when Frances says she's ready
+
+When Frances says she's ready for the final steps, follow **`final-steps.md`** in this folder: pull the live page with her edits, run Vale, check every link with `scripts/check_links.py`, proofread, and push the fixes with `scripts/push_changelog.py`, which refuses if she saved from the editor after the pull.

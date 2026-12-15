@@ -23,5 +23,9 @@ Copy this file to `.claude/sessions/changelog-<month>-<year>/checklist.md` in th
 - [ ] **5. Publish the hidden draft** (`SKILL.md` Step 6)
   - Hidden draft URL:
   - Frances approved:
-- [ ] **6. Update the cursor after Frances publishes** (`checklist.md`, "Publishing flow")
+- [ ] **6. Proofread and check links, when Frances says she's ready** (`final-steps.md`)
+  - Pulled at:
+  - Fixes pushed:
+  - Left as is, with why:
+- [ ] **7. Update the cursor after Frances publishes** (`checklist.md`, "Publishing flow")
   - Published URL:

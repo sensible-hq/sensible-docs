@@ -159,14 +159,14 @@ def test_step2_has_started_once_step1_is_ticked_and_needs_frances_calls(world):
 
 
 def test_the_cursor_check_fills_in_the_month(world):
-    world.write_checklist(ticked=[1, 2, 3, 4, 5], fields={**STEP1_FIELDS, "Published URL": "https://x/december-2026"})
+    world.write_checklist(ticked=[1, 2, 3, 4, 5, 6], fields={**STEP1_FIELDS, "Published URL": "https://x/december-2026"})
     world.say("2026-12-20T10:00:00Z", "Read", "/x/repo/.claude/skills/changelog/checklist.md")
     cursor = ".claude/skills/changelog/release-notes-cursor.yaml"
     world.write(cursor, 'changelog_history:\n  - changelog: "november-2026"\n')
-    _, outcome = world.script("--step", "6")
+    _, outcome = world.script("--step", "7")
     assert statuses(outcome)["The cursor records the published changelog"] == "missing"
     world.write(cursor, 'changelog_history:\n  - changelog: "december-2026"\n')
-    _, outcome = world.script("--step", "6")
+    _, outcome = world.script("--step", "7")
     assert statuses(outcome)["The cursor records the published changelog"] == "pass"
 
 
@@ -184,3 +184,58 @@ def test_the_hook_ignores_a_session_not_on_the_checklist(world):
     fetch(world)
     payload_world_session = world.hook(session_id="00000000-0000-0000-0000-000000000000")
     assert payload_world_session is None
+
+
+FINAL_FIELDS = {"Pulled at": "2026-12-15T18:44Z", "Fixes pushed": "configs; portfolio link",
+                "Left as is, with why": "TFIDF is the method's name"}
+
+
+def test_the_final_step_needs_the_pull_vale_link_check_and_guarded_push(world):
+    world.write_checklist(ticked=[1, 2, 3, 4, 5], fields={**STEP1_FIELDS, **FINAL_FIELDS})
+    world.say("2026-12-15T18:40:00Z", "Read", "/x/repo/.claude/skills/changelog/final-steps.md")
+    world.say("2026-12-15T18:41:00Z", "Bash",
+              "python3 .claude/skills/changelog/scripts/pull_changelog.py december-2026 drafts/x.pulled.md")
+    world.say("2026-12-15T18:42:00Z", "Bash", "vale --minAlertLevel=suggestion drafts/december-2026-changelog.md")
+    world.say("2026-12-15T18:43:00Z", "Bash",
+              "python3 .claude/skills/changelog/scripts/check_links.py drafts/december-2026-changelog.md")
+    _, outcome = world.script("--step", "6")
+    assert statuses(outcome)["Pushed the fixes only if the page was unchanged"] == "missing"
+    world.say("2026-12-15T18:44:00Z", "Bash", "python3 .claude/skills/changelog/scripts/push_changelog.py "
+              "december-2026 drafts/x.pulled.md drafts/december-2026-changelog.md")
+    code, outcome = world.script("--step", "6")
+    assert code == 0, statuses(outcome)
+
+
+def test_the_final_step_hasnt_started_until_final_steps_is_read(world):
+    world.write_checklist(ticked=[1, 2, 3, 4, 5], fields=STEP1_FIELDS)
+    code, outcome = world.script("--step", "6")
+    assert code == 0 and not outcome["started"]
+
+
+sys.path.insert(0, str(REPO / ".claude/skills/changelog/scripts"))
+import check_links  # noqa: E402
+
+
+def test_check_links_passes_internal_links_and_flags_the_rest(tmp_path):
+    (tmp_path / "docs/a").mkdir(parents=True)
+    (tmp_path / "docs/a/variables.md").write_text("---\nhidden: false\n---\n## Type variables\n")
+    (tmp_path / "docs/a/old.md").write_text("---\nhidden: true\n---\n# Old\n")
+    (tmp_path / "docs/sections").mkdir()
+    (tmp_path / "docs/sections/index.md").write_text("# Sections\n")
+    (tmp_path / "reference/c").mkdir(parents=True)
+    (tmp_path / "reference/c/create-configuration.md").write_text("# Create\n")
+    good = ("[v](doc:variables#type-variables) [s](doc:sections) [c](reference:create-configuration) "
+            "[o](doc:old)")
+    ok, problems, notes = check_links.check(good, tmp_path)
+    assert len(ok) == 4 and problems == []
+    assert notes == ["line 1: doc:old links a hidden page, docs/a/old.md"]
+    bad = ("[p](https://docs.sensible.so/docs/x) [n](doc:nope) [a](doc:variables#nope)\n"
+           "see https://example.com <!-- DOC LINK NEEDED -->")
+    _, problems, _ = check_links.check(bad, tmp_path)
+    assert [p.split(": ", 1)[1] for p in problems] == [
+        "[p](https://docs.sensible.so/docs/x) isn't a doc: or reference: link",
+        "doc:nope has no page under docs",
+        "doc:variables#nope has no heading #nope in docs/a/variables.md",
+        "DOC LINK NEEDED marker",
+        "bare URL https://example.com",
+    ]

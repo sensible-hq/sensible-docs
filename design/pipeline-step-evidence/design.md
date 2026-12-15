@@ -93,6 +93,8 @@ Two `file` options came with it, because a release-notes body has to show a disp
 - `lacks`: a pattern no line of the file may match, such as `{/*` or `<!--`.
 - `every`: `lines` and `match`; each line matching `lines`, such as a bullet ending in a PR number, must also match `match`. The failing line is the link.
 
+Step 6, the final proofread and link check, runs only when Frances says she's ready, and its window opens at `.claude/skills/changelog/final-steps.md`, which no other step reads. Its checks are the scripts it runs: the pull of the live page, Vale, `check_links.py`, and `push_changelog.py`, which refuses to write over a page Frances changed after the pull.
+
 A changelog run works in the main checkout, so its `file` checks use the main root. Subagents' transcripts aren't read, so a run that delegates drafting still needs the main session's reads of the style files.
 
 ## Limits
