@@ -1,11 +1,15 @@
 ---
 title: Remove header
-excerpt: Remove repeating headers from PDF pages in Sensible using automatic detection or configurable text matching.
+excerpt: >-
+  Remove repeating headers from PDF pages in Sensible using automatic detection
+  or configurable text matching.
 deprecated: false
 hidden: false
 metadata:
   title: ''
-  description: Remove repeating headers from PDF pages in Sensible using automatic detection or configurable text matching.
+  description: >-
+    Remove repeating headers from PDF pages in Sensible using automatic
+    detection or configurable text matching.
   robots: index
 next:
   description: ''
@@ -20,12 +24,12 @@ Sensible recognizes headers in one of two ways:
 
 # Parameters
 
-| key                 | value                                               | description                                                                                                                                                                                                                                                                                                                                        |
-| ------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| type (**required**) | `removeHeader`                                      | For an example, see the Examples section.                                                                                                                                                                                                                                                                                                          |
-| startsOnPage        | integer. default: 1                                 | The first page number on which to start checking for repeated elements. Note this is the page *number*, not the page's zero-based index in the pages array. To filter out end pages that lack a repeating element, use the Page Range preprocessor to define an End Page parameter.                                                                |
-| match               | [Match](doc:match) object or array of Match objects | Bypasses automatic header recognition.<br/>Removes all text on the page above the top boundary of the matched line.<br/>If Sensible doesn't find the match, it doesn't perform header removal.                                                                                                                                                     |
-| offsetY             | number in inches. default: 0                        | Bypasses automatic footer recognition.<br/>Defines a point at which to start text removal. Positive values offset down the page, negative values offset up the page.<br/>If used with no Match parameter defined, offsets from the top of the page.<br/>If used with the Match parameter, offsets from the top boundary of the matched line. <br/> |
+| key                 | value                                               | description                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| type (**required**) | `removeHeader`                                      | For an example, see the Examples section.                                                                                                                                                                                                                                                                                                              |
+| startsOnPage        | integer. default: 1                                 | The first page number on which to start checking for repeated elements. Note this is the page _number_, not the page's zero-based index in the pages array.                                                                                                                                                                                            |
+| match               | [Match](doc:match) object or array of Match objects | Bypasses automatic header recognition.<br />Removes all text on the page above the top boundary of the matched line.<br />If Sensible doesn't find the match, it doesn't perform header removal.                                                                                                                                                       |
+| offsetY             | number in inches. default: 0                        | Bypasses automatic footer recognition.<br />Defines a point at which to start text removal. Positive values offset down the page, negative values offset up the page.<br />If used with no Match parameter defined, offsets from the top of the page.<br />If used with the Match parameter, offsets from the top boundary of the matched line. <br /> |
 
 # Examples
 
