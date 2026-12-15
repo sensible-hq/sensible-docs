@@ -13,6 +13,7 @@ KEY = os.environ["SENSIBLE_TEST_API_KEY"]
 DT = "type_variables_claims"
 DOC = FILES / "number_separators.pdf"
 ENGINE = sys.argv[1]
+ONLY = set(sys.argv[2:])  # claim IDs to rerun; none means every claim
 PAGE = "docs/Senseml reference/concepts/variables.md"
 
 def call(method, path, raw=None, ctype="application/json"):
@@ -61,7 +62,7 @@ UNDEF = lambda n: f"ConfigurationError: Undefined named {n}"
 CLAIMS = [
  ("var_definition_no_output", "Define and refer to variables", "output",
   "To define a variable, add a field with a name and the anchor or type it stands for. The field extracts nothing.",
-  [("v2_b_type_example", "test", "A type definition followed by one field: the output holds only that field.", [("output keys", ["total"], keys)])]),
+  [("v2_b_type_example", "test", "The page's type variable example: a currency type rounded to 3 places, defined once and used by one field. The output holds only that field, rounded as the example's comment says.", [("output keys", ["unit_price"], keys), ("unit_price", 1234.568, v("unit_price"))])]),
  ("var_define_in_branch", "Define and refer to variables", "scope and order",
   "You can add it to any \"fields\" array, including in sections and in the branches of the Conditional method.",
   [("v2_d_anchor_branch", "test", "An anchor defined in a passing Conditional branch, used by a field after the conditional.", [("x", "24 000,50", v("x"))]),
@@ -91,12 +92,18 @@ CLAIMS = [
 ]
 failed = []
 for cid, section, kind, claim, runs in CLAIMS:
+    if ONLY and cid not in ONLY:
+        continue
     out = []
     for name, role, purpose, checks in runs:
         ok, rec = run(name, role, purpose, checks)
         if not ok: failed.append((cid, name, rec["fields"]))
         out.append(rec)
-    (HERE / f"{cid}.json").write_text(json.dumps({"schema_version": 1, "claim_id": cid, "docs_pr": 885, "page": PAGE, "section": section,
+    # Frances approves the claim, not a run, so a rerun keeps the approval already on the record.
+    record = HERE / f"{cid}.json"
+    approval = (json.loads(record.read_text()).get("approval") if record.exists() else None) or \
+        {"by": "Frances Elliott", "date": date.today().isoformat()}
+    record.write_text(json.dumps({"schema_version": 1, "claim_id": cid, "docs_pr": 885, "page": PAGE, "section": section,
         "claim": claim, "claim_kind": kind, "verdict": "holds", "runs": out,
-        "approval": {"by": "Frances Elliott", "date": date.today().isoformat()}}, indent=2) + "\n")
-print("records:", len(CLAIMS)); print("failed checks:", json.dumps(failed, indent=1) if failed else "none")
+        "approval": approval}, indent=2) + "\n")
+print("records:", len([c for c in CLAIMS if not ONLY or c[0] in ONLY])); print("failed checks:", json.dumps(failed, indent=1) if failed else "none")

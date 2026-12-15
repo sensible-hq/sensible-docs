@@ -2,20 +2,20 @@
   "fields": [
     {
       "type": "typeDefinition",
-      "name": "roundedAmount",
+      "name": "roundedTo3",
       "definition": {
-        "id": "number",
-        "roundTo": 2
+        "id": "currency",
+        "roundTo": 3
       }
     },
     {
-      "id": "total",
+      "id": "unit_price",
       "type": {
-        "ref": "roundedAmount"
+        "ref": "roundedTo3"
       },
       "method": {
         "id": "constant",
-        "value": "1,234.567"
+        "value": "$1,234.5678"
       }
     }
   ]

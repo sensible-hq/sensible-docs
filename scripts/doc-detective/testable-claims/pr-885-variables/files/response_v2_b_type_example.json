@@ -1,18 +1,19 @@
 {
-  "id": "917dfc57-b0ae-448e-a15e-9972b02403de",
-  "created": "2026-12-14T22:13:54.854Z",
-  "completed": "2026-12-14T22:13:54.975Z",
+  "id": "f7ae00f6-af85-4b48-996b-ca42694a7b97",
+  "created": "2026-12-15T19:46:49.926Z",
+  "completed": "2026-12-15T19:46:50.094Z",
   "status": "COMPLETE",
   "type": "type_variables_claims",
   "configuration": "v2_b_type_example",
-  "configuration_version": "rch6RIfKoma.2xfrA4S4QeU_TfF7DrP7",
+  "configuration_version": "GBZIbJR1v617zl1PfwxM4qgGiqlgnQe6",
   "environment": "production",
   "page_count": 1,
   "parsed_document": {
-    "total": {
-      "source": "1,234.567",
-      "value": 1234.57,
-      "type": "number"
+    "unit_price": {
+      "source": "$1,234.5678",
+      "value": 1234.568,
+      "unit": "$",
+      "type": "currency"
     }
   },
   "validations": [],
@@ -53,5 +54,5 @@
   "coverage": 1,
   "charged": 1,
   "actor": "api_key: docs detective",
-  "version_id": "sqfIcTq8lYVWBAenSrGGt7PT3BcgL.jB"
+  "version_id": "srkJjc9PPtSpc8d2__nNiA1Pe6tUoTl2"
 }

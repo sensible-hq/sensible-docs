@@ -11,19 +11,19 @@
     {
       "run_id": "v2_b_type_example",
       "role": "test",
-      "purpose": "A type definition followed by one field: the output holds only that field.",
+      "purpose": "The page's type variable example: a currency type rounded to 3 places, defined once and used by one field. The output holds only that field, rounded as the example's comment says.",
       "environment": "production",
       "account": "docs_test",
-      "ran_on": "2026-12-14",
+      "ran_on": "2026-12-15",
       "engine": {
-        "commit": "c691802f1a182f982b0e0dd892549516249a0cc5",
+        "commit": "b650e5d5d43c14f6f6df6387a1482d52f5ba3ca4",
         "note": "Engine main when the runs were made; sensible-hq/sensible#3609 merged 2026-12-04. Not confirmed as the deployed commit"
       },
       "doc_type": "type_variables_claims",
-      "extraction_id": "917dfc57-b0ae-448e-a15e-9972b02403de",
+      "extraction_id": "f7ae00f6-af85-4b48-996b-ca42694a7b97",
       "config": {
         "path": "files/v2_b_type_example.config.json",
-        "sha256": "a53b482b61dd82a08eadba44d2708297b0d42be2573b41ef0d24b14402f59bf2"
+        "sha256": "60215162e2d2dbdbd5254f35add97d71879e3789ca3e4410224d9b3dd444bc86"
       },
       "document": {
         "path": "files/number_separators.pdf",
@@ -31,17 +31,22 @@
       },
       "response": {
         "path": "files/response_v2_b_type_example.json",
-        "sha256": "4455d24a2b99b43b6c3bfd354ffaef48f143bc23c7f7d26f7e59019b6c53b93a"
+        "sha256": "88303703427b619e2c203a1ea955e6a3e35ccdfdf1db567c7cb26dec973dba1c"
       },
       "fields": [
         {
           "field": "output keys",
           "expected": [
-            "total"
+            "unit_price"
           ],
           "actual": [
-            "total"
+            "unit_price"
           ]
+        },
+        {
+          "field": "unit_price",
+          "expected": 1234.568,
+          "actual": 1234.568
         }
       ]
     }
