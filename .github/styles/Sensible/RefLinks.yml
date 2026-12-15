@@ -1,0 +1,7 @@
+extends: existence
+message: "ReadMe doesn't render 'reference:' links. Link to API reference pages with '[Title](ref:slug)'."
+level: error
+scope: raw
+nonword: true
+tokens:
+  - '\]\(reference:[a-zA-Z0-9#_-]+\)'

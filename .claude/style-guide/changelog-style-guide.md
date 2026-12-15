@@ -89,13 +89,13 @@ Use exactly these strings (casing matters):
 Use readme short-link format — not full URLs. The prefix depends on which directory the file lives in, and the slug is the filename minus `.md`:
 
 - Pages in `docs/` → `[link text](doc:slug)`
-- Pages in `reference/` → `[link text](reference:slug)`
+- Pages in `reference/` → `[link text](ref:slug)`. Not `reference:`: ReadMe renders it as a dead link.
 
 Examples:
 - `docs/Senseml reference/preprocessors/remove-lines.md` → `[Remove Lines](doc:remove-lines)`
 - `docs/Senseml reference/methods/query-group.md` → `[Query Group](doc:query-group)`
-- `reference/Extraction/document-1/extract-data-from-a-document.md` → `[Extract document](reference:extract-data-from-a-document)`
-- `reference/Classification/document/classify-document.md` → `[Classify document](reference:classify-document)`
+- `reference/Extraction/document-1/extract-data-from-a-document.md` → `[Extract document](ref:extract-data-from-a-document)`
+- `reference/Classification/document/classify-document.md` → `[Classify document](ref:classify-document)`
 
 For `#` anchors, append them: `(doc:match#global-parameters)`
 

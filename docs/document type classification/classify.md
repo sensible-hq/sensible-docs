@@ -44,7 +44,7 @@ The following sections cover using the Sensible API's Classify endpoints to retu
 
 ## Classify endpoints
 
-When you call Sensible's [Classify](reference:classify-document)  API endpoints, Sensible classifies a document by comparing it to the types you define in your account. For example, you can classify 1040 forms and bank statements if you define the following types (supported by the [Sensible configuration library](doc:library-quickstart)) in your account:
+When you call Sensible's [Classify](ref:classify-document)  API endpoints, Sensible classifies a document by comparing it to the types you define in your account. For example, you can classify 1040 forms and bank statements if you define the following types (supported by the [Sensible configuration library](doc:library-quickstart)) in your account:
 
 * a bank statements type
 

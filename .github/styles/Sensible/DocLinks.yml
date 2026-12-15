@@ -1,7 +1,7 @@
 extends: existence
-message: "Wrap slugs in a markdown link: '[Title](doc:slug)' or '[Title](reference:slug)'."
+message: "Wrap slugs in a markdown link: '[Title](doc:slug)' or '[Title](ref:slug)'."
 level: warning
 scope: raw
 tokens:
   - '(?<!\()doc:[a-zA-Z0-9#_-]+'
-  - '(?<!\()reference:[a-zA-Z0-9#_-]+'
+  - '(?<![(\w])ref:[a-zA-Z0-9#_-]+'
